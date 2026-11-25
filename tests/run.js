@@ -529,6 +529,18 @@ test('History of one quest: View opens the finished game read-only; Restart star
     assert.strictEqual(s.round, 0);
 });
 
+test('Best scores: highest escape on this quest per character', async (page, h) => {
+    await h.open({ cls: 'thief' });
+    await page.evaluate(() => {
+        const add = (quest, cls, score, exit) => Store.addResult({ quest, cls, score, exit, result: exit ? 'escaped' : 'died', rounds: 5, date: new Date().toISOString() });
+        add(101, 'barbarian', 50, true); add(101, 'barbarian', 30, true); add(101, 'wizard', 40, true);
+        add(101, 'thief', 0, false); add(102, 'dwarf', 99, true);
+    });
+    await page.reload(); await wait(300);
+    const rows = await page.$$eval('#best-scores .kt-kv__row', (rs) => rs.map((r) => r.children[0].textContent + ' ' + r.children[1].textContent));
+    assert.deepStrictEqual(rows, ['Barbarian 50', 'Thief –', 'Wizard 40', 'Dwarf –']);
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

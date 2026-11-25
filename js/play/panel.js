@@ -405,8 +405,28 @@ $('restart').addEventListener('click', () => {
 });
 
 // ---------- Panel: update ----------
+// Best escape score on this quest for each character (– when not escaped with it yet)
+function renderBestScores() {
+    const best = {};
+    for (const r of Store.results()) {
+        if (r.quest !== quest.n || !r.exit || !r.cls) continue;
+        best[r.cls] = Math.max(best[r.cls] || 0, r.score);
+    }
+    const box = $('best-scores');
+    box.replaceChildren();
+    for (const [id, c] of Object.entries(TBF.CLASSES)) {
+        const row = document.createElement('div');
+        row.className = 'kt-kv__row';
+        row.innerHTML = '<dt></dt><dd class="kt-num"></dd>';
+        row.children[0].textContent = c.name;
+        row.children[1].textContent = best[id] !== undefined ? best[id] : '–';
+        box.appendChild(row);
+    }
+}
+
 function renderPanel() {
     updaters.forEach((u) => u());
+    renderBestScores();
     // a saved quest is read-only: the pen & paper counters and fields no longer change it
     const saved = run.status === 'finished';
     for (const el of document.querySelectorAll('#stats button, #items button, #journal button, #exit, #bonus, #weak, #pen-up, #tools button')) el.disabled = saved;
