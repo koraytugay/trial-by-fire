@@ -176,7 +176,16 @@ function renderMessage() {
 }
 
 // ---------- Helpers ----------
-function set(r, k, v) { r[k] = TBF.clamp(r, k, v); }
+// How many of a stat or item fit: the boxes on this quest's sheet (else the game's defaults).
+// An item box that was crossed out (used) is not free again, like on paper.
+function slots(k) {
+    if (SH && SH.marks.items[k]) return SH.marks.items[k].length;
+    if (SH && SH.marks[k]) return SH.marks[k].length;
+    return TBF.LIMITS[k];
+}
+function room(r, k) { return slots(k) - ((r.used && r.used[k]) || 0); }
+function full(r, k) { return r[k] >= room(r, k); }
+function set(r, k, v) { r[k] = Math.max(0, Math.min(room(r, k), v)); }
 function effSpeed() { return run.weak ? Math.min(1, run.speed) : run.speed; }
 // Tiles allowed this round: Speed plus the moves bought with Stamina
 function moveLimit() { return run.resting ? 0 : effSpeed() + (run.extra || 0); }

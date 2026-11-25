@@ -434,14 +434,18 @@ test('scrolls: effects listed in the right rail; walls, kill, caps', async (page
     assert.ok(await page.$eval('#scroll-options [data-fx="health"]', (b) => b.disabled), 'no scrolls left');
 });
 
-test('full item slots: the item stays on the map', async (page, h) => {
-    await h.open({ food: 4 }, [5, 12]);
-    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.phase = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
+test('item slots come from the sheet: 4 on #101 (crossed boxes stay used), 5 on #111', async (page, h) => {
+    await h.open({ food: 2, used: { food: 2, torch: 0, scroll: 0, key: 0 } }, [5, 12]);
+    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.used = { food: 2, torch: 0, scroll: 0, key: 0 }; r.phase = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
     await page.reload(); await wait(300);
     await h.tap(5, 10);
-    const s = await h.state();
-    assert.strictEqual(s.food, 4);
-    assert.ok(!s.taken.includes('5,10'));
+    let s = await h.state();
+    assert.strictEqual(s.food, 2, '2 held + 2 crossed = 4 boxes: full');
+    assert.ok(!s.taken.includes('5,10'), 'the food stays on the map');
+    await h.openQuest(111, { food: 4 }, [14, 16]);
+    await h.tapQuest(111, 13, 16);
+    s = await h.stateOf(111);
+    assert.strictEqual(s.food, 5, 'fifth food fits on a 5-slot sheet');
 });
 
 test('sheet marks and round tracker', async (page, h) => {

@@ -207,10 +207,10 @@ function renderSheetMarks() {
     // Inventory: items you have get a square around them, items you used are crossed out
     const used = run.used || {};
     for (const it of ['food', 'torch', 'scroll', 'key']) {
-        const slots = M.items[it];
-        const u = Math.min(used[it] || 0, slots.length);
-        const h = Math.min(run[it], slots.length - u);
-        slots.forEach((f, i) => {
+        const boxes = M.items[it];
+        const u = Math.min(used[it] || 0, boxes.length);
+        const h = Math.min(run[it], boxes.length - u);
+        boxes.forEach((f, i) => {
             const b = R(f);
             if (i < u) cross(f);
             else if (i < u + h) node('rect', { x: b.x + 2, y: b.y + 2, width: b.w - 4, height: b.h - 4, rx: 4, class: 'tbf-mark-box', 'stroke-width': Math.max(3, b.w * 0.07) });
@@ -292,7 +292,7 @@ function walk(target) {
             const it = E.itemAt(r, c, rr);
             if (E.data.items[k]) dbg('walk over item', { at: [c, rr], item: E.data.items[k], available: it });
             if (it === 'chest') collectChest(r, c, rr); // house rule: passing over a chest collects it
-            else if (it && r[it] >= TBF.LIMITS[it]) {
+            else if (it && full(r, it)) {
                 toast('Your ' + it + ' slots are full: the ' + it + ' stays on the map.');
             } else if (it) {
                 r.taken.push(k);

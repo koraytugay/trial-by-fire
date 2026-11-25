@@ -259,10 +259,7 @@ for (const fx of SCROLL_EFFECTS) {
 // an effect is offered only when it can do something (and stays within the boxes of the sheet)
 function scrollUsable(id) {
     if (!run.cls || run.scroll < 1 || outcome(run) || targeting) return false;
-    const full = { health: run.health >= TBF.LIMITS.health, stamina: run.stamina >= TBF.LIMITS.stamina,
-        strength: run.strength >= TBF.LIMITS.strength, speed: run.speed >= TBF.LIMITS.speed,
-        food: run.food >= TBF.LIMITS.food, torch: run.torch >= TBF.LIMITS.torch, key: run.key >= TBF.LIMITS.key };
-    if (full[id]) return false;
+    if (['health', 'stamina', 'strength', 'speed', 'food', 'torch', 'key'].includes(id) && full(run, id)) return false;
     if (id === 'kill') return !E || killable().length > 0;
     // on a monster you have to fight it: no teleporting or walking through walls away from it
     const onMonster = E && monsterHere() >= 0;
