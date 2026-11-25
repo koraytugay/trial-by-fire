@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -354,6 +354,20 @@ REFERENCES = {
         "start": [(1, 0)],
         "exit": [(14, 10)],
     },
+    203: {
+        "wall": [(2, 0), (8, 0), (0, 3)],
+        "floor": [(1, 0), (2, 3), (8, 5)],
+        "spikes": [(2, 5), (6, 9)],
+        "hole": [(5, 4), (5, 12)],
+        "food": [(0, 9), (11, 10)],
+        "torch": [(5, 8)],
+        "chest": [(0, 0), (14, 14)],
+        "key": [(9, 14)],
+        "scroll": [(7, 1)],
+        "door": [(13, 2)],
+        "start": [(1, 14)],
+        "exit": [(14, 0)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -385,11 +399,13 @@ JOURNAL = {
     120: ["monster","monster","boss","chest","key"],
     201: ["monster","monster","monster","chest"],
     202: ["monster","monster","chest"],
+    203: ["monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    203: {"5,2": 0, "12,3": 1, "6,5": 0, "8,6": 0, "3,7": 0, "1,9": 0, "10,11": 0},
     202: {"3,4": 0, "3,5": 0, "7,6": 0, "8,6": 0, "2,8": 0, "1,9": 0, "11,4": 1, "9,10": 1, "11,13": 1, "12,14": 1},
     201: {"5,1": -1, "12,3": -1, "8,4": -1, "1,5": -1, "1,9": -1, "5,10": -1, "1,14": 0, "2,14": 0, "5,14": 1, "8,14": 1, "14,14": 2},
     120: {"2,1": 2, "10,1": 2, "15,6": 1, "8,9": 1, "17,10": 1, "14,11": 1, "2,12": 2, "14,14": 1, "10,16": 1, "20,16": 2, "7,18": 0, "8,19": 0, "11,19": 0, "3,20": 0, "15,22": 2, "4,23": 0},
