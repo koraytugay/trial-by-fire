@@ -2,22 +2,16 @@
 
 /* ---------- Quests page ---------- */
 .tbf-quest-grid { --kt-grid-min: 190px; }
-.tbf-nav-inline { padding: 0; }
 .tbf-quest-grid .kt-media-card {
     --kt-media-height: 200px;
     --kt-media-position: top;
 }
 
 /* ---------- Play page header: the title, like the other pages ---------- */
-.tbf-page-head { margin: 0; padding-top: var(--kt-space-3); }
-/* the row with the page links: same columns as the play area, links over the left rail */
-.tbf-toprow {
-    display: grid;
-    grid-template-columns: 320px var(--tbf-slot, auto) 320px;
-    justify-content: center;
-    gap: var(--kt-space-4);
-    padding: var(--kt-space-2) var(--kt-space-4) 0;
-}
+/* same spacing as the other pages (their .kt-container top padding), so nothing jumps between pages */
+.tbf-page-head { padding-top: var(--kt-space-3); }
+/* room for a scrollbar on every page, so centred content does not shift between long and short pages */
+html { scrollbar-gutter: stable; }
 
 /* ---------- Play page layout ----------
    Two equal rails with the sheet exactly in the middle. On a large window (a full HD browser)
@@ -65,7 +59,7 @@
     .tbf-map-scroll { flex: 1; min-height: 0; }
 }
 @media (max-width: 1199px), (max-height: 699px) {
-    .tbf-play, .tbf-toprow { grid-template-columns: minmax(0, 1fr); }
+    .tbf-play { grid-template-columns: minmax(0, 1fr); }
     .tbf-board { order: -1; }
     .tbf-map-scroll { max-height: 85vh; }
 }

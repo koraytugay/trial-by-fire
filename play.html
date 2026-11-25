@@ -10,13 +10,13 @@
 </head>
 <body class="tbf-app">
     <!-- the same header as the other pages: the title -->
-    <header class="kt-page-header tbf-page-head">
+    <div class="tbf-page-head">
+    <header class="kt-page-header">
         <h1 class="kt-page-title" id="quest-title">Quest</h1>
     </header>
-    <!-- page links on the left, like the other pages (lined up with the left rail) -->
-    <div class="tbf-toprow">
-        <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
+        <nav class="kt-nav kt-m-0 tbf-play-nav" aria-label="Pages">
             <a class="kt-nav__link" href="index.html">Quests</a>
+            <a class="kt-nav__link" href="play.html?q=101" id="current-quest" aria-current="page">Current quest</a>
             <a class="kt-nav__link" href="history.html" id="history-link">History</a>
             <a class="kt-nav__link" href="rules.html">Rules</a>
         </nav>

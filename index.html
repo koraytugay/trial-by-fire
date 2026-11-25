@@ -13,18 +13,19 @@
         <header class="kt-page-header">
             <h1 class="kt-page-title">Trial by Fire</h1>
         </header>
-        <!-- page links on the left, books on the right -->
-        <div class="kt-split kt-mb-4">
-            <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
-                <a class="kt-nav__link" href="index.html" aria-current="page">Quests</a>
-                <a class="kt-nav__link" href="history.html">History</a>
-                <a class="kt-nav__link" href="rules.html">Rules</a>
-            </nav>
+        <nav class="kt-nav kt-mb-4" aria-label="Pages">
+            <a class="kt-nav__link" href="index.html" aria-current="page">Quests</a>
+            <a class="kt-nav__link" href="play.html?q=101" id="current-quest">Current quest</a>
+            <a class="kt-nav__link" href="history.html">History</a>
+            <a class="kt-nav__link" href="rules.html">Rules</a>
+        </nav>
+        <div class="kt-mb-4">
             <div class="kt-segmented" role="group" id="book-filter">
                 <button type="button" data-book="1">Book 1</button>
                 <button type="button" data-book="2">Book 2</button>
                 <button type="button" data-book="3">Book 3</button>
             </div>
+        </div>
         </div>
 
         <div class="kt-grid tbf-quest-grid" id="quest-grid"></div>
@@ -34,5 +35,6 @@
     <script src="js/game.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/index.js"></script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

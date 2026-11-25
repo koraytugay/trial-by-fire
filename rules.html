@@ -13,14 +13,12 @@
         <header class="kt-page-header">
             <h1 class="kt-page-title">Rules</h1>
         </header>
-        <!-- page links on the left, like the other pages -->
-        <div class="kt-split kt-mb-4">
-            <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
-                <a class="kt-nav__link" href="index.html">Quests</a>
-                <a class="kt-nav__link" href="history.html">History</a>
-                <a class="kt-nav__link" href="rules.html" aria-current="page">Rules</a>
-            </nav>
-        </div>
+        <nav class="kt-nav kt-mb-4" aria-label="Pages">
+            <a class="kt-nav__link" href="index.html">Quests</a>
+            <a class="kt-nav__link" href="play.html?q=101" id="current-quest">Current quest</a>
+            <a class="kt-nav__link" href="history.html">History</a>
+            <a class="kt-nav__link" href="rules.html" aria-current="page">Rules</a>
+        </nav>
 
         <!-- the text keeps a readable width, centred under the full-width header -->
         <div class="kt-stack kt-measure" style="--kt-gap: var(--kt-space-5); margin-inline: auto">
@@ -128,5 +126,7 @@
             </section>
         </div>
     </div>
+    <script src="js/storage.js"></script>
+    <script src="js/nav.js"></script>
 </body>
 </html>

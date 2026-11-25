@@ -13,15 +13,13 @@
         <header class="kt-page-header">
             <h1 class="kt-page-title">History</h1>
         </header>
-        <!-- page links on the left, this page's own control on the right -->
-        <div class="kt-split kt-mb-4">
-            <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
-                <a class="kt-nav__link" href="index.html">Quests</a>
-                <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
-                <a class="kt-nav__link" href="rules.html">Rules</a>
-            </nav>
-            <div id="page-actions"></div>
-        </div>
+        <nav class="kt-nav kt-mb-4" aria-label="Pages">
+            <a class="kt-nav__link" href="index.html">Quests</a>
+            <a class="kt-nav__link" href="play.html?q=101" id="current-quest">Current quest</a>
+            <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
+            <a class="kt-nav__link" href="rules.html">Rules</a>
+        </nav>
+        <div id="page-actions" class="kt-mb-3"></div>
         <div class="kt-stat-row kt-mb-4" id="stats"></div>
         <div id="results"></div>
     </div>
@@ -29,6 +27,7 @@
     <script src="js/quests-data.js"></script>
     <script src="js/game.js"></script>
     <script src="js/storage.js"></script>
+    <script src="js/nav.js"></script>
     <script>
     (function () {
         'use strict';
