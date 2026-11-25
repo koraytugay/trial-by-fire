@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -884,6 +884,21 @@ REFERENCES = {
         "start": [(21, 13)],
         "exit": [(0, 13)],
     },
+    319: {
+        "wall": [(0, 2)],
+        "floor": [(1, 0), (11, 1), (3, 3), (16, 3), (10, 10)],
+        "shadow": [(9, 11), (10, 12), (11, 13), (10, 14), (20, 22), (19, 23), (18, 24), (16, 25)],
+        "spikes": [(8, 2), (7, 12), (1, 13)],
+        "hole": [(13, 12)],
+        "food": [(9, 3), (3, 8), (6, 19), (13, 21)],
+        "torch": [(13, 0), (0, 12), (20, 14), (9, 21)],
+        "chest": [(20, 1), (21, 18), (21, 24)],
+        "key": [(0, 0), (10, 6)],
+        "scroll": [(14, 16)],
+        "door": [(15, 4), (18, 6)],
+        "start": [(21, 6)],
+        "exit": [(0, 25)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -955,6 +970,7 @@ JOURNAL = {
     316: ["monster","monster","chest"],
     317: ["monster","monster","boss","chest"],
     318: ["boss","boss","boss","chest"],
+    319: ["monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
@@ -1033,6 +1049,7 @@ BOSSES = {
     315: ["17,0"],
     317: ["2,24"],
     318: ["11,3", "11,12", "11,21"],
+    319: ["13,5"],
 }
 
 # Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
@@ -1041,7 +1058,7 @@ CORNER_WALLS = {222, 223, 224}
 
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
 # a crystal tile has 0.14-0.245 share of mid-teal pixels (monsters < 0.1, spikes ~0.1, stairs/exit > 0.25)
-CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318}
+CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
