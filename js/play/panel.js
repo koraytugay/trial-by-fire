@@ -468,7 +468,7 @@ function renderPanel() {
 
     const moved = movedThisRound();
     const limit = moveLimit();
-    $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit;
+    $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit || !!run.resting;
     renderScrolls();
 
     $('end-round').disabled = over || !run.cls || run.exit;

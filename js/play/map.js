@@ -183,7 +183,8 @@ function renderSheetMarks() {
     // crossed out. Both start fresh every round.
     const over = !!outcome(run) || run.status === 'finished';
     const round = {
-        speed: { have: moveLimit(), used: over ? 0 : movedThisRound() },
+        // resting: the round's moves are used up (all crossed)
+        speed: run.resting && !over ? { have: effSpeed(), used: effSpeed() } : { have: moveLimit(), used: over ? 0 : movedThisRound() },
         strength: { have: effStrength() + (run.fightSt || 0), used: over ? 0 : (run.strUsed || 0) + (run.fightSt || 0) },
     };
     // Health and Stamina: points you have are coloured in, points lost or spent are crossed out
@@ -257,6 +258,7 @@ function planRoute(target) {
     const to = target;
     if (to[0] === from[0] && to[1] === from[1]) return null;
     if (sameSquare(from, to)) return { cells: E.route(run, from, to, 0).cells || [] }; // free move inside a boss square
+    if (run.resting) return { error: 'You are resting this round. Press End round.' };
     if (left <= 0) return { error: 'No moves left this round.', out: true };
     const plan = E.route(run, from, to, left);
     if (plan.error) {

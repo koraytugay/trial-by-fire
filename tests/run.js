@@ -263,15 +263,28 @@ test('torch box is automatic, shadow start is a choice', async (page, h) => {
     assert.ok(!(await h.hidden('#round-weak')), 'Weak round badge shown');
 });
 
-test('rests: correct gains, only before acting', async (page, h) => {
+test('rests: gains now, moves used up, End round by hand', async (page, h) => {
     await h.open({ cls: 'wizard', stamina: 2, health: 2 });
     await h.click('#rest');
+    let s = await h.state();
+    assert.deepStrictEqual([s.round, s.stamina], [0, 4], 'still round 1, +2 Stamina');
+    await h.tap(9, 18);
+    assert.deepStrictEqual(await h.pos(), [9, 19], 'no moves while resting');
+    assert.ok(await page.$eval('#rest-eat', (e) => e.disabled), 'one rest per round');
+    await h.endRound();
     await h.click('#rest-eat');
+    await h.endRound();
     await h.click('#long-rest');
-    const s = await h.state();
+    await h.endRound();
+    s = await h.state();
+    assert.strictEqual(s.resting, 1, 'the second round of the long rest');
+    await h.tap(9, 18);
+    assert.deepStrictEqual(await h.pos(), [9, 19]);
+    await h.endRound();
+    s = await h.state();
     assert.deepStrictEqual([s.round + 1, s.health, s.stamina, s.food], [5, 4, 9, 1]);
     await h.tap(9, 18);
-    assert.ok(await page.$eval('#rest', (e) => e.disabled), 'no rest after moving');
+    assert.deepStrictEqual(await h.pos(), [9, 18], 'moving again after the rest');
 });
 
 test('food round: one line in the Round card, no duplicate message', async (page, h) => {

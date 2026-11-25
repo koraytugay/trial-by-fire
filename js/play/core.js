@@ -169,7 +169,7 @@ function renderMessage() {
 function set(r, k, v) { r[k] = TBF.clamp(r, k, v); }
 function effSpeed() { return run.weak ? Math.min(1, run.speed) : run.speed; }
 // Tiles allowed this round: Speed plus the moves bought with Stamina
-function moveLimit() { return effSpeed() + (run.extra || 0); }
+function moveLimit() { return run.resting ? 0 : effSpeed() + (run.extra || 0); }
 function effStrength() { return run.weak ? Math.min(1, run.strength) : run.strength; }
 // Strength is spent per round like Speed: what is left for another fight this round
 function strengthLeft() { return Math.max(0, effStrength() - (run.strUsed || 0)); }
@@ -224,6 +224,7 @@ function hpAt(c, r) {
 // ---------- Rounds ----------
 function passRound(r) {
     r.round++;
+    r.resting = Math.max(0, (r.resting || 0) - 1); // a 2-round rest also takes the next round
     r.weak = false;
     r.killedThisRound = false;
     r.strUsed = 0;
@@ -259,7 +260,7 @@ function passRound(r) {
     }
     // Starting in shadow: using a Torch is the player's choice ("if no torch is used, ... 1 Speed and 1 Strength")
     const pos = here(r);
-    if (E && pos && E.isShadow(pos[0], pos[1]) && !r.weak) {
+    if (E && pos && E.isShadow(pos[0], pos[1]) && !r.weak && !r.resting) {
         r.torchNeed.push('start in shadow');
         if (r.torch > 0) {
             r.torchPending = 1;
@@ -361,34 +362,28 @@ function endRound() {
 }
 
 // Resting means skipping the round: only possible before you move, fight or buy moves in it
-function acted() { return movedThisRound() > 0 || run.killedThisRound || (run.extra || 0) > 0; }
+function acted() { return movedThisRound() > 0 || run.killedThisRound || (run.extra || 0) > 0 || (run.resting || 0) > 0; }
+// Resting takes the round's moves: the rest is applied now, you end the round yourself.
+// "Rest 2 rounds" also takes the moves of the next round.
 function rest(kind) {
     if (run.round >= rounds.length) return;
     if (acted()) { toast('You already acted this round: resting means skipping a whole round.', 'danger'); return; }
+    if (kind === 'eat' && run.food < 1) { toast('No food to eat', 'danger'); return; }
     mutate((r) => {
+        r.torchPending = 0; // resting: no torch needed this round
         if (kind === 'rest') {
             set(r, 'stamina', r.stamina + 2);
             log(r, 'Rested: +2 Stamina.');
-            closeRound(r);
-            passRound(r);
         } else if (kind === 'eat') {
-            if (r.food < 1) { toast('No food to eat', 'danger'); return; }
             r.food--;
             set(r, 'stamina', r.stamina + 2);
             set(r, 'health', r.health + 1);
             log(r, 'Rested and ate: +2 Stamina, +1 Health, −1 Food.');
-            closeRound(r);
-            passRound(r);
         } else {
             set(r, 'stamina', r.stamina + 3);
             set(r, 'health', r.health + 1);
             log(r, 'Long rest (2 rounds): +3 Stamina, +1 Health.');
-            closeRound(r);
-            passRound(r);
-            if (r.round < rounds.length) { closeRound(r); passRound(r); }
         }
-        r.moveBase = steps(r.strokes);
-        r.extra = 0;
+        r.resting = kind === 'long' ? 2 : 1;
     });
-    if (run.torchPending) openTorch();
 }
