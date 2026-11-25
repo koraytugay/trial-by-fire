@@ -237,19 +237,37 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
 .tbf-sheet .tbf-scorecard { display: none !important; }
 .tbf-sheet .tbf-play { grid-template-columns: auto 340px; }
 
-/* Character choice */
+/* Character choice: four classes side by side */
 .tbf-classes {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--kt-space-2);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--kt-space-3);
 }
-.tbf-classes .kt-card__body { text-align: left; }
-.tbf-class-stats {
+.tbf-class {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kt-space-3);
+    padding: var(--kt-space-4);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.tbf-class__blurb { min-height: 3.2em; }
+.tbf-class__stats {
     display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 2px var(--kt-space-3);
+    grid-template-columns: 1fr auto;
+    gap: var(--kt-space-1) var(--kt-space-2);
+    align-items: center;
 }
+.tbf-class__stat { display: contents; }
+.tbf-class__stat .kt-progress { grid-column: 1 / -1; margin-bottom: var(--kt-space-1); }
+.tbf-class__items {
+    display: flex;
+    gap: var(--kt-space-3);
+    padding-top: var(--kt-space-2);
+    border-top: 1px solid var(--kt-divider);
+}
+.tbf-class .kt-btn { margin-top: auto; pointer-events: none; }
 
 /* Marks drawn on the sheet, in the same ink as the path */
 .tbf-mark-fill  { fill: var(--kt-accent); opacity: 0.45; }

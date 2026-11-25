@@ -53,18 +53,41 @@ function chooseClass(id) {
         if (E && !lastPath(r)) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
     });
 }
+const CLASS_BLURB = {
+    barbarian: 'Hits hardest and has the most Stamina, but is slow.',
+    thief: 'The fastest, and starts with a scroll.',
+    wizard: 'Weak in a fight, but carries the most food and scrolls.',
+    dwarf: 'Balanced, with an extra torch for the dark.',
+};
 for (const [id, c] of Object.entries(TBF.CLASSES)) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'kt-card kt-card--selectable';
-    b.setAttribute('aria-pressed', 'false');
-    const items = TBF.ITEMS.filter((it) => c[it.id]).map((it) => it.icon + ' ' + c[it.id]).join('  ');
-    b.innerHTML = '<div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-1)"><div class="kt-card__title"></div>' +
-        '<div class="tbf-class-stats kt-fs-sm"></div><div class="kt-fs-sm kt-text-secondary"></div></div>';
+    b.className = 'kt-card kt-card--interactive tbf-class';
+    b.innerHTML = '<div class="kt-stack" style="--kt-gap: var(--kt-space-1)"><div class="kt-card__title"></div><div class="kt-text-secondary kt-fs-sm tbf-class__blurb"></div></div>' +
+        '<div class="tbf-class__stats"></div><div class="tbf-class__items"></div><span class="kt-btn kt-btn--primary kt-btn--block"></span>';
     b.querySelector('.kt-card__title').textContent = c.name;
-    const grid = b.querySelector('.tbf-class-stats');
-    for (const st of TBF.STATS) grid.insertAdjacentHTML('beforeend', '<span>' + st.icon + ' ' + st.label + '</span><span class="kt-num">' + c[st.id] + '</span>');
-    b.querySelector('.kt-text-secondary').textContent = items;
+    b.querySelector('.tbf-class__blurb').textContent = CLASS_BLURB[id];
+    const stats = b.querySelector('.tbf-class__stats');
+    for (const st of TBF.STATS) {
+        // each stat as a number and a bar against the boxes on the sheet (6 Speed, 6 Strength, 8 Health, 20 Stamina)
+        const row = document.createElement('div');
+        row.className = 'tbf-class__stat';
+        row.innerHTML = '<span class="kt-fs-sm"></span><span class="kt-num kt-fw-bold"></span>' +
+            '<div class="kt-progress kt-progress--sm"><div class="kt-progress__bar"></div></div>';
+        row.children[0].textContent = st.icon + ' ' + st.label;
+        row.children[1].textContent = c[st.id];
+        row.querySelector('.kt-progress__bar').style.width = Math.round(c[st.id] / TBF.LIMITS[st.id] * 100) + '%';
+        stats.appendChild(row);
+    }
+    const items = b.querySelector('.tbf-class__items');
+    for (const it of TBF.ITEMS.filter((x) => x.id !== 'key')) {
+        const span = document.createElement('span');
+        span.className = c[it.id] ? '' : 'kt-text-muted';
+        span.textContent = it.icon + ' ' + c[it.id];
+        span.title = it.label;
+        items.appendChild(span);
+    }
+    b.querySelector('.kt-btn').textContent = 'Play as ' + c.name;
     b.addEventListener('click', () => chooseClass(id));
     $('class-choices').appendChild(b);
 }
@@ -242,7 +265,7 @@ function showSprite(mi) {
     el.hidden = false;
     el.style.width = Math.round(w * k) + 'px';
     el.style.height = Math.round(h * k) + 'px';
-    el.style.backgroundImage = 'url(quests/' + quest.n + '.webp)';
+    el.style.backgroundImage = 'url(' + $('map-img').getAttribute('src') + ')';
     el.style.backgroundSize = Math.round(W * k) + 'px ' + Math.round(H * k) + 'px';
     el.style.backgroundPosition = -Math.round(x * k) + 'px ' + -Math.round(y * k) + 'px';
 }

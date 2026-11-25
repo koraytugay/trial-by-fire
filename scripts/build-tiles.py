@@ -72,6 +72,11 @@ def build(q, refs):
     cols, rows = q["cols"], q["rows"]
     templates = [(label, tile(c, r)) for label, cells in refs.items() for c, r in cells]
 
+    x0, y0, cw, ch = geom
+    def striped(c, r, k=10):
+        t = im[int(y0 + r * ch + 4):int(y0 + (r + 1) * ch - 4), int(x0 + c * cw + 4):int(x0 + (c + 1) * cw - 4)].astype(float).mean(axis=2)
+        return min(t[-k:, :k].std(), t[-k:, -k:].std()) > 6
+
     def nearest(t):
         best = min(((np.abs(t - ref).mean(), label) for label, ref in templates))
         return best[1], best[0]
@@ -102,10 +107,9 @@ def build(q, refs):
             if (c, r) in monster_cells or lab in ITEMS:
                 if lab in ITEMS and (c, r) not in monster_cells:
                     items[f"{c},{r}"] = lab
-                # what is under a monster or item: shadow if the surroundings are shadow
-                around = [labels[rr][cc] for rr in range(r - 1, r + 2) for cc in range(c - 1, c + 2)
-                          if 0 <= rr < rows and 0 <= cc < cols and (cc, rr) != (c, r)]
-                lab = "shadow" if around.count("shadow") >= 2 else "floor"
+                # what is under a monster or item: shadow only if the tile itself is striped.
+                # Look at its two bottom corners (the top-right one can hold the HP number).
+                lab = "shadow" if striped(c, r) else "floor"
             row += TERRAIN[lab]
         terrain.append(row)
     return {"terrain": terrain, "items": items, "monsters": monsters, "journal": JOURNAL[q["n"]]}, im, geom
