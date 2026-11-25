@@ -163,6 +163,7 @@ function renderMessage() {
         tone = '';
         if (!run.cls) text = 'Choose your character to begin.';
         else if (!lastPath(run)) text = 'Tap the checkered start tile to place your character.';
+        else if (run.status === 'finished') text = '✓ Saved to History. Restart to play this quest again.';
         else if (run.exit) text = '🏁 You escaped! Press Finish quest to save your score.';
         else if (run.health <= 0) text = '💀 You died. Press Finish quest to record the attempt, or Restart.';
         else if (run.round >= rounds.length) text = '⌛ The round tracker ran out: the quest is lost. Press Finish quest, or Restart.';

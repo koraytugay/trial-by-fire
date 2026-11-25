@@ -315,6 +315,8 @@ test('Finish quest cannot be undone and saved twice', async (page, h) => {
     await page.evaluate(() => document.getElementById('finish').click()); await wait();
     const n = await page.evaluate(() => Store.results().length);
     assert.strictEqual(n, 1, 'one saved result');
+    await page.reload(); await wait(300);
+    assert.match(await h.text('#message'), /Saved to History/, 'no "Press Finish quest" after saving');
 });
 
 test('no teleport or walking through walls away from a monster you stand on', async (page, h) => {
