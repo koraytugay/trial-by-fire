@@ -89,19 +89,17 @@ function save() { Store.saveRun(quest.n, run); }
 function mutate(fn) {
     const before = JSON.stringify(run);
     const wasAlive = run.cls && run.health > 0 && !run.exit;
-    const had = { food: run.food, torch: run.torch, scroll: run.scroll, key: run.key };
     const healthBefore = run.health;
+    const startedAt = run.startedAt;
     if (!keepMessages) messages = [];
     inAction = true;
     try { fn(run); } finally { inAction = false; }
-    // for the sheet: items used get crossed, stat points lost get crossed
+    // for the sheet: stat points lost get crossed (items are counted where they are spent: useItem)
     run.used = run.used || { food: 0, torch: 0, scroll: 0, key: 0 };
     run.peak = run.peak || {};
-    if (run.cls) {
-        for (const k of Object.keys(had)) if (run[k] < had[k]) run.used[k] += had[k] - run[k];
-        for (const k of ['speed', 'strength', 'health', 'stamina']) run.peak[k] = Math.max(run.peak[k] || 0, run[k]);
-    }
-    if (run.cls && run.health < healthBefore) healthFlash = performance.now();
+    if (run.cls) for (const k of ['speed', 'strength', 'health', 'stamina']) run.peak[k] = Math.max(run.peak[k] || 0, run[k]);
+    const freshRun = run.startedAt !== startedAt; // Restart / Change character: a new sheet
+    if (run.cls && !freshRun && run.health < healthBefore) healthFlash = performance.now();
     if (wasAlive && run.health <= 0) {
         log(run, 'You died: Health reached 0. The quest is lost.');
         messages.push({ text: '💀 You died: your Health reached 0. The quest is lost. Ctrl+Z undoes the last action.', tone: 'danger' });
@@ -185,8 +183,16 @@ function slots(k) {
     if (SH && SH.marks[k]) return SH.marks[k].length;
     return TBF.LIMITS[k];
 }
-function room(r, k) { return slots(k) - ((r.used && r.used[k]) || 0); }
+// on pen & paper quests the counters are free to correct: only the sheet keeps crossed boxes used
+function room(r, k) { return slots(k) - (SH && r.used ? (r.used[k] || 0) : 0); }
 function full(r, k) { return r[k] >= room(r, k); }
+// Spend items: they are crossed out on the sheet (a crossed box stays used, like on paper)
+function useItem(r, k, n) {
+    n = n || 1;
+    r[k] -= n;
+    r.used = r.used || { food: 0, torch: 0, scroll: 0, key: 0 };
+    r.used[k] = (r.used[k] || 0) + n;
+}
 function set(r, k, v) { r[k] = Math.max(0, Math.min(room(r, k), v)); }
 function effSpeed() { return run.weak ? Math.min(1, run.speed) : run.speed; }
 // Tiles allowed this round: Speed plus the moves bought with Stamina
@@ -263,7 +269,7 @@ function passRound(r) {
     }
     const kind = rounds[r.round][0];
     if (kind === 'food') {
-        if (r.food > 0) { r.food--; r.foodPaid = true; log(r, 'Food round: ate 1 Food.'); }
+        if (r.food > 0) { useItem(r, 'food'); r.foodPaid = true; log(r, 'Food round: ate 1 Food.'); }
         else { set(r, 'health', r.health - 1); r.foodPaid = false; log(r, 'Food round with no Food: lost 1 Health.'); }
     } else if (kind === 'shaded' || kind === 'mark') {
         log(r, 'Marked round: check the quest rule.');
@@ -275,7 +281,7 @@ function passRound(r) {
     // without a Torch the round is played with 1 Speed and 1 Strength.
     if (kind === 'torch') {
         r.torchNeed.push('torch box');
-        if (r.torch > 0) { r.torch--; r.torchUsed++; r.boxPaid = true; log(r, 'Torch round: used 1 Torch.'); }
+        if (r.torch > 0) { useItem(r, 'torch'); r.torchUsed++; r.boxPaid = true; log(r, 'Torch round: used 1 Torch.'); }
         else { r.weak = true; log(r, 'Torch round with no Torch: 1 Speed and 1 Strength this round.'); }
     }
     // Starting in shadow: using a Torch is the player's choice ("if no torch is used, ... 1 Speed and 1 Strength")
@@ -313,7 +319,7 @@ $('torch-use').addEventListener('click', () => {
     if (!run.torchPending || run.torch < run.torchPending) return;
     mutate((r) => {
         const n = r.torchPending;
-        r.torch -= n;
+        useItem(r, 'torch', n);
         r.torchUsed += n;
         r.shadowPaid = true;
         r.torchPending = 0;
@@ -399,7 +405,7 @@ function rest(kind) {
             set(r, 'stamina', r.stamina + 2);
             log(r, 'Rested: +2 Stamina.');
         } else if (kind === 'eat') {
-            r.food--;
+            useItem(r, 'food');
             set(r, 'stamina', r.stamina + 2);
             set(r, 'health', r.health + 1);
             log(r, 'Rested and ate: +2 Stamina, +1 Health, −1 Food.');

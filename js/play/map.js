@@ -288,7 +288,7 @@ function walk(target) {
         for (const [c, rr] of plan.cells) {
             path.cells.push([c, rr]);
             const k = E.key(c, rr);
-            if (E.doorClosed(r, c, rr)) { r.key--; r.opened.push(k); log(r, 'Opened a door with a Key.'); }
+            if (E.doorClosed(r, c, rr)) { useItem(r, 'key'); r.opened.push(k); log(r, 'Opened a door with a Key.'); }
             const it = E.itemAt(r, c, rr);
             if (E.data.items[k]) dbg('walk over item', { at: [c, rr], item: E.data.items[k], available: it });
             if (it === 'chest') collectChest(r, c, rr); // house rule: passing over a chest collects it

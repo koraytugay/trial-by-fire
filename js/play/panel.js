@@ -178,7 +178,7 @@ function useScroll(effect) {
         return;
     }
     mutate((r) => {
-        r.scroll--;
+        useItem(r, 'scroll');
         if (effect === 'health') set(r, 'health', r.health + 1);
         else if (effect === 'stamina') set(r, 'stamina', r.stamina + 2);
         else if (effect === 'strength' || effect === 'speed' || effect === 'food' || effect === 'torch' || effect === 'key') set(r, effect, r[effect] + 1);
@@ -202,7 +202,7 @@ function applyTarget(cell) {
         const i = E.livingMonsterAt(run, c, r);
         if (i < 0 || E.monsters[i].boss) { toast(i >= 0 ? 'A scroll cannot kill a boss.' : 'Tap a monster.', 'danger'); return; }
         mutate((rn) => {
-            rn.scroll--;
+            useItem(rn, 'scroll');
             rn.killed.push(i);
             rn.killedThisRound = true;
             const line = E.journalLineOf(i);
@@ -212,7 +212,7 @@ function applyTarget(cell) {
     } else if (targeting === 'teleport') {
         if (!visitedCells().has(c + ',' + r)) { toast('You can only teleport to a tile you have been on.', 'danger'); return; }
         mutate((rn) => {
-            rn.scroll--;
+            useItem(rn, 'scroll');
             rn.strokes.push({ t: 'path', cells: [[c, r]] });
             rn.penUp = false;
             log(rn, 'Used a scroll: teleported.');

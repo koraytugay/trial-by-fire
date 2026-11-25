@@ -400,6 +400,41 @@ test('pen & paper quest (#125): counters, exit, Finish saves the score', async (
     assert.strictEqual(res[0].score, 2 + 10 + 3, 'journal 2 + exit 10 + 3 items');
 });
 
+test('used items: counted where spent (Restart and Change character start clean; door + key in one walk)', async (page, h) => {
+    await h.open({ cls: 'wizard' }, [9, 12]);
+    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 7; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
+    await page.reload(); await wait(300);
+    await h.endRound(); // food round: eats 1 food
+    let s = await h.state();
+    assert.strictEqual(s.used.food, 1, 'eating crosses a food');
+    await h.click('#restart');
+    s = await h.state();
+    assert.deepStrictEqual(s.used, { food: 0, torch: 0, scroll: 0, key: 0 }, 'Restart: a clean sheet');
+    await h.click('#change-class');
+    await page.click('#class-choices [data-cls="barbarian"]'); await wait(300);
+    s = await h.state();
+    assert.deepStrictEqual(s.used, { food: 0, torch: 0, scroll: 0, key: 0 }, 'Change character: a clean sheet');
+    await h.openQuest(115, { cls: 'thief', key: 1 }, [1, 6]); // 5 tiles: door at (1,5), key at (1,1)
+    await h.tapQuest(115, 1, 1); // through the door, picking up the key on the way
+    s = await h.stateOf(115);
+    assert.strictEqual(s.used.key, 1, 'the key used on the door is crossed');
+});
+
+test('pen & paper quest: correcting a counter with − and + does not use up slots', async (page, h) => {
+    await h.open(null);
+    await page.goto(page.url().split('play.html')[0] + 'play.html?q=125');
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('tbf:v2:pref:lastClass', '"thief"'); });
+    await page.reload({ waitUntil: 'load' }); await wait(300);
+    const food = async () => (await h.stateOf(125)).food;
+    const row = (await page.$$('#items .tbf-counter'))[0];
+    const [minus, plus] = await row.$$('button');
+    for (let i = 0; i < 4; i++) { await minus.click(); await plus.click(); }
+    await wait(200);
+    assert.strictEqual(await food(), 1);
+    await plus.click(); await plus.click(); await wait(200);
+    assert.strictEqual(await food(), 3, 'slots still free');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();
