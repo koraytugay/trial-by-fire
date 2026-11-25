@@ -112,8 +112,17 @@ function mutate(fn) {
     render();
     dbg('state', snapshot());
 }
+// Before going back or forward in time: nothing half-done may stay open
+function closeAllPopups() {
+    for (const m of document.querySelectorAll('.kt-modal.is-open')) {
+        if (m.id === 'class-modal' && !run.cls) continue;
+        m.classList.remove('is-open');
+    }
+    if (typeof targeting !== 'undefined' && targeting) cancelTarget();
+}
 function undo() {
     if (!undoStack.length) return;
+    closeAllPopups();
     messages = [{ text: '↶ Undone.', tone: 'info' }];
     redoStack.push(JSON.stringify(run));
     run = JSON.parse(undoStack.pop());
@@ -122,6 +131,7 @@ function undo() {
 }
 function redo() {
     if (!redoStack.length) return;
+    closeAllPopups();
     messages = [{ text: '↷ Redone.', tone: 'info' }];
     undoStack.push(JSON.stringify(run));
     run = JSON.parse(redoStack.pop());
@@ -290,6 +300,7 @@ function openTorch() {
 function closeTorch() { $('torch-modal').classList.remove('is-open'); }
 $('torch-use').addEventListener('click', () => {
     closeTorch();
+    if (!run.torchPending || run.torch < run.torchPending) return;
     mutate((r) => {
         const n = r.torchPending;
         r.torch -= n;
@@ -302,6 +313,7 @@ $('torch-use').addEventListener('click', () => {
 });
 $('torch-weak').addEventListener('click', () => {
     closeTorch();
+    if (!run.torchPending) return;
     mutate((r) => {
         r.torchPending = 0;
         r.weak = true;

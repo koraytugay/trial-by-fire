@@ -259,6 +259,27 @@ test('number keys do nothing on a map-rules quest (no hidden tools)', async (pag
     assert.deepStrictEqual(await h.pos(), [9, 17]);
 });
 
+test('undo closes pop-ups and scroll targeting, nothing goes negative', async (page, h) => {
+    await h.open({}, [14, 6]); // shadow
+    await h.endRound();
+    assert.ok(await h.isOpen('torch-modal'));
+    await page.keyboard.down('Meta'); await page.keyboard.press('z'); await page.keyboard.up('Meta'); await wait();
+    assert.ok(!(await h.isOpen('torch-modal')), 'pop-up closed by undo');
+    await page.evaluate(() => document.getElementById('torch-use').click()); await wait();
+    let s = await h.state();
+    assert.strictEqual(s.torch, 1, 'torch count intact');
+    await h.open({ cls: 'wizard' }); // 2 scrolls
+    await h.tap(9, 18); // something to undo
+    await h.click('#scroll-options [data-fx="kill"]');
+    assert.ok(!(await h.hidden('#target-bar')), 'waiting for a target');
+    await page.keyboard.down('Meta'); await page.keyboard.press('z'); await page.keyboard.up('Meta'); await wait();
+    assert.ok(await h.hidden('#target-bar'), 'targeting cancelled by undo');
+    await h.tap(2, 18); // the skeleton: must not be killed now
+    s = await h.state();
+    assert.strictEqual(s.scroll, 2);
+    assert.deepStrictEqual(s.killed, []);
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

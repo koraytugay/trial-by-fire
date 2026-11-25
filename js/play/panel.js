@@ -211,6 +211,7 @@ function cancelTarget() {
 // A map tap while a scroll waits for its target
 function applyTarget(cell) {
     const [c, r] = cell;
+    if (run.scroll < 1) { cancelTarget(); return; }
     if (targeting === 'kill') {
         const i = E.livingMonsterAt(run, c, r);
         if (i < 0 || E.monsters[i].boss) { toast(i >= 0 ? 'A scroll cannot kill a boss.' : 'Tap a monster.', 'danger'); return; }
