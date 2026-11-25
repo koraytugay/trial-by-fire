@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105]
+QUESTS = [101, 102, 103, 104, 105, 106]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -81,6 +81,17 @@ REFERENCES = {
         "start": [(7, 14)],
         "exit": [(7, 0)],
     },
+    106: {
+        "wall": [(2, 0), (0, 3), (7, 2)],
+        "floor": [(1, 0), (3, 3), (9, 9)],
+        "shadow": [(12, 1), (9, 4), (6, 8)],
+        "food": [(0, 2), (14, 12)],
+        "torch": [(0, 0), (13, 9)],
+        "chest": [(0, 1), (6, 4)],
+        "scroll": [(5, 4)],
+        "start": [(0, 13)],
+        "exit": [(14, 1)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest
@@ -90,11 +101,13 @@ JOURNAL = {
     103: ["monster","boss","chest"],
     104: ["monster","boss","chest"],
     105: ["monster","monster","chest"],
+    106: ["monster","monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    106: {"8,10": 0, "3,12": 0, "10,3": 1, "4,5": 1, "10,6": 1, "14,7": 1, "11,8": 1, "10,12": 1, "3,2": 2, "13,5": 2},
     105: {"6,6": 0, "10,6": 0, "8,11": 0, "11,4": 1, "3,9": 1, "8,9": 1},
     102: {"2,0": 0, "10,1": 0, "10,14": 0, "5,3": 1, "1,5": 1, "8,6": 1, "6,10": 1, "10,12": 1, "3,14": 1},
 }

@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
@@ -18,7 +19,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105]
+QUESTS = [101, 102, 103, 104, 105, 106]
 
 spec = importlib.util.spec_from_file_location("extract", os.path.join(ROOT, "scripts", "extract-quests.py"))
 X = importlib.util.module_from_spec(spec)
@@ -163,11 +164,17 @@ def check(sheet, data, path):
 
 
 def main():
+    # python3 scripts/build-sheet.py 107 108   builds only these and keeps the other entries of sheet-data.js
+    only = [int(a) for a in sys.argv[1:]]
+    todo = only or QUESTS
     pdfs = X.quest_pdfs()
     out = {}
+    path = os.path.join(ROOT, "js", "sheet-data.js")
+    if only and os.path.exists(path):
+        out = {int(k): v for k, v in json.loads(open(path).read().split("window.SHEETS = ", 1)[1].rstrip().rstrip(";")).items()}
     with tempfile.TemporaryDirectory() as tmp:
         X.analyse(101, pdfs[101], tmp)  # tracker templates
-        for n in QUESTS:
+        for n in todo:
             sheet, data = build(n, pdfs[n], tmp)
             src = os.path.join(tmp, f"{n}-sheet.png")
             sheet.save(src)
