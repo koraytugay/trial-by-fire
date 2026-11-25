@@ -437,6 +437,15 @@ test('pen & paper quest: correcting a counter with − and + does not use up slo
     assert.strictEqual(await food(), 3, 'slots still free');
 });
 
+test('phone width: the character cards are readable and the page does not scroll sideways', async (page, h) => {
+    await page.setViewport({ width: 390, height: 844 });
+    await h.open(null);
+    const widths = await page.$$eval('#class-choices .tbf-class', (cs) => cs.map((c) => c.getBoundingClientRect().width));
+    assert.ok(Math.min(...widths) > 250, 'cards at least 250px wide: ' + widths.join(','));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(overflow <= 0, 'no horizontal scroll');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

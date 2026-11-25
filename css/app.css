@@ -244,6 +244,9 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
     font: inherit;
 }
 .tbf-class__blurb { min-height: 3.2em; }
+/* narrow screens: two classes per row, one on a phone */
+@media (max-width: 900px) { .tbf-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .tbf-classes { grid-template-columns: minmax(0, 1fr); } }
 .tbf-class__stats {
     display: grid;
     grid-template-columns: 1fr auto;
