@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -870,6 +870,20 @@ REFERENCES = {
         "start": [(21, 25)],
         "exit": [(21, 0)],
     },
+    318: {
+        "wall": [(0, 0)],
+        "floor": [(16, 1), (3, 2), (8, 4), (13, 6), (11, 10)],
+        "shadow": [(19, 0), (18, 1), (19, 2), (20, 3), (18, 20), (20, 21), (19, 22)],
+        "spikes": [(14, 13), (2, 25)],
+        "food": [(9, 6), (17, 7), (2, 14), (16, 25)],
+        "torch": [(12, 4), (2, 10), (4, 20), (17, 19)],
+        "chest": [(21, 0), (21, 18)],
+        "key": [(12, 1), (8, 12), (11, 19)],
+        "scroll": [(7, 14)],
+        "door": [(16, 13), (17, 13), (18, 13)],
+        "start": [(21, 13)],
+        "exit": [(0, 13)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -940,11 +954,13 @@ JOURNAL = {
     315: ["monster","monster","boss","chest"],
     316: ["monster","monster","chest"],
     317: ["monster","monster","boss","chest"],
+    318: ["boss","boss","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    318: {"11,12": 0, "11,3": 1, "11,21": 2},
     317: {"9,2": 0, "16,3": 0, "4,4": 0, "3,9": 0, "10,9": 0, "15,10": 0, "21,12": 0, "19,16": 0, "14,17": 0, "2,18": 1, "12,19": 0, "5,23": 0, "2,24": 2, "17,19": 0, "15,23": 0, "8,24": 0},
     316: {"10,0": 1, "13,1": 1, "10,4": 1, "7,6": 1, "1,9": 1, "15,9": 1, "12,13": 0, "17,13": 0, "8,14": 0, "18,16": 0, "2,20": 0, "8,20": 0, "10,21": 0, "17,21": 0, "13,23": 0},
     315: {"8,0": 0, "17,0": 2, "12,2": 1, "11,3": 1, "4,5": 1, "15,6": 0, "13,7": 0, "10,9": 0, "12,11": 0, "4,12": 0, "1,16": 0, "17,16": 0, "5,17": 0, "12,19": 0, "5,20": 0},
@@ -1016,6 +1032,7 @@ BOSSES = {
     310: ["14,1", "7,2", "5,13"],
     315: ["17,0"],
     317: ["2,24"],
+    318: ["11,3", "11,12", "11,21"],
 }
 
 # Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
@@ -1023,8 +1040,8 @@ BOSSES = {
 CORNER_WALLS = {222, 223, 224}
 
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
-# a crystal tile has 0.14-0.22 share of mid-teal pixels (monsters < 0.1, spikes ~0.1, stairs/exit > 0.25)
-CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315, 316, 317}
+# a crystal tile has 0.14-0.245 share of mid-teal pixels (monsters < 0.1, spikes ~0.1, stairs/exit > 0.25)
+CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
@@ -1068,7 +1085,7 @@ def build(q, refs):
     def is_crystal(c, r):
         t = im[int(y0 + r * ch + 4):int(y0 + (r + 1) * ch - 4), int(x0 + c * cw + 4):int(x0 + (c + 1) * cw - 4)].astype(int)
         m = (t[..., 0] < 150) & (t[..., 1] > 110) & (t[..., 2] > 120) & ((t[..., 1] - t[..., 0]) > 30)
-        return 0.14 < m.mean() < 0.22
+        return 0.14 < m.mean() < 0.245
 
     def is_tree(c, r):
         xs, ys = int(x0 + c * cw), int(y0 + r * ch)
