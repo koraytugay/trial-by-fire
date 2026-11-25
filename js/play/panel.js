@@ -199,7 +199,8 @@ function applyTarget(cell) {
             rn.scroll--;
             rn.killed.push(i);
             rn.killedThisRound = true;
-            const line = E.journalLine('monster');
+            const m = E.monsters[i];
+            const line = m.line !== undefined ? m.line : E.journalLine('monster');
             if (line >= 0) rn.journal[line]++;
             log(rn, 'Used a scroll: destroyed a monster (' + E.monsters[i].hp + ' HP).');
         });
@@ -332,7 +333,7 @@ $('fight-go').addEventListener('click', () => {
             const m = E.monsters[mi];
             r.killed.push(mi);
             r.killedThisRound = true;
-            const line = E.journalLine(m.boss ? 'boss' : 'monster');
+            const line = m.line !== undefined ? m.line : E.journalLine(m.boss ? 'boss' : 'monster');
             if (line >= 0) r.journal[line]++;
             log(r, 'Defeated ' + (m.boss ? 'the boss' : 'a monster') + ' (' + m.hp + ' HP)' + how);
         } else {

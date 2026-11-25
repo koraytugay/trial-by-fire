@@ -39,6 +39,11 @@ JOURNAL = {
     101: ["monster", "chest", "boss"],
 }
 
+# When a quest's journal has one line per monster type: which line each monster counts on.
+# Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
+MONSTER_LINES = {
+}
+
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
 ITEMS = {"food", "torch", "scroll", "key", "chest"}
@@ -96,7 +101,11 @@ def build(q, refs):
         # a boss sprite fills the tiles to its left and below, which then match no reference tile
         boss = c > 0 and r + 1 < rows and dist[r][c - 1] > 25 and dist[r + 1][c - 1] > 25 and dist[r + 1][c] > 25
         cells = [[c - 1, r], [c, r], [c - 1, r + 1], [c, r + 1]] if boss else [[c, r]]
-        monsters.append({"hp": m["hp"], "boss": bool(boss), "cells": cells})
+        entry = {"hp": m["hp"], "boss": bool(boss), "cells": cells}
+        line = MONSTER_LINES.get(q["n"], {}).get(f"{c},{r}")
+        if line is not None:
+            entry["line"] = line
+        monsters.append(entry)
     monster_cells = {(c, r) for m in monsters for c, r in m["cells"]}
 
     terrain, items = [], {}
