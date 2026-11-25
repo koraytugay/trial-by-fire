@@ -25,7 +25,7 @@ G.cw = (G.x1 - G.x0) / quest.cols;
 G.ch = (G.y1 - G.y0) / quest.rows;
 
 document.title = 'Trial by Fire · #' + quest.n;
-$('history-link').href = 'history.html?q=' + quest.n; // History shows this quest's games
+$('history-link').href = 'history.html?q=' + quest.n; // "This quest's history": only this quest's games
 $('current-quest').href = 'play.html?q=' + quest.n;
 Store.setPref('lastQuest', quest.n); // "Current quest" on the other pages opens this one
 $('quest-num').textContent = 'Book ' + quest.book + ' · Quest #' + quest.n;

@@ -85,6 +85,7 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
     gap: var(--kt-space-2);
 }
 .tbf-controls__actions .kt-btn { justify-content: center; }
+.tbf-span-2 { grid-column: span 2; }
 
 /* ---------- Right rail: status, option groups (Move, Rest, Scroll), End round last ---------- */
 .tbf-message {
