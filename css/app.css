@@ -7,6 +7,9 @@
     --kt-media-position: top;
 }
 
+/* ---------- Play page header: the title, like the other pages ---------- */
+.tbf-page-head { margin: 0; padding-top: var(--kt-space-3); }
+
 /* ---------- Play page layout ----------
    Two equal rails with the sheet exactly in the middle. On a large window (a full HD browser)
    everything fits and nothing scrolls; smaller windows stack the columns and the page scrolls.

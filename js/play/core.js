@@ -27,7 +27,7 @@ G.ch = (G.y1 - G.y0) / quest.rows;
 document.title = 'Trial by Fire · #' + quest.n;
 $('history-link').href = 'history.html?q=' + quest.n; // History shows this quest's games
 $('quest-num').textContent = 'Book ' + quest.book + ' · Quest #' + quest.n;
-$('quest-title').textContent = quest.subtitle;
+$('quest-title').textContent = '#' + quest.n + ' · ' + quest.subtitle;
 // The line under each paper sheet: either a hint or a special rule that changes the game
 {
     const m = quest.rule.match(/^RULE:\s*(.*)$/i);
