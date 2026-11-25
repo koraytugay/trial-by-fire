@@ -446,6 +446,17 @@ test('phone width: the character cards are readable and the page does not scroll
     assert.ok(overflow <= 0, 'no horizontal scroll');
 });
 
+test('pop-ups: the page behind is inert while open, focus comes back when closed', async (page, h) => {
+    await h.open({}, [14, 6]);
+    await page.focus('#end-round');
+    await page.keyboard.press('Enter'); await wait(); // ends the round: shadow asks for a torch
+    assert.ok(await h.isOpen('torch-modal'));
+    assert.ok(await page.evaluate(() => document.querySelector('main.tbf-play').inert), 'page inert');
+    await page.keyboard.press('Escape'); await wait();
+    assert.ok(!(await page.evaluate(() => document.querySelector('main.tbf-play').inert)), 'page active again');
+    assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'end-round', 'focus returned');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

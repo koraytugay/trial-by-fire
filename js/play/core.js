@@ -112,6 +112,24 @@ function mutate(fn) {
     render();
     dbg('state', snapshot());
 }
+// Pop-ups keep the keyboard inside them: while one is open the page behind it is inert,
+// and when it closes the focus goes back to where it was.
+{
+    let returnFocus = null;
+    const page = document.querySelector('main.tbf-play');
+    new MutationObserver(() => {
+        const open = document.querySelector('.kt-modal.is-open');
+        if (open && !page.inert) {
+            returnFocus = document.activeElement;
+            page.inert = true;
+        } else if (!open && page.inert) {
+            page.inert = false;
+            if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+            returnFocus = null;
+        }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+}
+
 // Before going back or forward in time: nothing half-done may stay open
 function closeAllPopups() {
     for (const m of document.querySelectorAll('.kt-modal.is-open')) {
