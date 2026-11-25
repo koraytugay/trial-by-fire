@@ -415,6 +415,8 @@ test('0 Health: you die, Finish quest records it', async (page, h) => {
     await h.open({ health: 1 }, [8, 14]);
     await h.endRound();
     assert.match(await h.text('#message'), /You died/);
+    const total = await page.evaluate(() => [...document.querySelectorAll('#ink text.tbf-mark-text')].pop().textContent);
+    assert.strictEqual(total, '0', 'sheet total is 0 after dying, as saved');
     assert.ok(await h.hidden('#end-round'));
 });
 
