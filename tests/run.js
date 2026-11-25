@@ -291,6 +291,15 @@ test('Finish quest cannot be undone and saved twice', async (page, h) => {
     assert.strictEqual(n, 1, 'one saved result');
 });
 
+test('no teleport or walking through walls away from a monster you stand on', async (page, h) => {
+    await h.open({ cls: 'wizard', strength: 1 }, [8, 14]);
+    await h.tap(8, 13); // skeleton 2 HP, Strength 1: the fight pop-up
+    await h.click('#fight-scroll');
+    const off = await page.$$eval('#scroll-options button', (bs) => bs.filter((b) => b.disabled).map((b) => b.dataset.fx));
+    assert.ok(off.includes('teleport') && off.includes('phase'));
+    assert.ok(!off.includes('strength'), 'other scrolls still usable');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

@@ -264,8 +264,10 @@ function scrollUsable(id) {
         food: run.food >= TBF.LIMITS.food, torch: run.torch >= TBF.LIMITS.torch, key: run.key >= TBF.LIMITS.key };
     if (full[id]) return false;
     if (id === 'kill') return !E || killable().length > 0;
-    if (id === 'teleport') return !!lastPath(run);
-    if (id === 'phase') return !run.phase;
+    // on a monster you have to fight it: no teleporting or walking through walls away from it
+    const onMonster = E && monsterHere() >= 0;
+    if (id === 'teleport') return !!lastPath(run) && !onMonster;
+    if (id === 'phase') return !run.phase && !onMonster;
     return true;
 }
 function renderScrolls() {
