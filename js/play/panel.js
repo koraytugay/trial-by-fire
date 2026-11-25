@@ -408,6 +408,9 @@ $('finish').addEventListener('click', () => {
         date: new Date().toISOString(),
     });
     mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + sc.total + ' points.'); });
+    // a saved result is final: it cannot be undone (and saved a second time)
+    undoStack.length = 0;
+    redoStack.length = 0;
     toast('Saved: ' + sc.total + ' points', 'success');
 });
 // Restart keeps your character: back to the start with its starting stats

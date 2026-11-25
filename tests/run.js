@@ -280,6 +280,17 @@ test('undo closes pop-ups and scroll targeting, nothing goes negative', async (p
     assert.deepStrictEqual(s.killed, []);
 });
 
+test('Finish quest cannot be undone and saved twice', async (page, h) => {
+    await h.open({ health: 1 }, [8, 14]);
+    await h.endRound(); // threat: dies
+    await h.click('#finish');
+    for (let i = 0; i < 3; i++) { await page.keyboard.down('Meta'); await page.keyboard.press('z'); await page.keyboard.up('Meta'); }
+    await wait();
+    await page.evaluate(() => document.getElementById('finish').click()); await wait();
+    const n = await page.evaluate(() => Store.results().length);
+    assert.strictEqual(n, 1, 'one saved result');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();
