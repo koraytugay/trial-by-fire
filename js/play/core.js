@@ -7,7 +7,9 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- Quest ----------
 const params = new URLSearchParams(location.search);
-const qIndex = Math.max(0, QUESTS.findIndex((q) => q.n === Number(params.get('q'))));
+const qFound = QUESTS.findIndex((q) => q.n === Number(params.get('q')));
+if (qFound < 0) location.replace('index.html'); // unknown quest: back to the list
+const qIndex = Math.max(0, qFound);
 // Quests played on the full sheet (js/sheet-data.js) use its image and geometry
 const SH = window.SHEETS && window.SHEETS[QUESTS[qIndex].n];
 const quest = SH ? Object.assign({}, QUESTS[qIndex], { size: SH.size, grid: SH.grid, rounds: SH.rounds }) : QUESTS[qIndex];
@@ -305,6 +307,7 @@ function openTorch() {
     $('torch-use').textContent = 'Use 1 Torch';
     $('torch-help').textContent = 'Use it to play normally, or keep it and play this round with only 1 Speed and 1 Strength. Every Torch left at the end is worth 1 point.';
     $('torch-modal').classList.add('is-open');
+    setTimeout(() => $('torch-use').focus(), 0);
 }
 function closeTorch() { $('torch-modal').classList.remove('is-open'); }
 $('torch-use').addEventListener('click', () => {

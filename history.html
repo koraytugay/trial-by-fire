@@ -37,7 +37,7 @@
             const stats = document.getElementById('stats');
             stats.innerHTML = '';
             const escaped = results.filter((r) => r.exit).length;
-            for (const [label, v] of [['Attempts', results.length], ['Quests completed', Object.keys(best).length + ' / ' + QUESTS.length], ['Escapes', escaped]]) {
+            for (const [label, v] of [['Attempts', results.length], ['Quests escaped', Object.keys(best).length + ' / ' + QUESTS.length], ['Escapes', escaped]]) {
                 const s = document.createElement('div');
                 s.className = 'kt-stat';
                 s.innerHTML = '<div class="kt-stat__value"></div><div class="kt-stat__label"></div>';

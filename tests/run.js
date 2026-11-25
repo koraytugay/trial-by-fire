@@ -339,6 +339,24 @@ test('spikes and holes (#110): leaving a spike is free, a hole hurts once when y
     assert.strictEqual(await hits('Stopped on a hole'), 1, 'once, not every round');
 });
 
+test('Quests page: "In progress" only after playing, "escaped" counts only escapes', async (page, h) => {
+    await h.open(null);
+    await page.click('#class-choices [data-cls="thief"]'); await wait(300);
+    await page.goto(page.url().replace(/play\.html.*/, 'play.html?q=102')); await wait(300); // just looked at
+    await page.goto(page.url().replace(/play\.html.*/, 'index.html')); await wait(300);
+    assert.strictEqual(await page.$$eval('.kt-badge', (b) => b.filter((x) => x.textContent === 'In progress').length), 0);
+    await page.evaluate(() => Store.addResult({ quest: 101, cls: 'thief', score: 0, result: 'died', exit: false, rounds: 3, date: new Date().toISOString() }));
+    await page.reload(); await wait(300);
+    assert.match(await h.text('#book-summary'), /^0 of 48 quests escaped/);
+});
+
+test('unknown quest number goes back to the quest list', async (page, h) => {
+    await page.goto(page.url() === 'about:blank' ? 'about:blank' : page.url());
+    await h.open(null);
+    await page.goto(page.url().replace(/q=\d+/, 'q=999')); await wait(400);
+    assert.match(page.url(), /index\.html$/);
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

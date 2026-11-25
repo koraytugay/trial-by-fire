@@ -50,9 +50,12 @@
             all.splice(index, 1);
             write('results', all);
         },
+        // best score per quest, counting only escapes (a lost attempt scores 0)
+        // best score per quest, counting only escapes (a lost attempt scores 0)
         bestScores() {
             const best = {};
             for (const r of read('results', [])) {
+                if (!r.exit) continue;
                 if (best[r.quest] === undefined || r.score > best[r.quest]) best[r.quest] = r.score;
             }
             return best;

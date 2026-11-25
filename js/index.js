@@ -22,7 +22,9 @@
         let played = 0;
         for (const q of quests) {
             const run = Store.loadRun(q.n);
-            const inProgress = run && run.status === 'playing' && (run.cls || run.strokes.length);
+            // started: a round played or a step walked (opening a quest alone does not count)
+            const inProgress = run && run.status === 'playing' &&
+                (run.round > 0 || run.strokes.some((s) => s.t === 'path' && s.cells.length > 1));
             if (best[q.n] !== undefined) played++;
 
             const badges = el('div', { class: 'kt-media-card__badges' }, [
@@ -41,7 +43,7 @@
             ]);
             grid.appendChild(card);
         }
-        summary.textContent = played + ' of ' + quests.length + ' quests completed';
+        summary.textContent = played + ' of ' + quests.length + ' quests escaped';
         for (const b of filter.querySelectorAll('button')) {
             const on = Number(b.dataset.book) === book;
             b.classList.toggle('is-active', on);

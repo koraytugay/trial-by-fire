@@ -30,7 +30,7 @@
                     <button class="kt-btn" type="button" id="change-class" title="Pick another character (the quest starts over)">Change character</button>
                 </div>
                 <nav class="kt-nav kt-nav--left tbf-nav" aria-label="Pages">
-                    <a class="kt-nav__link" href="index.html" aria-current="page">Quests</a>
+                    <a class="kt-nav__link" href="index.html">Quests</a>
                     <a class="kt-nav__link" href="history.html">History</a>
                     <a class="kt-nav__link" href="rules.html">Rules</a>
                 </nav>
@@ -51,6 +51,24 @@
                 <div class="kt-card__header"><div class="kt-card__title">Inventory</div></div>
                 <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-2)">
                     <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="items"></div>
+                </div>
+            </div>
+            <div class="kt-card tbf-scorecard">
+                <div class="kt-card__header">
+                    <div class="kt-card__title">Score</div>
+                    <span class="kt-badge kt-badge--pill kt-ml-auto tbf-manual" id="score-total">0</span>
+                </div>
+                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-2)">
+                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="journal"></div>
+                    <label class="kt-check tbf-manual"><input type="checkbox" id="exit"> Reached the exit (+10)</label>
+                    <div class="tbf-counter tbf-auto-only"><span class="tbf-counter__label">🚪 Exit reached</span><span class="tbf-counter__value" id="exit-status"></span><span class="tbf-counter__suffix kt-text-muted kt-num" id="exit-pts"></span></div>
+                    <div class="tbf-counter tbf-auto-only"><span class="tbf-counter__label">🎒 Items left</span><span class="tbf-counter__value kt-num" id="items-status"></span><span class="tbf-counter__suffix kt-text-muted kt-num" id="items-pts"></span></div>
+                    <div class="tbf-counter tbf-auto-only tbf-total"><span class="tbf-counter__label">Total</span><span class="tbf-counter__suffix kt-num" id="total-pts"></span></div>
+                    <div class="tbf-counter tbf-manual" id="bonus-row">
+                        <span class="tbf-counter__label">Quest rule bonus / penalty</span>
+                        <input class="kt-input kt-input--sm tbf-num-input" type="number" value="0" id="bonus">
+                    </div>
+                    <div class="kt-text-muted kt-fs-sm tbf-manual" id="score-breakdown"></div>
                 </div>
             </div>
             <div class="kt-cluster tbf-manual" style="--kt-gap: var(--kt-space-1)">
@@ -111,24 +129,6 @@
                     </div>
                     <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="end-round" title="End round (Space or Enter)">End round</button>
                     <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="finish" hidden>🏁 Finish quest</button>
-                </div>
-            </div>
-            <div class="kt-card tbf-scorecard">
-                <div class="kt-card__header">
-                    <div class="kt-card__title">Score</div>
-                    <span class="kt-badge kt-badge--pill kt-ml-auto tbf-manual" id="score-total">0</span>
-                </div>
-                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-2)">
-                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="journal"></div>
-                    <label class="kt-check tbf-manual"><input type="checkbox" id="exit"> Reached the exit (+10)</label>
-                    <div class="tbf-counter tbf-auto-only"><span class="tbf-counter__label">🚪 Exit reached</span><span class="tbf-counter__value" id="exit-status"></span><span class="tbf-counter__suffix kt-text-muted kt-num" id="exit-pts"></span></div>
-                    <div class="tbf-counter tbf-auto-only"><span class="tbf-counter__label">🎒 Items left</span><span class="tbf-counter__value kt-num" id="items-status"></span><span class="tbf-counter__suffix kt-text-muted kt-num" id="items-pts"></span></div>
-                    <div class="tbf-counter tbf-auto-only tbf-total"><span class="tbf-counter__label">Total</span><span class="tbf-counter__suffix kt-num" id="total-pts"></span></div>
-                    <div class="tbf-counter tbf-manual" id="bonus-row">
-                        <span class="tbf-counter__label">Quest rule bonus / penalty</span>
-                        <input class="kt-input kt-input--sm tbf-num-input" type="number" value="0" id="bonus">
-                    </div>
-                    <div class="kt-text-muted kt-fs-sm tbf-manual" id="score-breakdown"></div>
                 </div>
             </div>
             <div class="kt-card tbf-log" hidden>

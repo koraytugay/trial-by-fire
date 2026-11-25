@@ -312,6 +312,7 @@ function openFight() {
     fight.st = Math.max(0, Math.min(run.stamina, fight.hp - strengthLeft()));
     fightPreview();
     $('fight-modal').classList.add('is-open');
+    setTimeout(() => $('fight-go').focus(), 0);
 }
 function closeFight() { $('fight-modal').classList.remove('is-open'); }
 $('fight-open').addEventListener('click', () => { if (!torchFirst()) openFight(); });

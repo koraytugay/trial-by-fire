@@ -281,7 +281,7 @@ function walk(target) {
     dbg('route', plan);
     if (!plan) return;
     if (plan.error) {
-        toast(plan.error + (plan.out ? (run.stamina > 0 ? ' Use “+1 move” (Stamina) or end the round.' : ' End the round.') : ''), 'danger');
+        toast(plan.error + (plan.out ? (run.stamina > 0 ? ' Use “One more move” (Stamina) or end the round.' : ' End the round.') : ''), 'danger');
         return;
     }
     if (!plan.cells || !plan.cells.length) return;
@@ -351,7 +351,7 @@ svg.addEventListener('pointerdown', (e) => {
         if (dist > left) {
             const why = left > 0 ? 'That is ' + dist + ' tiles away, you have ' + left + ' move' + (left === 1 ? '' : 's') + ' left.'
                 : 'No moves left this round.';
-            toast(why + (run.stamina > 0 ? ' Use “+1 move” (Stamina) or end the round.' : ' End the round.'), 'danger');
+            toast(why + (run.stamina > 0 ? ' Use “One more move” (Stamina) or end the round.' : ' End the round.'), 'danger');
             return;
         }
         // Walk there tile by tile: across first, then up/down (tap the corner first for the other way round)
@@ -437,7 +437,11 @@ $('tools').addEventListener('click', (e) => { const b = e.target.closest('button
 $('pen-up').addEventListener('click', () => mutate((r) => { r.penUp = !r.penUp; }));
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeScrollModal(); closeFight(); closeTorch(); if (targeting) cancelTarget(); return; }
+    if (e.key === 'Escape') {
+        closeFight(); closeTorch(); if (targeting) cancelTarget();
+        if (!$('class-close').hidden) closeClassModal();
+        return;
+    }
     if (e.target.closest('input, select, textarea')) return;
     // Space or Enter: End round (not while a pop-up is open, and not on a focused button, which handles them itself)
     if ((e.key === ' ' || e.key === 'Enter') && !e.metaKey && !e.ctrlKey && !e.altKey) {
