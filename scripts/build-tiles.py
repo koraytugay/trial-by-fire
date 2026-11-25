@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -763,6 +763,19 @@ REFERENCES = {
         "start": [(16, 1)],
         "exit": [(1, 18)],
     },
+    310: {
+        "wall": [(0, 0)],
+        "floor": [(14, 0), (4, 1), (1, 3), (12, 4), (3, 14)],
+        "shadow": [(6, 6), (7, 7), (8, 8), (10, 9)],
+        "spikes": [(3, 3), (14, 6)],
+        "hole": [(6, 5)],
+        "food": [(8, 4), (7, 11)],
+        "torch": [(4, 11), (1, 14)],
+        "chest": [(13, 0), (9, 2), (9, 6), (2, 17)],
+        "scroll": [(12, 0)],
+        "start": [(16, 10)],
+        "exit": [(1, 8)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -825,6 +838,7 @@ JOURNAL = {
     307: ["monster","monster","chest"],
     308: ["monster","monster","chest"],
     309: ["monster","monster","monster","chest"],
+    310: ["monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
@@ -891,6 +905,7 @@ BOSSES = {
     222: ["23,2"],
     223: ["24,21"],
     306: ["14,6"],
+    310: ["14,1", "7,2", "5,13"],
 }
 
 # Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
@@ -899,7 +914,7 @@ CORNER_WALLS = {222, 223, 224}
 
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
 # a crystal tile has 0.14-0.22 share of mid-teal pixels (monsters < 0.1, spikes ~0.1, stairs/exit > 0.25)
-CRYSTAL_WALLS = {308, 309}
+CRYSTAL_WALLS = {308, 309, 310}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
