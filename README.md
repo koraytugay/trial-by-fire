@@ -44,7 +44,7 @@ after checking both images.
 | `js/storage.js` | All persistence; swap this for a database later |
 | `js/play/core.js`, `panel.js`, `map.js` | Play page, in load order: state, undo and round rules; panels and pop-ups; map/sheet drawing, taps, keyboard |
 | `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry (quests 101–124 except 114, 120) |
-| `tests/run.js` | Browser tests (mostly quest 101, plus a smoke test of every sheet quest): `node tests/run.js` |
+| `tests/run.js` | Browser tests (mostly quest 101, plus a smoke test of every sheet quest): `npm test` (after `npm install`; without it, Puppeteer is borrowed from `../my-board-game-collection`) |
 | `js/quests-data.js` | **Generated.** One entry per quest: subtitle, rule, journal multipliers, grid size and position, round tracker cells, monster HP positions |
 | `quests/<n>.webp`, `quests/thumbs/`, `quests/journal/` | **Generated.** Map + tracker image, thumbnail, journal icons |
 | `scripts/extract-quests.py` | Generates the above from the PDFs in `LETTER/COLOR` |

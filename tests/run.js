@@ -358,6 +358,48 @@ test('unknown quest number goes back to the quest list', async (page, h) => {
     assert.match(page.url(), /index\.html$/);
 });
 
+test('two-row round tracker (#117): marks follow the rounds; running out of rounds ends the quest', async (page, h) => {
+    await h.openQuest(117, { health: 8 }, [0, 0]);
+    const start = await page.evaluate(() => E.start);
+    await h.openQuest(117, { health: 8, round: 47 }, start);
+    const marks = () => page.$$eval('#ink .tbf-round-done', (e) => e.length);
+    assert.strictEqual(await marks(), 48, 'round 48: 48 boxes marked across both rows');
+    await h.endRound(); await h.endRound(); await h.endRound();
+    const s = await h.stateOf(117);
+    assert.strictEqual(s.round, 50, 'past the last box');
+    assert.match(await h.text('#message'), /round tracker ran out/);
+    assert.ok(!(await h.hidden('#finish')), 'Finish quest offered');
+});
+
+test('scroll targets: teleport only to a visited tile', async (page, h) => {
+    await h.open({ cls: 'wizard' });
+    await h.tap(9, 17);
+    await h.click('#scroll-options [data-fx="teleport"]');
+    await h.tap(12, 12); // never visited: refused, still waiting
+    assert.ok(!(await h.hidden('#target-bar')));
+    await h.tap(9, 19); // the start: allowed
+    const s = await h.state();
+    assert.deepStrictEqual(await h.pos(), [9, 19]);
+    assert.strictEqual(s.scroll, 1);
+    assert.ok(await h.hidden('#target-bar'));
+});
+
+test('pen & paper quest (#125): counters, exit, Finish saves the score', async (page, h) => {
+    await h.open(null);
+    await page.goto(page.url().split('play.html')[0] + 'play.html?q=125');
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('tbf:v2:pref:lastClass', '"thief"'); });
+    await page.reload({ waitUntil: 'load' }); await wait(300);
+    assert.ok(!(await h.hidden('#journal')), 'manual score card shown');
+    const plus = await page.$$('#journal .tbf-counter button[aria-label="Increase"]');
+    await plus[0].click(); await wait(150); // one monster on the x2 line
+    await page.click('#exit'); await wait(200);
+    await h.click('#finish');
+    const res = await page.evaluate(() => Store.results());
+    assert.strictEqual(res.length, 1);
+    assert.strictEqual(res[0].exit, true);
+    assert.strictEqual(res[0].score, 2 + 10 + 3, 'journal 2 + exit 10 + 3 items');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

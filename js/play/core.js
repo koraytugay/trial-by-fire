@@ -258,7 +258,7 @@ function passRound(r) {
     if (r.round >= rounds.length) {
         r.round = rounds.length;
         log(r, 'The round tracker has run out. Without reaching the exit, the quest is lost.');
-        toast('Out of rounds', 'danger');
+        toast('⌛ The round tracker ran out: the quest is lost. Press Finish quest, or Restart.', 'danger');
         return;
     }
     const kind = rounds[r.round][0];

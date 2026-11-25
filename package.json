@@ -1,0 +1,11 @@
+{
+  "name": "trial-by-fire",
+  "private": true,
+  "description": "Play the print-and-play dungeon crawler Trial by Fire in the browser. 100% vibe coding",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "puppeteer": "^25.5.0"
+  }
+}
