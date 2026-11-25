@@ -20,7 +20,7 @@ fills it in like a pen would, while the rules are applied for you.
 - **End round** (Space or Enter) applies monster threat, spikes and holes, then the next round's food or torch box;
   starting a round in shadow asks whether to use a Torch. Resting uses up the round's moves.
 - **The sheet** shows the class, Speed and Strength for this round (used ones crossed), Health and Stamina, items
-  (boxed; used ones crossed), journal counts and the total. Everything can be undone (Ctrl/⌘+Z).
+  (boxed; used ones crossed), journal counts and the total. Everything can be undone (Ctrl/⌘+Z) until you Finish the quest.
 - **Other quests** play as plain pen and paper: draw the path and keep the counters yourself.
 
 Rules and house rules: `rules.html`. Debug log while playing: run `copy(tbfLog())` in the browser console.
@@ -41,6 +41,8 @@ after checking both images.
 |---|---|
 | `index.html`, `play.html`, `history.html`, `rules.html` | Pages |
 | `js/game.js` | Rules data (classes, limits) and pure helpers (score, fight) |
+| `js/index.js` | Quests page: the books and quest cards |
+| `js/theme.js` | Keeps the site in the light theme |
 | `js/storage.js` | All persistence; swap this for a database later |
 | `js/play/core.js`, `panel.js`, `map.js` | Play page, in load order: state, undo and round rules; panels and pop-ups; map/sheet drawing, taps, keyboard |
 | `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry (quests 101–124 except 114, 120) |
