@@ -10,6 +10,14 @@
 
 /* ---------- Play page header: the title, like the other pages ---------- */
 .tbf-page-head { margin: 0; padding-top: var(--kt-space-3); }
+/* the row with the page links: same columns as the play area, links over the left rail */
+.tbf-toprow {
+    display: grid;
+    grid-template-columns: 320px var(--tbf-slot, auto) 320px;
+    justify-content: center;
+    gap: var(--kt-space-4);
+    padding: var(--kt-space-2) var(--kt-space-4) 0;
+}
 
 /* ---------- Play page layout ----------
    Two equal rails with the sheet exactly in the middle. On a large window (a full HD browser)
@@ -57,7 +65,7 @@
     .tbf-map-scroll { flex: 1; min-height: 0; }
 }
 @media (max-width: 1199px), (max-height: 699px) {
-    .tbf-play { grid-template-columns: minmax(0, 1fr); }
+    .tbf-play, .tbf-toprow { grid-template-columns: minmax(0, 1fr); }
     .tbf-board { order: -1; }
     .tbf-map-scroll { max-height: 85vh; }
 }
@@ -76,28 +84,13 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
     align-items: center;
     justify-content: space-between;
 }
-/* under the quest card: quest actions (two equal buttons), then the page links (three equal links) */
-.tbf-controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--kt-space-2);
-}
+/* quest actions: two equal buttons */
 .tbf-controls__actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--kt-space-2);
-    padding-bottom: var(--kt-space-2);
-    border-bottom: 1px solid var(--kt-divider);
 }
 .tbf-controls__actions .kt-btn { justify-content: center; }
-.tbf-nav {
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--kt-space-2);
-}
-.tbf-nav .kt-nav__link { justify-content: center; }
 
 /* ---------- Right rail: status, option groups (Move, Rest, Scroll), End round last ---------- */
 .tbf-message {

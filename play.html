@@ -13,6 +13,14 @@
     <header class="kt-page-header tbf-page-head">
         <h1 class="kt-page-title" id="quest-title">Quest</h1>
     </header>
+    <!-- page links on the left, like the other pages (lined up with the left rail) -->
+    <div class="tbf-toprow">
+        <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
+            <a class="kt-nav__link" href="index.html">Quests</a>
+            <a class="kt-nav__link" href="history.html" id="history-link">History</a>
+            <a class="kt-nav__link" href="rules.html">Rules</a>
+        </nav>
+    </div>
     <main class="tbf-play">
         <!-- ============ Left rail: the quest ============ -->
         <aside class="tbf-side tbf-rail">
@@ -31,17 +39,10 @@
                 <div class="kt-card__header"><div class="kt-card__title">Best scores</div></div>
                 <div class="kt-card__body"><dl class="kt-kv" id="best-scores"></dl></div>
             </div>
-            <!-- quest actions, then page navigation -->
-            <div class="tbf-controls">
-                <div class="tbf-controls__actions">
-                    <button class="kt-btn" type="button" id="restart" title="Start this quest over with the same character">↺ Restart</button>
-                    <button class="kt-btn" type="button" id="change-class" title="Pick another character (the quest starts over)">Change character</button>
-                </div>
-                <nav class="kt-nav kt-nav--left tbf-nav" aria-label="Pages">
-                    <a class="kt-nav__link" href="index.html">Quests</a>
-                    <a class="kt-nav__link" href="history.html" id="history-link">History</a>
-                    <a class="kt-nav__link" href="rules.html">Rules</a>
-                </nav>
+            <!-- quest actions -->
+            <div class="tbf-controls__actions">
+                <button class="kt-btn" type="button" id="restart" title="Start this quest over with the same character">↺ Restart</button>
+                <button class="kt-btn" type="button" id="change-class" title="Pick another character (the quest starts over)">Change character</button>
             </div>
             <!-- quests without a sheet: character and inventory as counters -->
             <div class="kt-card tbf-left">

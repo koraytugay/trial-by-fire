@@ -422,7 +422,7 @@ function fitMap() {
         const play = getComputedStyle(document.querySelector('.tbf-play'));
         const rails = 2 * RAIL_W + 2 * parseFloat(play.columnGap) + parseFloat(play.paddingLeft) + parseFloat(play.paddingRight);
         const slot = Math.floor(Math.min(window.innerWidth - rails, availH * MAP_SIZE * SLOT_RATIO));
-        document.querySelector('.tbf-play').style.setProperty('--tbf-slot', slot + 'px');
+        document.documentElement.style.setProperty('--tbf-slot', slot + 'px'); // also used by the top row
         const scale = Math.min(availH * MAP_SIZE / H, slot / W);
         board.style.width = '';
         map.style.width = Math.floor(W * scale) + 'px';
