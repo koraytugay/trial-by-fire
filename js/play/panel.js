@@ -374,6 +374,7 @@ $('finish').addEventListener('click', () => {
     const points = run.exit ? TBF.score(run, quest).total : 0; // only an escape scores
     const label = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' }[end];
     if (!confirm('Finish quest #' + quest.n + ': ' + label + ', ' + points + ' points?')) return;
+    mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + points + ' points.'); });
     Store.addResult({
         quest: quest.n,
         cls: run.cls,
@@ -382,8 +383,8 @@ $('finish').addEventListener('click', () => {
         exit: run.exit,
         rounds: Math.min(run.round + 1, rounds.length),
         date: new Date().toISOString(),
+        run: JSON.parse(JSON.stringify(run)), // the finished game, to look at it again from History
     });
-    mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + points + ' points.'); });
     // a saved result is final: it cannot be undone (and saved a second time)
     undoStack.length = 0;
     redoStack.length = 0;
@@ -392,6 +393,13 @@ $('finish').addEventListener('click', () => {
 // Restart keeps your character: back to the start with its starting stats
 $('restart').addEventListener('click', () => {
     if (!run.cls) return;
+    if (VIEW) { // looking at a finished game: start a new run with that character, no question
+        const fresh = TBF.newRun(quest);
+        startOver(fresh, run.cls);
+        Store.saveRun(quest.n, fresh);
+        location.href = 'play.html?q=' + quest.n;
+        return;
+    }
     if (!confirm('Start this quest over as ' + TBF.CLASSES[run.cls].name + '?')) return;
     mutate((r) => startOver(r, r.cls));
 });
@@ -404,6 +412,7 @@ function renderPanel() {
     for (const el of document.querySelectorAll('#stats button, #items button, #journal button, #exit, #bonus, #weak, #pen-up, #tools button')) el.disabled = saved;
     if (!run.cls) openClassModal();
     $('change-class').disabled = $('restart').disabled = !run.cls;
+    $('change-class').hidden = !!VIEW; // a finished game keeps its character
     $('char-title').textContent = run.cls ? TBF.CLASSES[run.cls].name : 'Choose your character';
     $('weak-badge').hidden = !run.weak;
     const items = TBF.itemsLeft(run);

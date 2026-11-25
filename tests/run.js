@@ -497,6 +497,38 @@ test('redo with Ctrl/⌘+Shift+Z and Ctrl+Y; Escape closes each pop-up', async (
     await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('class-modal')), 'character closed');
 });
 
+test('History of one quest: View opens the finished game read-only; Restart starts a new run without asking', async (page, h) => {
+    await h.open({ cls: 'thief' }, [1, 3]);
+    await h.tap(0, 1); await h.endRound();
+    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.penUp = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
+    await page.reload(); await wait(300);
+    await h.tap(16, 3); await h.tap(16, 1); await h.tap(17, 0); // escape
+    await h.click('#finish');
+    const finished = await h.state();
+    // another quest's game must not show up
+    await page.evaluate(() => Store.addResult({ quest: 102, cls: 'thief', score: 0, result: 'died', exit: false, rounds: 2, date: new Date().toISOString() }));
+    assert.strictEqual(await page.$eval('#history-link', (a) => a.getAttribute('href')), 'history.html?q=101');
+    await h.click('#history-link'); await wait(300);
+    assert.strictEqual(await page.$$eval('tbody tr', (r) => r.length), 1, 'only quest 101');
+    await page.click('tbody a.kt-btn'); await wait(400); // View
+    assert.match(page.url(), /view=/);
+    assert.match(await h.text('#message'), /Your game of .*escaped/);
+    assert.ok(await h.hidden('#change-class'), 'no Change character while viewing');
+    const shown = await page.evaluate(() => run.strokes.length);
+    assert.strictEqual(shown, finished.strokes.length, 'the final map');
+    await h.tap(9, 19); // read-only
+    assert.strictEqual(await page.evaluate(() => run.strokes.length), shown);
+    let dialogs = 0;
+    page.removeAllListeners('dialog'); page.on('dialog', (d) => { dialogs++; d.accept(); });
+    await h.click('#restart'); await wait(400);
+    assert.strictEqual(dialogs, 0, 'no confirmation');
+    assert.ok(!/view=/.test(page.url()), 'back to playing');
+    const s = await h.state();
+    assert.strictEqual(s.status, 'playing');
+    assert.strictEqual(s.cls, 'thief');
+    assert.strictEqual(s.round, 0);
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();

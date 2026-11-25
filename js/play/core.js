@@ -25,6 +25,7 @@ G.cw = (G.x1 - G.x0) / quest.cols;
 G.ch = (G.y1 - G.y0) / quest.rows;
 
 document.title = 'Trial by Fire · #' + quest.n;
+$('history-link').href = 'history.html?q=' + quest.n; // History shows this quest's games
 $('quest-num').textContent = 'Book ' + quest.book + ' · Quest #' + quest.n;
 $('quest-title').textContent = quest.subtitle;
 // The line under each paper sheet: either a hint or a special rule that changes the game
@@ -54,7 +55,10 @@ const E = window.Engine ? Engine.forQuest(quest) : null;
 document.body.classList.toggle('tbf-auto', !!E);
 
 // ---------- State, persistence, undo ----------
-let run = Store.loadRun(quest.n) || TBF.newRun(quest);
+// ?view=<id>: look at a finished game from History, read-only (nothing is saved)
+const VIEW = params.get('view') ? Store.result(params.get('view')) : null;
+if (params.get('view') && !(VIEW && VIEW.run && VIEW.quest === quest.n)) location.replace('history.html?q=' + quest.n);
+let run = VIEW && VIEW.run ? JSON.parse(JSON.stringify(VIEW.run)) : Store.loadRun(quest.n) || TBF.newRun(quest);
 for (const k of ['taken', 'opened', 'killed']) run[k] = run[k] || [];
 const undoStack = [];
 const redoStack = [];
@@ -83,7 +87,7 @@ window.tbfLog = () => JSON.stringify({ quest: quest.n, now: snapshot(), events: 
 
 let keepMessages = false; // true while one tap leads to several actions (walk, then fight)
 let healthFlash = 0; // when Health was last lost, to flash it on the sheet
-function save() { Store.saveRun(quest.n, run); }
+function save() { if (!VIEW) Store.saveRun(quest.n, run); }
 
 // Every change goes through here so it can be undone.
 function mutate(fn) {
@@ -179,7 +183,9 @@ function renderMessage() {
         tone = messages.some((m) => m.tone === 'danger') ? 'danger' : messages.some((m) => m.tone === 'success') ? 'success' : 'info';
     } else {
         tone = '';
-        if (!run.cls) text = 'Choose your character to begin.';
+        if (VIEW) text = '👁 Your game of ' + new Date(VIEW.date).toLocaleDateString() + ': ' +
+            ({ escaped: 'escaped', died: 'died', timeout: 'out of rounds' }[VIEW.result] || 'finished') + ', ' + VIEW.score + ' points. Restart to play again.';
+        else if (!run.cls) text = 'Choose your character to begin.';
         else if (run.status === 'finished') text = '✓ Saved to History. Restart to play this quest again.';
         else if (!lastPath(run)) text = 'Tap the checkered start tile to place your character.';
         else if (run.exit) text = '🏁 You escaped! Press Finish quest to save your score.';

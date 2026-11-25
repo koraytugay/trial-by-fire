@@ -38,12 +38,16 @@
         saveRun: (n, run) => write('run:' + n, run),
         clearRun: (n) => remove('run:' + n),
 
-        // Finished attempts: { quest, cls, score, exit, rounds, date }
+        // Finished attempts: { id, quest, cls, score, result, exit, rounds, date, run }
+        // (run: the finished game, to look at it again read-only)
         results: () => read('results', []),
+        result: (id) => read('results', []).find((r) => r.id === id) || null,
         addResult(result) {
             const all = read('results', []);
+            result.id = result.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
             all.push(result);
             write('results', all);
+            return result.id;
         },
         deleteResult(index) {
             const all = read('results', []);

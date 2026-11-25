@@ -29,14 +29,28 @@
     (function () {
         'use strict';
         const byN = Object.fromEntries(QUESTS.map((q) => [q.n, q]));
+        // history.html?q=101: only that quest's games (opened from the quest page)
+        const only = Number(new URLSearchParams(location.search).get('q')) || null;
+        if (only && byN[only]) {
+            document.querySelector('.kt-page-title').textContent = 'History · #' + only + ' ' + byN[only].subtitle;
+            const back = document.createElement('a');
+            back.className = 'kt-btn kt-btn--sm';
+            back.href = 'play.html?q=' + only;
+            back.textContent = '← Back to quest #' + only;
+            document.getElementById('results').before(back);
+            back.classList.add('kt-mb-3');
+        }
 
         function render() {
-            const results = Store.results().map((r, i) => Object.assign({ i }, r)).reverse();
+            const results = Store.results().map((r, i) => Object.assign({ i }, r)).filter((r) => !only || r.quest === only).reverse();
             const best = Store.bestScores();
             const stats = document.getElementById('stats');
             stats.innerHTML = '';
             const escaped = results.filter((r) => r.exit).length;
-            for (const [label, v] of [['Attempts', results.length], ['Quests escaped', Object.keys(best).length + ' / ' + QUESTS.length], ['Escapes', escaped]]) {
+            const tiles = only
+                ? [['Attempts', results.length], ['Escapes', escaped], ['Best score', best[only] !== undefined ? best[only] : '–']]
+                : [['Attempts', results.length], ['Quests escaped', Object.keys(best).length + ' / ' + QUESTS.length], ['Escapes', escaped]];
+            for (const [label, v] of tiles) {
                 const s = document.createElement('div');
                 s.className = 'kt-stat';
                 s.innerHTML = '<div class="kt-stat__value"></div><div class="kt-stat__label"></div>';
@@ -77,6 +91,14 @@
                     tr.appendChild(td);
                 });
                 const td = document.createElement('td');
+                td.className = 'kt-align-right';
+                if (r.run) { // look at the finished game again, read-only
+                    const view = document.createElement('a');
+                    view.className = 'kt-btn kt-btn--sm';
+                    view.href = 'play.html?q=' + r.quest + '&view=' + encodeURIComponent(r.id);
+                    view.textContent = 'View';
+                    td.appendChild(view);
+                }
                 const del = document.createElement('button');
                 del.className = 'kt-btn kt-btn--ghost kt-btn--sm';
                 del.type = 'button';
