@@ -197,6 +197,12 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-threat     { fill: var(--kt-danger); opacity: 0.12; pointer-events: none; }
 .tbf-done       { fill: var(--kt-success); opacity: 0.22; pointer-events: none; }
 .tbf-target-ok  { fill: var(--kt-accent); opacity: 0.25; pointer-events: none; }
+/* hovering a monster: green = you beat it without losing Health, red = it costs Health */
+.tbf-fight-win  { fill: var(--kt-success); opacity: 0.35; pointer-events: none; }
+.tbf-fight-lose { fill: var(--kt-danger); opacity: 0.35; pointer-events: none; }
+/* ...and on the sheet: the Strength / Stamina it would use, the Health it would cost */
+.tbf-cost       { fill: none; stroke: var(--kt-warning); pointer-events: none; }
+.tbf-cost--loss { stroke: var(--kt-danger); }
 /* the boxes at the bottom of the sheet, in the same ink */
 .tbf-mark-fill  { fill: var(--kt-accent); opacity: 0.45; }
 .tbf-mark-cross { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }

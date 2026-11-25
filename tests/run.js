@@ -137,19 +137,24 @@ test('threat costs 1 Health and flashes the Health circles', async (page, h) => 
     assert.ok(await page.$('#ink .tbf-flash'), 'flash shown');
 });
 
-test('fight pop-up: opens on the monster, suggests Stamina, kills, journal', async (page, h) => {
-    await h.open({}, [4, 1]);
-    await h.tap(3, 2); // any tile of the dragon
-    assert.ok(await h.isOpen('fight-modal'));
-    assert.strictEqual(await h.text('#fight-stamina'), '2', 'Strength 5 vs 7 HP: 2 Stamina suggested');
-    await h.click('#fight-modal [data-close]'); // Later
-    await h.endRound();
-    assert.ok(await h.isOpen('fight-modal'), 'cannot end the round on a living monster');
-    await h.click('#fight-go');
+test('fights resolve themselves: Strength, then the Stamina needed; hovering shows the cost', async (page, h) => {
+    await h.open({}, [4, 1]); // Barbarian: Strength 5, Stamina 10
+    // hover the dragon (7 HP): green (no Health lost) and on the sheet 5 Strength + 2 Stamina marked
+    const t = await page.evaluate(() => { const sh = SHEETS[101], q = QUESTS.find((x) => x.n === 101); const b = document.getElementById('ink').getBoundingClientRect(); const [W, H] = sh.size, g = sh.grid; const cw = (g[2] - g[0]) * W / q.cols, ch = (g[3] - g[1]) * H / q.rows; return { x: b.left + (g[0] * W + 3.5 * cw) * b.width / W, y: b.top + (g[1] * H + 2.5 * ch) * b.height / H }; });
+    await page.mouse.move(t.x, t.y); await wait(200);
+    assert.strictEqual(await page.$$eval('#ink .tbf-fight-win', (e) => e.length), 4, 'the 2x2 dragon tinted green');
+    assert.strictEqual(await page.$$eval('#ink .tbf-cost', (e) => e.length), 7, '5 Strength + 2 Stamina marked');
+    assert.strictEqual(await page.$$eval('#ink .tbf-cost--loss', (e) => e.length), 0, 'no Health lost');
+    await h.tap(3, 2); // step on it: no pop-up, fought at once
+    assert.ok(!(await h.isOpen('fight-modal')));
     const s = await h.state();
     assert.deepStrictEqual(s.killed, [0]);
     assert.strictEqual(s.journal[2], 1, 'boss journal line');
-    assert.strictEqual(s.stamina, 8);
+    assert.strictEqual(s.stamina, 8, 'only the 2 Stamina needed');
+    // a fight you cannot win cleanly: red, and the Health it costs is marked
+    await h.open({ cls: 'wizard', stamina: 0 }, [4, 1]); // Strength 3 vs 7 HP: 4 damage
+    await page.mouse.move(t.x, t.y); await wait(200);
+    assert.strictEqual(await page.$$eval('#ink .tbf-fight-lose', (e) => e.length), 4, 'tinted red');
 });
 
 test('the dragon is one square: 1 move to enter, free inside, the line goes to the real tile', async (page, h) => {
@@ -164,8 +169,7 @@ test('the dragon is one square: 1 move to enter, free inside, the line goes to t
     await h.tap(2, 2);
     assert.deepStrictEqual(await h.pos(), [2, 2]);
     assert.strictEqual(await page.evaluate(() => movedThisRound()), 1);
-    await h.click('#fight-go');
-    // the dragon is dead: leaving its square to the left is 1 more move
+    // the dragon was fought at once and is dead: leaving its square to the left is 1 more move
     await h.tap(1, 2);
     assert.deepStrictEqual(await h.pos(), [1, 2]);
     assert.strictEqual(await page.evaluate(() => movedThisRound()), 2);
@@ -176,26 +180,12 @@ test('Strength is a budget per round', async (page, h) => {
     await h.tap(4, 4); // goblin 3 HP, Strength 3: killed straight away, no pop-up
     assert.ok(!(await h.isOpen('fight-modal')), 'Strength enough: no pop-up');
     assert.strictEqual((await h.state()).killed.length, 1, 'auto-kill');
+    const before = (await h.state()).stamina;
     await h.tap(5, 4);
-    await h.tap(6, 3);
-    assert.ok(await h.isOpen('fight-modal'));
-    assert.strictEqual(await h.text('#fight-attack'), '3', 'second goblin: 0 Strength left + 3 Stamina');
-    assert.match(await h.text('#fight-attack-sub'), /Strength 0 \(3 already used this round\)/);
-});
-
-test('use a scroll first: +1 Strength turns a hard fight into an auto-kill', async (page, h) => {
-    await h.open({ cls: 'thief', scroll: 1 }, [5, 4]);
-    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.strength = 2; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
-    await page.reload(); await wait(300);
-    await h.tap(4, 4); // goblin 3 HP, Strength 2
-    assert.ok(await h.isOpen('fight-modal'));
-    assert.ok(!(await h.hidden('#fight-scroll')), 'scroll button shown');
-    await h.click('#fight-scroll');
-    assert.ok(!(await h.isOpen('fight-modal')), 'fight pop-up closed');
-    await h.click('#scroll-options [data-fx="strength"]');
+    await h.tap(6, 3); // second goblin: no Strength left, 3 Stamina
     const s = await h.state();
-    assert.strictEqual(s.killed.length, 1, 'Strength 3 now: the goblin dies without a pop-up');
-    assert.ok(!(await h.isOpen('fight-modal')));
+    assert.strictEqual(s.killed.length, 2);
+    assert.strictEqual(s.stamina, before - 3, 'paid with Stamina');
 });
 
 test('pickups are kept and shown with the fight; walking over a chest collects it', async (page, h) => {
@@ -317,15 +307,6 @@ test('Finish quest cannot be undone and saved twice', async (page, h) => {
     assert.strictEqual(n, 1, 'one saved result');
     await page.reload(); await wait(300);
     assert.match(await h.text('#message'), /Saved to History/, 'no "Press Finish quest" after saving');
-});
-
-test('no teleport or walking through walls away from a monster you stand on', async (page, h) => {
-    await h.open({ cls: 'wizard', strength: 1 }, [8, 14]);
-    await h.tap(8, 13); // skeleton 2 HP, Strength 1: the fight pop-up
-    await h.click('#fight-scroll');
-    const off = await page.$$eval('#scroll-options button', (bs) => bs.filter((b) => b.disabled).map((b) => b.dataset.fx));
-    assert.ok(off.includes('teleport') && off.includes('phase'));
-    assert.ok(!off.includes('strength'), 'other scrolls still usable');
 });
 
 test('spikes and holes (#110): leaving a spike is free, a hole hurts once when you stop on it', async (page, h) => {
@@ -487,10 +468,7 @@ test('redo with Ctrl/⌘+Shift+Z and Ctrl+Y; Escape closes each pop-up', async (
     await key('z'); assert.deepStrictEqual(await h.pos(), [9, 19], 'undone');
     await key('z', true); assert.deepStrictEqual(await h.pos(), [9, 17], 'redone with Shift+Z');
     await key('z'); await key('y', false, true); assert.deepStrictEqual(await h.pos(), [9, 17], 'redone with Ctrl+Y');
-    // Escape: fight, torch, character pop-ups
-    await h.open({ cls: 'wizard', strength: 1 }, [8, 14]);
-    await h.tap(8, 13); assert.ok(await h.isOpen('fight-modal'));
-    await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('fight-modal')), 'fight closed');
+    // Escape: torch and character pop-ups
     await h.open({}, [14, 6]); await h.endRound(); assert.ok(await h.isOpen('torch-modal'));
     await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('torch-modal')), 'torch closed');
     await h.click('#change-class'); assert.ok(await h.isOpen('class-modal'));

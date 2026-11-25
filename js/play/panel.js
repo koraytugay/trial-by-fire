@@ -327,6 +327,15 @@ $('fight-st-plus').addEventListener('click', () => { fight.st++; fightPreview();
 $('fight-hp-minus').addEventListener('click', () => { fight.hp = Math.max(0, fight.hp - 1); fightPreview(); });
 $('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview(); });
 // Resolve the fight against the monster you stand on, with `st` extra Stamina
+// What a fight against `hp` would cost now: Strength left first, then only the Stamina needed
+// to take no damage (all of it if that is not enough); the rest is lost as Health.
+function fightPlan(hp) {
+    const str = strengthLeft();
+    const st = Math.min(run.stamina, Math.max(0, hp - str));
+    const damage = Math.max(0, hp - str - st);
+    return { hp, str: Math.min(str, hp), st, damage, win: damage === 0, dies: damage >= run.health };
+}
+
 function doFight(hp, st, auto) {
     const f = TBF.fight(strengthLeft(), st, hp);
     if (st > run.stamina) { toast('Not enough Stamina', 'danger'); return; }
@@ -334,7 +343,11 @@ function doFight(hp, st, auto) {
     const mi = E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
     if (E && mi < 0) { toast('Stand on a monster’s tile to fight it.', 'danger'); return; }
     mutate((r) => {
-        if (auto) toast('⚔ Defeated a ' + hp + ' HP monster with your Strength, no damage.', 'success');
+        if (auto) {
+            const used = Math.min(strengthLeft(), hp) + ' Strength' + (st ? ' + ' + st + ' Stamina' : '');
+            toast('⚔ Defeated a ' + hp + ' HP monster (' + used + ')' + (f.damage ? ': lost ' + f.damage + ' Health.' : ', no damage.'),
+                f.damage ? 'danger' : 'success');
+        }
         r.stamina -= st;
         r.strUsed = (r.strUsed || 0) + Math.min(strengthLeft(), hp);
         r.fightSt = (r.fightSt || 0) + st;
@@ -360,9 +373,9 @@ $('fight-go').addEventListener('click', () => doFight(fight.hp, fight.st, false)
 function engage() {
     const mi = monsterHere();
     if (mi < 0) return;
-    const hp = E.monsters[mi].hp;
-    if (strengthLeft() >= hp) doFight(hp, 0, true);
-    else openFight();
+    // no questions: Strength first, then the Stamina needed (scrolls can be used before stepping on it)
+    const plan = fightPlan(E.monsters[mi].hp);
+    doFight(plan.hp, plan.st, true);
 }
 
 // "Use a scroll first": close the fight, open the scrolls; the fight comes back afterwards

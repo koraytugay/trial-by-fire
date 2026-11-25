@@ -119,7 +119,10 @@ function renderInk() {
         if (e) { e.classList.add('tbf-stroke'); e.dataset.i = i; }
     });
 
-    if (SH && run.cls) renderSheetMarks();
+    // hovering a monster: what fighting it would cost (green: no Health lost, red: Health lost)
+    const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
+    const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp) : null;
+    if (SH && run.cls) renderSheetMarks(hoverFight);
 
     // Valid targets of a scroll
     if (targeting === 'kill') {
@@ -158,14 +161,16 @@ function renderInk() {
                 node('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'tbf-preview', 'stroke-width': unit * 0.08 });
             } else if (plan && plan.error) bad = true;
         }
-        for (const [hc, hr] of (E ? E.squareCells(hover[0], hover[1]) : [hover])) {
-            node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover' });
+        const tint = hoverFight ? (hoverFight.win ? 'tbf-fight-win' : 'tbf-fight-lose') : bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover';
+        const cells = hoverFight ? E.monsters[hoverMonster].cells : E ? E.squareCells(hover[0], hover[1]) : [hover];
+        for (const [hc, hr] of cells) {
+            node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
         }
     }
 }
 
 // The bottom of the paper sheet, filled in like with a pen
-function renderSheetMarks() {
+function renderSheetMarks(preview) {
     const M = SH.marks, T = SH.text;
     const R = (f) => ({ x: f[0] * W, y: f[1] * H, w: (f[2] - f[0]) * W, h: (f[3] - f[1]) * H });
     const cross = (f, cls) => {
@@ -203,6 +208,17 @@ function renderSheetMarks() {
                 if (i < usedNow) cross(f);
             } else if (i < peak) cross(f);
         });
+        // fight preview: the boxes it would use, the Health it would cost
+        if (preview) {
+            let from = 0, n = 0, cls = 'tbf-cost';
+            if (k === 'strength') { from = usedNow; n = preview.str; }
+            if (k === 'stamina') { from = run.stamina - preview.st; n = preview.st; }
+            if (k === 'health') { from = run.health - preview.damage; n = preview.damage; cls = 'tbf-cost tbf-cost--loss'; }
+            for (let i = Math.max(0, from); i < Math.min(shapes.length, from + n); i++) {
+                const b = R(shapes[i]);
+                node('rect', { x: b.x - 2, y: b.y - 2, width: b.w + 4, height: b.h + 4, rx: 4, class: cls, 'stroke-width': Math.max(3, b.w * 0.12) });
+            }
+        }
     }
     // Inventory: items you have get a square around them, items you used are crossed out
     const used = run.used || {};
