@@ -296,12 +296,6 @@ def slicer(q):
     return im, (x0, y0, cw, ch), tile
 
 
-def is_torch(t):
-    # the torch flame is bright yellow; bread is not (its brightest pixels stay below G 165)
-    flame = (t[:, :, 0] > 200) & (t[:, :, 2] < 120)
-    return (flame & (t[:, :, 1] > 168)).mean() > 0.0015 or (flame & (t[:, :, 1] > 160)).mean() > 0.015
-
-
 def build(q, refs):
     im, geom, tile = slicer(q)
     cols, rows = q["cols"], q["rows"]
@@ -326,7 +320,9 @@ def build(q, refs):
         for c in range(cols):
             labels[r][c], dist[r][c] = nearest(tile(c, r))
             if labels[r][c] in ("food", "torch"):
-                labels[r][c] = "torch" if is_torch(tile(c, r)) else "food"
+                # food or torch: whichever reference sprite of this quest is closer
+                t = tile(c, r)
+                labels[r][c] = min(("food", "torch"), key=lambda l: min(np.abs(t - ref).mean() for lab, ref in templates if lab == l))
 
     # Monsters: the HP number sits in the monster's tile (a boss: its top-right tile of 2x2).
     monsters = []
