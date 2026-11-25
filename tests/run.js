@@ -151,10 +151,15 @@ test('fights resolve themselves: Strength, then the Stamina needed; hovering sho
     assert.deepStrictEqual(s.killed, [0]);
     assert.strictEqual(s.journal[2], 1, 'boss journal line');
     assert.strictEqual(s.stamina, 8, 'only the 2 Stamina needed');
-    // a fight you cannot win cleanly: red, and the Health it costs is marked
-    await h.open({ cls: 'wizard', stamina: 0 }, [4, 1]); // Strength 3 vs 7 HP: 4 damage
+    // costs Health but you survive: still green, the Health it costs is marked
+    await h.open({ cls: 'wizard', stamina: 2 }, [4, 1]); // Strength 3 + 2 Stamina vs 7 HP: 2 damage, Health 3
     await page.mouse.move(t.x, t.y); await wait(200);
-    assert.strictEqual(await page.$$eval('#ink .tbf-fight-lose', (e) => e.length), 4, 'tinted red');
+    assert.strictEqual(await page.$$eval('#ink .tbf-fight-win', (e) => e.length), 4, 'survive: green');
+    assert.strictEqual(await page.$$eval('#ink .tbf-cost--loss', (e) => e.length), 2, '2 Health marked');
+    // a fight that kills you: red
+    await h.open({ cls: 'wizard', stamina: 0 }, [4, 1]); // Strength 3 vs 7 HP: 4 damage, Health 3
+    await page.mouse.move(t.x, t.y); await wait(200);
+    assert.strictEqual(await page.$$eval('#ink .tbf-fight-lose', (e) => e.length), 4, 'death: red');
 });
 
 test('the dragon is one square: 1 move to enter, free inside, the line goes to the real tile', async (page, h) => {

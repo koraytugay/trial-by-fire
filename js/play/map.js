@@ -119,7 +119,7 @@ function renderInk() {
         if (e) { e.classList.add('tbf-stroke'); e.dataset.i = i; }
     });
 
-    // hovering a monster: what fighting it would cost (green: no Health lost, red: Health lost)
+    // hovering a monster: what fighting it would cost (green: you survive, red: it kills you)
     const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
     const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp) : null;
     if (SH && run.cls) renderSheetMarks(hoverFight);
@@ -161,7 +161,7 @@ function renderInk() {
                 node('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'tbf-preview', 'stroke-width': unit * 0.08 });
             } else if (plan && plan.error) bad = true;
         }
-        const tint = hoverFight ? (hoverFight.win ? 'tbf-fight-win' : 'tbf-fight-lose') : bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover';
+        const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover';
         const cells = hoverFight ? E.monsters[hoverMonster].cells : E ? E.squareCells(hover[0], hover[1]) : [hover];
         for (const [hc, hr] of cells) {
             node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
