@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -598,6 +598,21 @@ REFERENCES = {
         "start": [(21, 26)],
         "exit": [(1, 1)],
     },
+    222: {
+        "wall": [(0, 0), (0, 1), (14, 1), (1, 3), (7, 5), (5, 7), (18, 7), (5, 16), (14, 24), (16, 28)],
+        "floor": [(3, 3), (10, 2), (10, 1), (20, 3)],
+        "shadow": [(13, 6), (11, 7), (14, 9), (2, 19), (16, 20)],
+        "spikes": [(8, 2), (21, 10), (13, 19), (5, 23), (16, 25)],
+        "hole": [(12, 5), (6, 11), (19, 18)],
+        "food": [(15, 4), (5, 8), (22, 16), (7, 17), (12, 21)],
+        "torch": [(14, 4), (2, 8), (20, 12), (20, 16), (13, 24), (5, 25)],
+        "chest": [(26, 2), (3, 15), (2, 28)],
+        "key": [(26, 10)],
+        "scroll": [(26, 3), (17, 21)],
+        "door": [(4, 6)],
+        "start": [(26, 28)],
+        "exit": [(4, 2)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -648,11 +663,13 @@ JOURNAL = {
     219: ["monster","boss","chest"],
     220: ["monster","monster","boss","chest"],
     221: ["monster","monster","boss","chest"],
+    222: ["monster","monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    222: {"11,2": 1, "23,2": 2, "18,4": 1, "19,5": 1, "5,9": 1, "23,10": 1, "10,12": 1, "16,14": 0, "14,16": 0, "18,16": 0, "25,18": 0, "7,19": 1, "8,20": 0, "2,21": 1, "25,21": 0, "23,23": 0, "9,24": 0, "10,25": 0, "6,26": 1, "7,27": 1},
     221: {"3,3": 1, "20,3": 2, "6,5": 1, "8,5": 1, "3,6": 1, "24,8": 0, "1,9": 1, "10,9": 1, "13,11": 1, "26,12": 0, "4,13": 1, "13,15": 1, "5,17": 1, "11,17": 0, "8,19": 0, "24,19": 0, "19,20": 0, "12,23": 0, "2,24": 1, "4,25": 1, "18,26": 0, "24,26": 0},
     220: {"2,4": 1, "19,5": 1, "2,6": 1, "19,7": 1, "17,11": 0, "7,12": 0, "19,12": 0, "3,13": 0, "16,16": 0, "4,18": 0, "16,19": 0, "4,21": 0, "11,19": 2},
     218: {"12,2": 1, "5,3": 2, "9,3": 2, "2,4": 0, "19,5": 1, "1,6": 0, "11,8": 1, "9,9": 1, "7,11": 3, "15,12": 1, "11,13": 2, "11,16": 2, "15,19": 0, "7,20": 0, "2,22": 0, "10,23": 0, "17,23": 0},
@@ -700,7 +717,12 @@ BOSSES = {
     219: ["4,1", "4,6", "4,11"],
     220: ["11,19"],
     221: ["20,3"],
+    222: ["23,2"],
 }
+
+# Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
+# (about 219,234,209), the other tiles are then told apart by the reference tiles (wall references are ignored)
+CORNER_WALLS = {222}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
@@ -739,8 +761,15 @@ def build(q, refs):
         neutral = (t.max(axis=2) - t.min(axis=2)) < 14
         return ((g > 190) & (g < 238) & neutral).mean() > 0.2
 
+    corner_walls = q["n"] in CORNER_WALLS
+
+    def is_tree(c, r):
+        xs, ys = int(x0 + c * cw), int(y0 + r * ch)
+        pts = [im[ys + 4, xs + 4], im[ys + 4, xs + int(cw) - 5], im[ys + int(ch) - 5, xs + 4], im[ys + int(ch) - 5, xs + int(cw) - 5]]
+        return bool((np.abs(np.mean(pts, axis=0) - np.array([219, 234, 209])) <= 5).all())
+
     def nearest(t):
-        best = min(((np.abs(t - ref).mean(), label) for label, ref in templates))
+        best = min(((np.abs(t - ref).mean(), label) for label, ref in templates if not (corner_walls and label == "wall")))
         return best[1], best[0]
 
     labels = [[None] * cols for _ in range(rows)]
@@ -748,6 +777,8 @@ def build(q, refs):
     for r in range(rows):
         for c in range(cols):
             labels[r][c], dist[r][c] = nearest(tile(c, r))
+            if corner_walls and is_tree(c, r):
+                labels[r][c], dist[r][c] = "wall", 0.0
             if labels[r][c] in ("food", "torch"):
                 # food or torch: whichever reference sprite of this quest is closer
                 t = tile(c, r)
