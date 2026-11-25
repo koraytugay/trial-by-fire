@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -613,6 +613,21 @@ REFERENCES = {
         "start": [(26, 28)],
         "exit": [(4, 2)],
     },
+    223: {
+        "wall": [(0, 0)],
+        "floor": [(2, 1), (7, 1), (8, 2), (20, 3)],
+        "shadow": [(7, 9), (8, 9), (19, 10), (22, 11), (7, 25), (17, 26)],
+        "spikes": [(3, 8), (18, 4), (19, 5), (11, 6), (14, 21)],
+        "hole": [(10, 8), (11, 26)],
+        "food": [(16, 3), (1, 7), (6, 10), (16, 11), (10, 17), (17, 22)],
+        "torch": [(6, 3), (18, 6), (4, 13), (16, 16), (12, 20), (24, 28)],
+        "chest": [(1, 25), (2, 25), (3, 25)],
+        "key": [(25, 2), (26, 8)],
+        "scroll": [(23, 1), (5, 28)],
+        "door": [(2, 20), (2, 21)],
+        "start": [(1, 1)],
+        "exit": [(25, 16)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -664,11 +679,13 @@ JOURNAL = {
     220: ["monster","monster","boss","chest"],
     221: ["monster","monster","boss","chest"],
     222: ["monster","monster","boss","chest"],
+    223: ["monster","monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    223: {"14,2": 0, "22,2": 1, "23,3": 1, "6,5": 0, "5,6": 0, "14,6": 0, "15,7": 0, "23,9": 1, "24,10": 1, "12,11": 0, "11,12": 0, "2,15": 0, "4,16": 0, "14,16": 1, "6,17": 0, "13,17": 1, "2,18": 1, "24,21": 2, "9,23": 1, "20,23": 1, "16,24": 1, "14,25": 1, "22,25": 1, "9,26": 1},
     222: {"11,2": 1, "23,2": 2, "18,4": 1, "19,5": 1, "5,9": 1, "23,10": 1, "10,12": 1, "16,14": 0, "14,16": 0, "18,16": 0, "25,18": 0, "7,19": 1, "8,20": 0, "2,21": 1, "25,21": 0, "23,23": 0, "9,24": 0, "10,25": 0, "6,26": 1, "7,27": 1},
     221: {"3,3": 1, "20,3": 2, "6,5": 1, "8,5": 1, "3,6": 1, "24,8": 0, "1,9": 1, "10,9": 1, "13,11": 1, "26,12": 0, "4,13": 1, "13,15": 1, "5,17": 1, "11,17": 0, "8,19": 0, "24,19": 0, "19,20": 0, "12,23": 0, "2,24": 1, "4,25": 1, "18,26": 0, "24,26": 0},
     220: {"2,4": 1, "19,5": 1, "2,6": 1, "19,7": 1, "17,11": 0, "7,12": 0, "19,12": 0, "3,13": 0, "16,16": 0, "4,18": 0, "16,19": 0, "4,21": 0, "11,19": 2},
@@ -718,11 +735,12 @@ BOSSES = {
     220: ["11,19"],
     221: ["20,3"],
     222: ["23,2"],
+    223: ["24,21"],
 }
 
 # Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
 # (about 219,234,209), the other tiles are then told apart by the reference tiles (wall references are ignored)
-CORNER_WALLS = {222}
+CORNER_WALLS = {222, 223}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
