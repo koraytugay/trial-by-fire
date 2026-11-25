@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 115, 116, 117, 118, 119]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 115, 116, 117, 118, 119, 121, 121]
 
 spec = importlib.util.spec_from_file_location("extract", os.path.join(ROOT, "scripts", "extract-quests.py"))
 X = importlib.util.module_from_spec(spec)
@@ -100,6 +100,12 @@ def build(n, pdf, tmp):
         by_row.setdefault(round((s[1] + s[3]) / 2 / 30), []).append(s)
     item_rows = [sorted(by_row[k], key=lambda s: s[0]) for k in sorted(by_row)]
     cells = {}
+    # a row can miss pale icons (quest 121: only 3 of 6 keys are dark enough): take its columns from the fullest row
+    full = max(item_rows, key=len)
+    for i, row in enumerate(item_rows):
+        if len(row) < len(full):
+            cy_row = sum((s[1] + s[3]) / 2 for s in row) / len(row)
+            item_rows[i] = [(f[0], cy_row - (f[3] - f[1]) / 2, f[2], cy_row + (f[3] - f[1]) / 2) for f in full]
     for name, row in zip(["food", "torch", "scroll", "key"], item_rows):
         cs = []
         for s in row:
