@@ -400,6 +400,23 @@ test('pen & paper quest (#125): counters, exit, Finish saves the score', async (
     assert.strictEqual(res.length, 1);
     assert.strictEqual(res[0].exit, true);
     assert.strictEqual(res[0].score, 2 + 10 + 3, 'journal 2 + exit 10 + 3 items');
+    // a saved quest is read-only
+    await page.reload({ waitUntil: 'load' }); await wait(300);
+    assert.match(await h.text('#message'), /Saved to History/);
+    const enabled = await page.$$eval('#stats button, #items button, #journal button, #exit, #bonus, #pen-up, #tools button',
+        (els) => els.filter((e) => !e.disabled).length);
+    assert.strictEqual(enabled, 0, 'counters, fields and tools disabled');
+    const before = JSON.stringify((await h.stateOf(125)).strokes);
+    for (const k of ['1', '2', '3']) {
+        await page.evaluate((k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })), k);
+        const p = await page.evaluate(() => { // pen & paper quest: the map image without the sheet
+            const q = QUESTS.find((x) => x.n === 125), b = document.getElementById('ink').getBoundingClientRect();
+            const [W, H] = q.size, g = q.grid, cw = (g[2] - g[0]) * W / q.cols, ch = (g[3] - g[1]) * H / q.rows;
+            return { x: b.left + (g[0] * W + 5.5 * cw) * b.width / W, y: b.top + (g[1] * H + 10.5 * ch) * b.height / H };
+        });
+        await page.mouse.click(p.x, p.y); await wait(150);
+    }
+    assert.strictEqual(JSON.stringify((await h.stateOf(125)).strokes), before, 'map taps change nothing');
 });
 
 test('used items: counted where spent (Restart and Change character start clean; door + key in one walk)', async (page, h) => {
