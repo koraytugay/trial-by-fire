@@ -35,6 +35,11 @@
         // history.html?q=101: only that quest's games (opened from the quest page)
         const only = Number(new URLSearchParams(location.search).get('q')) || null;
         if (only && byN[only]) {
+            // this is part of the current quest: keep "Current Quest" highlighted, not History
+            const cur = document.getElementById('current-quest');
+            cur.setAttribute('aria-current', 'page');
+            cur.href = 'play.html?q=' + only;
+            document.querySelector('nav a[href="history.html"]').removeAttribute('aria-current');
             document.querySelector('.kt-page-title').textContent = 'History · #' + only + ' ' + byN[only].subtitle;
             const back = document.createElement('a');
             back.className = 'kt-btn';
