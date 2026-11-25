@@ -111,7 +111,7 @@
                 <span id="target-text"></span>
                 <button class="kt-btn kt-btn--sm kt-ml-auto" type="button" id="target-cancel">Cancel</button>
             </div>
-            <!-- what happened / what this round costs, then the extra options, End round last -->
+            <!-- what happened / what this round costs, then the actions -->
             <div class="kt-card tbf-actions-card">
                 <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-3)">
                     <div class="kt-alert tbf-message" id="message" role="status" aria-live="polite"></div>
@@ -140,9 +140,12 @@
                         </div>
                         <button class="kt-btn kt-btn--block tbf-manual" type="button" id="fight-open" title="Fight the monster you are on">⚔ Fight…</button>
                     </div>
-                    <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="end-round" title="End round (Space or Enter)">End round</button>
-                    <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="finish" hidden>🏁 Finish quest</button>
                 </div>
+            </div>
+            <!-- End round / Finish quest: on their own, at the bottom of the column -->
+            <div class="tbf-round-end">
+                <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="end-round" title="End round (Space or Enter)">End round</button>
+                <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="finish" hidden>🏁 Finish quest</button>
             </div>
             <div class="kt-card tbf-log" hidden>
                 <div class="kt-card__header"><div class="kt-card__title">Log</div></div>
