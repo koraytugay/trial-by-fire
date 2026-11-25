@@ -10,7 +10,7 @@ Open `index.html` in a browser. Nothing to install or build. Progress is saved i
 
 ## How it works
 
-Quests 101–124 (except 114 and 120) are played **on the sheet**: the quest sheet is shown as an image and the page
+Quests 101–124, 201–224 and 301–324 (all quests without a special rule) are played **on the sheet**: the quest sheet is shown as an image and the page
 fills it in like a pen would, while the rules are applied for you.
 
 - **Tap a tile to walk there.** The route avoids walls; taps stop at your Speed (One more move costs 1 Stamina).
@@ -45,7 +45,7 @@ after checking both images.
 | `js/theme.js` | Keeps the site in the light theme |
 | `js/storage.js` | All persistence; swap this for a database later |
 | `js/play/core.js`, `panel.js`, `map.js` | Play page, in load order: state, undo and round rules; panels and pop-ups; map/sheet drawing, taps, keyboard |
-| `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry (quests 101–124 except 114, 120) |
+| `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry (quests 101–124, 201–224, 301–324) |
 | `tests/run.js` | Browser tests (mostly quest 101, plus a smoke test of every sheet quest): `npm test` (after `npm install`; without it, Puppeteer is borrowed from `../my-board-game-collection`) |
 | `js/quests-data.js` | **Generated.** One entry per quest: subtitle, rule, journal multipliers, grid size and position, round tracker cells, monster HP positions |
 | `quests/<n>.webp`, `quests/thumbs/`, `quests/journal/` | **Generated.** Map + tracker image, thumbnail, journal icons |
