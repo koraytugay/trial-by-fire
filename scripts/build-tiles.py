@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101]
+QUESTS = [101, 102]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -31,17 +31,32 @@ REFERENCES = {
         "door": [(16, 2)],
         "start": [(9, 19)],
         "exit": [(17, 0)],
-    }
+    },
+    102: {
+        "wall": [(11, 0), (2, 1), (3, 1), (0, 3)],
+        "floor": [(1, 0), (7, 1), (5, 6)],
+        "shadow": [(9, 0), (10, 0), (4, 2), (0, 5)],
+        "food": [(10, 8), (4, 11)],
+        "torch": [(0, 0), (9, 14)],
+        "chest": [(3, 2), (10, 2)],
+        "key": [(0, 1), (8, 14)],
+        "scroll": [(12, 0)],
+        "door": [(7, 5), (13, 11)],
+        "start": [(6, 0)],
+        "exit": [(0, 14)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest
 JOURNAL = {
     101: ["monster", "chest", "boss"],
+    102: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    102: {"2,0": 0, "10,1": 0, "10,14": 0, "5,3": 1, "1,5": 1, "8,6": 1, "6,10": 1, "10,12": 1, "3,14": 1},
 }
 
 # terrain characters used in tiles-data.js

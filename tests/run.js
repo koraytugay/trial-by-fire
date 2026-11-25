@@ -264,10 +264,41 @@ test('Space and Enter end the round', async (page, h) => {
     assert.strictEqual((await h.state()).round, 2);
 });
 
+test('smoke: every converted quest loads, opens the pop-up, places the character on S, fits the window', async (page, h) => {
+    await page.goto(base_ + '/play.html?q=101');
+    const ns = await page.evaluate(() => Object.keys(TILES).filter((n) => SHEETS[n]).map(Number));
+    assert.ok(ns.includes(101));
+    for (const n of ns) {
+        const errs = [];
+        const onErr = (e) => errs.push(e.message);
+        page.on('pageerror', onErr);
+        await page.goto(base_ + '/play.html?q=' + n);
+        await page.evaluate(() => localStorage.clear());
+        await page.reload({ waitUntil: 'load' });
+        await wait(300);
+        assert.ok(await h.isOpen('class-modal'), n + ': character pop-up opens');
+        await h.click('#class-choices button');
+        const start = await page.evaluate((n) => {
+            let p = null;
+            TILES[n].terrain.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'S') p = [c, r]; }));
+            return p;
+        }, n);
+        const run = await page.evaluate((n) => JSON.parse(localStorage.getItem('tbf:v2:run:' + n)), n);
+        const path = run.strokes.filter((x) => x.t === 'path').pop();
+        assert.deepStrictEqual(path.cells[path.cells.length - 1], start, n + ': placed on the S tile');
+        assert.strictEqual(await page.evaluate(() => document.documentElement.scrollHeight), 960, n + ': page does not scroll');
+        assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth), 1920, n + ': no horizontal scroll');
+        page.off('pageerror', onErr);
+        assert.deepStrictEqual(errs, [], n + ': page errors');
+    }
+});
+
 // ---------- runner ----------
+let base_;
 (async () => {
     const server = await serve();
     const base = 'http://127.0.0.1:' + server.address().port;
+    base_ = base;
     const browser = await puppeteer.launch({ headless: 'new' });
     let failed = 0;
     for (const t of tests) {

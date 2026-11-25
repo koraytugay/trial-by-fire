@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101]
+QUESTS = [101, 102]
 
 spec = importlib.util.spec_from_file_location("extract", os.path.join(ROOT, "scripts", "extract-quests.py"))
 X = importlib.util.module_from_spec(spec)
@@ -62,6 +62,11 @@ def build(n, pdf, tmp):
     inv = find(words, "Inventory")
     journal = find(words, "Journal")
     inv_x0, inv_x1 = (character["x1"] + inv["x0"]) / 2 * S, (inv["x1"] + journal["x0"]) / 2 * S
+    # the Character box can be wider than its title: use the vertical divider between the two boxes if there is one
+    xa, xb = int(character["x1"] * S), int(inv["x0"] * S)
+    dark = (g[y_top + 100:cy1 - 10, xa:xb] < 150).mean(axis=0)
+    if dark.max() > 0.8:
+        inv_x0 = xa + int(dark.argmax())
     boot_row = sorted({round(s[1] / 10) for s in shapes if s[0] < inv_x0})
 
     def group(sel):
@@ -70,7 +75,7 @@ def build(n, pdf, tmp):
     left = [s for s in shapes if s[2] < inv_x0]
     # the icons (boot, fist, heart, lightning) are the left-most shape of each block; marks are the rest
     sq = [s for s in left if 24 <= s[2] - s[0] <= 32 and 24 <= s[3] - s[1] <= 32]
-    circles = [s for s in left if 32 < s[2] - s[0] <= 40 and 32 < s[3] - s[1] <= 40]
+    circles = [s for s in left if 32 < s[2] - s[0] <= 42 and 32 < s[3] - s[1] <= 42]
     mid_x = (min(s[0] for s in sq) + max(s[2] for s in sq)) / 2
     squares_y = sorted({s[1] for s in sq})
     top_sq = [s for s in sq if s[1] < min(c[1] for c in circles)]
