@@ -408,7 +408,7 @@ function setTool(t) {
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
 const RAIL_W = 320;       // width of each side rail (as in css/app.css)
 const SLOT_RATIO = 0.72; // width / height of the widest sheet we expect
-const MAP_SIZE = 0.88;   // share of the height the sheet may use
+const MAP_SIZE = 0.85;   // share of the height the sheet may use
 function fitMap() {
     const scroll = $('map-scroll');
     const board = $('board');
