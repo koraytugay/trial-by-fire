@@ -32,6 +32,22 @@
         try { localStorage.removeItem(PREFIX + key); } catch (e) { /* ignore */ }
     }
 
+    // Games finished before results kept their map: the quest's saved run is still the finished game
+    // when nothing was played on that quest since. Attach it to that quest's latest result (once).
+    (function recoverFinishedGames() {
+        const all = read('results', []);
+        let changed = false;
+        all.forEach((r, i) => { if (!r.id) { r.id = 'old' + i + '-' + Date.parse(r.date || 0).toString(36); changed = true; } });
+        const latest = {};
+        for (const r of all) if (!latest[r.quest] || r.date > latest[r.quest].date) latest[r.quest] = r;
+        for (const r of Object.values(latest)) {
+            if (r.run) continue;
+            const run = read('run:' + r.quest, null);
+            if (run && run.status === 'finished' && run.cls === r.cls) { r.run = run; changed = true; }
+        }
+        if (changed) write('results', all);
+    })();
+
     window.Store = {
         // In-progress run of one quest (stats, inventory, round, drawing).
         loadRun: (n) => read('run:' + n, null),
