@@ -3,7 +3,6 @@
 
     const grid = document.getElementById('quest-grid');
     const filter = document.getElementById('book-filter');
-    const summary = document.getElementById('book-summary');
 
     function el(tag, attrs, children) {
         const e = document.createElement(tag);
@@ -19,13 +18,11 @@
         const best = Store.bestScores();
         const quests = QUESTS.filter((q) => q.book === book);
         grid.replaceChildren();
-        let played = 0;
         for (const q of quests) {
             const run = Store.loadRun(q.n);
             // started: a round played or a step walked (opening a quest alone does not count)
             const inProgress = run && run.status === 'playing' &&
                 (run.round > 0 || run.strokes.some((s) => s.t === 'path' && s.cells.length > 1));
-            if (best[q.n] !== undefined) played++;
 
             const badges = el('div', { class: 'kt-media-card__badges' }, [
                 best[q.n] !== undefined ? el('span', { class: 'kt-badge kt-badge--soft-success', text: 'Best ' + best[q.n] }) : null,
@@ -43,7 +40,6 @@
             ]);
             grid.appendChild(card);
         }
-        summary.textContent = played + ' of ' + quests.length + ' quests escaped';
         for (const b of filter.querySelectorAll('button')) {
             const on = Number(b.dataset.book) === book;
             b.classList.toggle('is-active', on);

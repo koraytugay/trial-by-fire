@@ -2,6 +2,7 @@
 
 /* ---------- Quests page ---------- */
 .tbf-quest-grid { --kt-grid-min: 190px; }
+.tbf-nav-inline { padding: 0; }
 .tbf-quest-grid .kt-media-card {
     --kt-media-height: 200px;
     --kt-media-position: top;

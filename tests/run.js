@@ -341,7 +341,7 @@ test('spikes and holes (#110): leaving a spike is free, a hole hurts once when y
     assert.strictEqual(await hits('Stopped on a hole'), 1, 'once, not every round');
 });
 
-test('Quests page: "In progress" only after playing, "escaped" counts only escapes', async (page, h) => {
+test('Quests page: "In progress" only after playing, a loss is not a best score', async (page, h) => {
     await h.open(null);
     await page.click('#class-choices [data-cls="thief"]'); await wait(300);
     await page.goto(page.url().replace(/play\.html.*/, 'play.html?q=102')); await wait(300); // just looked at
@@ -349,7 +349,7 @@ test('Quests page: "In progress" only after playing, "escaped" counts only escap
     assert.strictEqual(await page.$$eval('.kt-badge', (b) => b.filter((x) => x.textContent === 'In progress').length), 0);
     await page.evaluate(() => Store.addResult({ quest: 101, cls: 'thief', score: 0, result: 'died', exit: false, rounds: 3, date: new Date().toISOString() }));
     await page.reload(); await wait(300);
-    assert.match(await h.text('#book-summary'), /^0 of 48 quests escaped/);
+    assert.strictEqual(await page.$$eval('.kt-badge', (b) => b.filter((x) => x.textContent.startsWith('Best')).length), 0, 'a loss is not a best score');
 });
 
 test('unknown quest number goes back to the quest list', async (page, h) => {
