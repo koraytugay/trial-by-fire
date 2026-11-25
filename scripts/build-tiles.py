@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -128,6 +128,18 @@ REFERENCES = {
         "start": [(8, 18)],
         "exit": [(6, 1)],
     },
+    110: {
+        "wall": [(0, 0), (7, 1), (9, 3)],
+        "floor": [(1, 3), (5, 5), (9, 11)],
+        "shadow": [(6, 6), (5, 7), (4, 18), (14, 17)],
+        "spikes": [(6, 4), (12, 7), (4, 13)],
+        "hole": [(15, 15)],
+        "food": [(3, 10), (10, 15)],
+        "torch": [(6, 1), (0, 15)],
+        "chest": [(5, 1), (7, 8)],
+        "start": [(1, 10)],
+        "exit": [(15, 19)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest
@@ -141,11 +153,13 @@ JOURNAL = {
     107: ["monster","monster","chest"],
     108: ["monster","boss","chest"],
     109: ["monster","boss","chest"],
+    110: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    110: {"4,3": 0, "5,6": 0, "11,9": 0, "13,11": 0, "7,12": 0, "6,15": 0, "12,3": 1, "15,14": 1, "1,16": 1},
     107: {"5,5": 0, "3,7": 0, "11,7": 0, "14,9": 0, "12,1": 1, "8,3": 1, "3,10": 1, "6,12": 1},
     106: {"8,10": 0, "3,12": 0, "10,3": 1, "4,5": 1, "10,6": 1, "14,7": 1, "11,8": 1, "10,12": 1, "3,2": 2, "13,5": 2},
     105: {"6,6": 0, "10,6": 0, "8,11": 0, "11,4": 1, "3,9": 1, "8,9": 1},
@@ -177,7 +191,7 @@ def slicer(q):
 
 def is_torch(t):
     # the torch flame is bright yellow; bread is not
-    return ((t[:, :, 0] > 200) & (t[:, :, 1] > 160) & (t[:, :, 2] < 120)).mean() > 0.01
+    return ((t[:, :, 0] > 200) & (t[:, :, 1] > 160) & (t[:, :, 2] < 120)).mean() > 0.015
 
 
 def build(q, refs):
