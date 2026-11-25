@@ -1089,7 +1089,7 @@ CORNER_WALLS = {222, 223, 224}
 
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
 # a crystal tile has 0.14-0.245 share of mid-teal pixels (monsters < 0.1, spikes ~0.1, stairs/exit > 0.25)
-CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321}
+CRYSTAL_WALLS = {301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
