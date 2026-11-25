@@ -19,7 +19,6 @@
             <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
             <a class="kt-nav__link" href="rules.html">Rules</a>
         </nav>
-        <div id="page-actions" class="kt-mb-3"></div>
         <div class="kt-stat-row kt-mb-4" id="stats"></div>
         <div id="results"></div>
     </div>
@@ -32,21 +31,7 @@
     (function () {
         'use strict';
         const byN = Object.fromEntries(QUESTS.map((q) => [q.n, q]));
-        // history.html?q=101: only that quest's games (opened from the quest page)
-        const only = Number(new URLSearchParams(location.search).get('q')) || null;
-        if (only && byN[only]) {
-            // this is part of the current quest: keep "Current Quest" highlighted, not History
-            const cur = document.getElementById('current-quest');
-            cur.setAttribute('aria-current', 'page');
-            cur.href = 'play.html?q=' + only;
-            document.querySelector('nav a[href="history.html"]').removeAttribute('aria-current');
-            document.querySelector('.kt-page-title').textContent = 'History · #' + only + ' ' + byN[only].subtitle;
-            const back = document.createElement('a');
-            back.className = 'kt-btn';
-            back.href = 'play.html?q=' + only;
-            back.textContent = '← Back to quest #' + only;
-            document.getElementById('page-actions').appendChild(back);
-        }
+        const only = null; // History always shows all games (a quest's own games are on its page)
 
         function render() {
             const results = Store.results().map((r, i) => Object.assign({ i }, r)).filter((r) => !only || r.quest === only).reverse();

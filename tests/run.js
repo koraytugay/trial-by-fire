@@ -497,7 +497,7 @@ test('redo with Ctrl/⌘+Shift+Z and Ctrl+Y; Escape closes each pop-up', async (
     await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('class-modal')), 'character closed');
 });
 
-test('History of one quest: View opens the finished game read-only; Restart starts a new run without asking', async (page, h) => {
+test('Your games on the quest page: a game opens read-only; Restart starts a new run without asking', async (page, h) => {
     await h.open({ cls: 'thief' }, [1, 3]);
     await h.tap(0, 1); await h.endRound();
     await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.penUp = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
@@ -507,12 +507,10 @@ test('History of one quest: View opens the finished game read-only; Restart star
     const finished = await h.state();
     // another quest's game must not show up
     await page.evaluate(() => Store.addResult({ quest: 102, cls: 'thief', score: 0, result: 'died', exit: false, rounds: 2, date: new Date().toISOString() }));
-    assert.strictEqual(await page.$eval('#history-link', (a) => a.getAttribute('href')), 'history.html?q=101');
-    await h.click('#history-link'); await wait(300);
-    assert.strictEqual(await page.$$eval('tbody tr', (r) => r.length), 1, 'only quest 101');
-    assert.strictEqual(await page.$$eval('tbody a', (as) => as.length), 1, 'the saved game is a link; the old one without a map is not');
-    assert.match(await page.$eval('tbody a', (a) => a.getAttribute('href')), /view=/, 'the link opens that game');
-    await page.click('tbody a'); await wait(400);
+    await page.reload(); await wait(300);
+    assert.strictEqual(await page.$$eval('#your-games .tbf-game', (r) => r.length), 1, 'only quest 101 in Your games');
+    assert.match(await page.$eval('#your-games a', (a) => a.getAttribute('href')), /view=/, 'the game opens read-only');
+    await page.click('#your-games a'); await wait(400);
     assert.match(page.url(), /view=/);
     assert.match(await h.text('#message'), /Your game of .*escaped/);
     assert.ok(await h.hidden('#change-class'), 'no Change character while viewing');

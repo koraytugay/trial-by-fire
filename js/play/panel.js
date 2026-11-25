@@ -422,9 +422,34 @@ function renderBestScores() {
     }
 }
 
+// This quest's finished games, newest first; a game saved with its map opens read-only
+function renderYourGames() {
+    const games = Store.results().filter((r) => r.quest === quest.n).reverse();
+    const box = $('your-games');
+    box.replaceChildren();
+    if (!games.length) {
+        box.innerHTML = '<div class="kt-text-muted kt-fs-sm">No finished games yet.</div>';
+        return;
+    }
+    const RESULT = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' };
+    for (const r of games) {
+        const row = document.createElement(r.run ? 'a' : 'div');
+        row.className = 'kt-kv__row tbf-game';
+        if (r.run) row.href = 'play.html?q=' + quest.n + '&view=' + encodeURIComponent(r.id);
+        else row.title = 'Saved before games kept their map: it cannot be shown';
+        if (VIEW && VIEW.id === r.id) row.setAttribute('aria-current', 'true');
+        row.innerHTML = '<dt></dt><dd class="kt-num"></dd>';
+        row.children[0].textContent = new Date(r.date).toLocaleDateString() + ' · ' +
+            (r.cls ? TBF.CLASSES[r.cls].name : '–') + ' · ' + (RESULT[r.result] || (r.exit ? 'Escaped' : 'Lost'));
+        row.children[1].textContent = r.score;
+        box.appendChild(row);
+    }
+}
+
 function renderPanel() {
     updaters.forEach((u) => u());
     renderBestScores();
+    renderYourGames();
     // a saved quest is read-only: the pen & paper counters and fields no longer change it
     const saved = run.status === 'finished';
     for (const el of document.querySelectorAll('#stats button, #items button, #journal button, #exit, #bonus, #weak, #pen-up, #tools button')) el.disabled = saved;

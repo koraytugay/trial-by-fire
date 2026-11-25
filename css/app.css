@@ -78,6 +78,12 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
     align-items: center;
     justify-content: space-between;
 }
+/* Your games: a scrolling list; each game opens read-only, the one you are looking at is bold */
+.tbf-games { max-height: 220px; overflow-y: auto; }
+.tbf-game { color: inherit; text-decoration: none; border-radius: var(--kt-radius-sm); }
+a.tbf-game:hover { background: var(--kt-surface-hover); }
+.tbf-game[aria-current] { font-weight: var(--kt-weight-bold); }
+
 /* quest actions: two equal buttons */
 .tbf-controls__actions {
     display: grid;
@@ -85,7 +91,6 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
     gap: var(--kt-space-2);
 }
 .tbf-controls__actions .kt-btn { justify-content: center; }
-.tbf-span-2 { grid-column: span 2; }
 
 /* ---------- Right rail: status, option groups (Move, Rest, Scroll), End round last ---------- */
 .tbf-message {
