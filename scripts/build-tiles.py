@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -506,6 +506,21 @@ REFERENCES = {
         "start": [(16, 1)],
         "exit": [(1, 18)],
     },
+    215: {
+        "wall": [(12, 0), (0, 1), (4, 2)],
+        "floor": [(3, 1), (5, 6), (12, 14)],
+        "shadow": [(14, 0), (13, 1), (18, 10)],
+        "spikes": [(10, 7), (11, 7)],
+        "hole": [(6, 11)],
+        "food": [(0, 0), (18, 7)],
+        "torch": [(9, 3), (6, 8)],
+        "chest": [(19, 11)],
+        "key": [(7, 4)],
+        "scroll": [(16, 0), (0, 7)],
+        "door": [(14, 13)],
+        "start": [(8, 0)],
+        "exit": [(11, 23)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -549,11 +564,13 @@ JOURNAL = {
     212: ["monster","monster","chest"],
     213: ["monster","monster","monster","chest"],
     214: ["monster","monster","monster","chest"],
+    215: ["monster","monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    215: {"17,4": 0, "2,5": 0, "13,5": 0, "7,7": 0, "14,10": 1, "2,11": 0, "8,11": 0, "11,15": 0, "8,16": 0, "15,16": 0, "4,18": 0, "9,21": 0, "16,21": 0, "2,22": 0},
     214: {"3,8": 0, "4,9": 0, "12,9": 0, "15,10": 0, "11,13": 0, "10,4": 1, "1,11": 1, "6,14": 1, "10,15": 1, "8,2": 2, "2,15": 2, "12,15": 2, "5,16": 2},
     213: {"14,2": 0, "13,8": 0, "16,10": 0, "5,12": 0, "8,14": 0, "11,14": 0, "4,15": 0, "11,17": 0, "6,3": 1, "8,3": 1, "6,4": 1, "8,4": 1, "6,5": 1, "8,5": 1, "6,6": 1, "8,6": 1, "7,3": 2},
     212: {"7,4": 0, "15,5": 0, "16,9": 0, "1,8": 1, "8,10": 1, "6,15": 1, "2,16": 1},
