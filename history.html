@@ -82,23 +82,24 @@
                 cells.forEach((v, ci) => {
                     const td = document.createElement('td');
                     if (ci === 1) {
-                        const a = document.createElement('a');
-                        a.href = 'play.html?q=' + r.quest;
-                        a.textContent = '#' + r.quest + (q ? ' · ' + q.subtitle : '');
-                        td.appendChild(a);
+                        // the quest name opens this game (read-only) when it was saved with its map;
+                        // older games were saved without it, so they are plain text
+                        const name = '#' + r.quest + (q ? ' · ' + q.subtitle : '');
+                        if (r.run) {
+                            const a = document.createElement('a');
+                            a.href = 'play.html?q=' + r.quest + '&view=' + encodeURIComponent(r.id);
+                            a.textContent = name;
+                            td.appendChild(a);
+                        } else {
+                            td.textContent = name;
+                            td.title = 'Saved before games kept their map: it cannot be shown';
+                        }
                     } else td.textContent = v;
                     if (ci === 3 || ci === 5) td.className = 'kt-num';
                     tr.appendChild(td);
                 });
                 const td = document.createElement('td');
                 td.className = 'kt-align-right';
-                if (r.run) { // look at the finished game again, read-only
-                    const view = document.createElement('a');
-                    view.className = 'kt-btn kt-btn--sm';
-                    view.href = 'play.html?q=' + r.quest + '&view=' + encodeURIComponent(r.id);
-                    view.textContent = 'View';
-                    td.appendChild(view);
-                }
                 const del = document.createElement('button');
                 del.className = 'kt-btn kt-btn--ghost kt-btn--sm';
                 del.type = 'button';

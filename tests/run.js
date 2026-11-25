@@ -510,7 +510,9 @@ test('History of one quest: View opens the finished game read-only; Restart star
     assert.strictEqual(await page.$eval('#history-link', (a) => a.getAttribute('href')), 'history.html?q=101');
     await h.click('#history-link'); await wait(300);
     assert.strictEqual(await page.$$eval('tbody tr', (r) => r.length), 1, 'only quest 101');
-    await page.click('tbody a.kt-btn'); await wait(400); // View
+    assert.strictEqual(await page.$$eval('tbody a', (as) => as.length), 1, 'the saved game is a link; the old one without a map is not');
+    assert.match(await page.$eval('tbody a', (a) => a.getAttribute('href')), /view=/, 'the link opens that game');
+    await page.click('tbody a'); await wait(400);
     assert.match(page.url(), /view=/);
     assert.match(await h.text('#message'), /Your game of .*escaped/);
     assert.ok(await h.hidden('#change-class'), 'no Change character while viewing');
