@@ -248,9 +248,9 @@ function renderSheetMarks(preview) {
         text(j.count, String(run.journal[i] || 0), 'middle', H * 0.004);
         text(j.points, String((run.journal[i] || 0) * quest.journal[i]), 'middle', H * 0.004);
     });
-    // only an escape scores: after dying or running out of rounds the total is 0 (as saved in History)
+    // only an escape scores: the total stays 0 until you are out (and after dying or running out of rounds)
     const end = outcome(run);
-    text(T.total, String(end && end !== 'escaped' ? 0 : TBF.score(run, quest).total), 'middle', H * 0.004);
+    text(T.total, String(end === 'escaped' ? TBF.score(run, quest).total : 0), 'middle', H * 0.004);
 }
 
 function toImage(e) {
