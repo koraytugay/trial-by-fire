@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -427,6 +427,18 @@ REFERENCES = {
         "start": [(0, 13)],
         "exit": [(13, 0)],
     },
+    209: {
+        "wall": [(0, 0), (4, 1), (9, 7)],
+        "floor": [(5, 1), (8, 2), (8, 5)],
+        "shadow": [(2, 1), (11, 1), (9, 13)],
+        "spikes": [(1, 9), (12, 12)],
+        "hole": [(10, 1), (4, 2)],
+        "food": [(7, 1), (6, 15)],
+        "torch": [(6, 1), (8, 16)],
+        "chest": [(0, 2), (5, 11)],
+        "start": [(0, 19)],
+        "exit": [(16, 1)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -464,11 +476,13 @@ JOURNAL = {
     206: ["monster","monster","chest"],
     207: ["monster","monster","chest"],
     208: ["monster","monster","monster","chest"],
+    209: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    209: {"1,1": 0, "1,3": 0, "9,3": 1, "6,6": 1, "11,6": 1, "14,9": 0, "4,10": 0, "6,10": 0, "14,11": 0, "8,12": 0, "10,12": 0, "2,15": 1, "4,15": 0, "4,17": 1, "16,17": 0, "16,19": 0},
     208: {"12,1": 2, "10,4": 2, "4,5": 1, "8,6": 1, "13,8": 1, "2,10": 0, "8,10": 0, "12,12": 0},
     207: {"7,2": 0, "2,3": 0, "14,3": 1, "6,7": 1, "0,9": 0, "8,11": 1, "4,13": 1},
     206: {"1,1": 0, "9,1": 0, "6,3": 0, "13,3": 1, "2,9": 0, "13,9": 1, "6,11": 0, "0,13": 0, "12,13": 1},
