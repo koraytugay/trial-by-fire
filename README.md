@@ -10,26 +10,30 @@ Open `index.html` in a browser. Nothing to install or build. Progress is saved i
 
 ## How it works
 
-- **Pen and paper, digitally.** The quest sheet is shown as an image. You draw your path on it (tap tiles, it snaps
-  to the grid), cross out monsters and items, and a side panel replaces the bottom of the paper sheet: class,
-  stats, inventory, round tracker, fight helper, journal and score.
-- **Some rules are automatic.** Taps stop at your Speed (+1 move costs 1 Stamina), and ending a round applies
-  the next round's food or torch box. On quests with a tile map (below) the map rules are automatic too;
-  elsewhere threat, spikes, doors and pickups are up to you, as on paper. Everything can be undone.
+Quests 101–124 (except 114 and 120) are played **on the sheet**: the quest sheet is shown as an image and the page
+fills it in like a pen would, while the rules are applied for you.
 
-## Map rules (quest 101 so far)
+- **Tap a tile to walk there.** The route avoids walls; taps stop at your Speed (One more move costs 1 Stamina).
+  Items and chests are picked up as you pass over them (house rule: on paper you must stop on a chest).
+- **Fights** start when you step on a monster: if your Strength left this round is enough it simply dies, otherwise
+  a pop-up asks how much Stamina to add. Strength, like Speed, is a budget per round. A 2×2 boss is one square.
+- **End round** (Space or Enter) applies monster threat, spikes and holes, then the next round's food or torch box;
+  starting a round in shadow asks whether to use a Torch. Resting uses up the round's moves.
+- **The sheet** shows the class, Speed and Strength for this round (used ones crossed), Health and Stamina, items
+  (boxed; used ones crossed), journal counts and the total. Everything can be undone (Ctrl/⌘+Z).
+- **Other quests** play as plain pen and paper: draw the path and keep the counters yourself.
 
-`scripts/build-tiles.py` reads what is on every tile of a quest (wall, floor, shadow, door, start, exit, items,
-monsters with HP and bosses) and writes `js/tiles-data.js`, plus `scripts/tiles-check-<n>.png` to check the result
-by eye. `js/engine.js` uses it for walls, routing, doors, pickups, chests, threat, spikes, holes, shadow, fights and
-the exit. Quests without a tile map play as plain pen and paper. Add quests one at a time, after checking the image.
+Rules and house rules: `rules.html`. Debug log while playing: run `copy(tbfLog())` in the browser console.
 
-## Playing on the sheet (quest 101 so far)
+## Map rules and sheets
 
-`scripts/build-sheet.py` builds the full sheet image (map, round tracker and the Character / Inventory / Journal
-boxes) and records where every mark goes, in `js/sheet-data.js` (check image: `scripts/sheet-check-<n>.png`).
-The play page then fills in the sheet like a pen would: class name, stat points coloured in (lost ones crossed),
-items you have boxed (used ones crossed), journal counts and the total score.
+`scripts/build-tiles.py` reads what is on every tile of a quest (wall, floor, shadow, door, start, exit, spikes,
+holes, items, monsters with HP and bosses, which journal line each monster counts on) and writes `js/tiles-data.js`,
+plus `scripts/tiles-check-<n>.png` to check the result by eye. `js/engine.js` uses it for routing, doors, pickups,
+threat and fights. `scripts/build-sheet.py` builds the full sheet image (map, round tracker and the Character /
+Inventory / Journal boxes) and records where every mark goes, in `js/sheet-data.js` (check image:
+`scripts/sheet-check-<n>.png`). A quest plays on the sheet when it is in both files. Add quests one at a time,
+after checking both images.
 
 ## Files
 
@@ -39,8 +43,8 @@ items you have boxed (used ones crossed), journal counts and the total score.
 | `js/game.js` | Rules data (classes, limits) and pure helpers (score, fight) |
 | `js/storage.js` | All persistence; swap this for a database later |
 | `js/play/core.js`, `panel.js`, `map.js` | Play page, in load order: state, undo and round rules; panels and pop-ups; map/sheet drawing, taps, keyboard |
-| `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile map and sheet geometry (quest 101) |
-| `tests/run.js` | Browser tests for quest 101: `node tests/run.js` |
+| `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry (quests 101–124 except 114, 120) |
+| `tests/run.js` | Browser tests (mostly quest 101, plus a smoke test of every sheet quest): `node tests/run.js` |
 | `js/quests-data.js` | **Generated.** One entry per quest: subtitle, rule, journal multipliers, grid size and position, round tracker cells, monster HP positions |
 | `quests/<n>.webp`, `quests/thumbs/`, `quests/journal/` | **Generated.** Map + tracker image, thumbnail, journal icons |
 | `scripts/extract-quests.py` | Generates the above from the PDFs in `LETTER/COLOR` |

@@ -1,4 +1,5 @@
-// Play page, part 1 of 3: the quest, the saved run, undo, messages and the round rules.
+// Play page, part 1 of 3: the quest, the saved run, undo, the debug log, messages, and the round rules
+// (rounds, torch and food boxes, rests, end-of-round effects, death).
 // The three play files are plain scripts that share their top-level names; load them in order.
 'use strict';
 
@@ -144,7 +145,7 @@ function log(r, text) {
     r.log.push({ round: Math.min(r.round, rounds.length - 1) + 1, text });
 }
 
-// Messages go to the line above the map. Everything said during one action is shown together;
+// Messages go to the message line at the top of the right rail. Everything said during one action is shown together;
 // the next action replaces it. With nothing to say, the line tells you what to do next.
 let messages = [];
 let inAction = false;
@@ -331,7 +332,7 @@ $('torch-weak').addEventListener('click', () => {
     });
 });
 
-// Stopping on a chest collects it (counted in the journal)
+// Collecting a chest (walking over it, house rule) counts it in the journal
 function collectChest(r, c, rr) {
     const it = E.itemAt(r, c, rr);
     dbg('chest check', { at: [c, rr], itemHere: E.data.items[E.key(c, rr)] || null, available: it, alreadyTaken: (r.taken || []).includes(E.key(c, rr)) });

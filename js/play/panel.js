@@ -1,4 +1,5 @@
-// Play page, part 2 of 3: the panels and pop-ups (character, rests, scrolls, fight, torch, score, log).
+// Play page, part 2 of 3: the panels and pop-ups: character choice, counters (pen & paper quests),
+// One more move, scrolls, fight, Finish / Restart / Change character, and drawing the right rail.
 'use strict';
 
 // ---------- Panel: build once ----------
@@ -26,7 +27,8 @@ function counter(label, icon, get, onChange, suffix) {
 const updaters = [];
 
 
-// Character choice: a pop-up at the start of the quest, then it is gone
+// Character choice: the pop-up asks only the very first time; new quests start with the last
+// character, Restart keeps it, Change character picks another.
 // A fresh start of this quest as `cls`: starting stats, on the start tile
 function startOver(r, cls) {
     const fresh = TBF.newRun(quest);

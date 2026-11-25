@@ -53,9 +53,6 @@
             return terrain(c, r) === 'D' && !(run.opened || []).includes(key(c, r));
         }
 
-        // Shortest legal route from `from` to `to` in at most maxSteps tiles.
-        // Walls block; a living monster can only be the last tile; closed doors need a key each.
-        // Among equally short routes, prefer fewer threatened tiles and spikes.
         // A walk inside one boss square: the tiles between two of its tiles (free moves)
         function walkInside(a, b) {
             if (a[0] === b[0] && a[1] === b[1]) return [];

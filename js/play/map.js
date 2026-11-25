@@ -12,7 +12,6 @@ let tool = 'path'; // drawing tool of pen & paper quests
 let drawing = null; // in-progress pen stroke
 let hover = null;
 
-// Middle of a square on screen (a boss square is the middle of its 2x2 tiles)
 // Middle of a tile on screen
 function center(c, r) {
     return [G.x0 + (c + 0.5) * G.cw, G.y0 + (r + 0.5) * G.ch];
