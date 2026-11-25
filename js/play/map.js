@@ -385,16 +385,19 @@ function setTool(t) {
 // Fit: on a large window the whole sheet fits the height under the header;
 // on a small window it fits the width and the page scrolls.
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
+const SLOT_RATIO = 0.72; // width / height of the widest sheet we expect
+const MAP_SIZE = 1;      // share of the height the sheet may use
 function fitMap() {
     const scroll = $('map-scroll');
     const board = $('board');
     if (wide.matches) {
-        // height left in the centre column under the toolbar; use 90% of it
-        // the full sheet is taller: give it more of the height so the map itself keeps its size
+        // The map gets a slot whose width depends only on the window, not on the quest, so the
+        // two rails stay in the same place on every quest; each map is centred in the slot.
         const availH = board.getBoundingClientRect().height - 4;
-        const maxW = window.innerWidth - 2 * 320 - 4 * 16 - 8 * 4; // two side rails of 320px
-        const scale = Math.min(availH / H, maxW / W);
-        board.style.width = Math.floor(W * scale + 2) + 'px';
+        const slot = Math.floor(Math.min(window.innerWidth - 2 * 320 - 4 * 16, availH * MAP_SIZE * SLOT_RATIO));
+        document.querySelector('.tbf-play').style.setProperty('--tbf-slot', slot + 'px');
+        const scale = Math.min(availH * MAP_SIZE / H, slot / W);
+        board.style.width = '';
         map.style.width = Math.floor(W * scale * zoom) + 'px';
         scroll.style.flex = zoom === 1 ? '0 0 auto' : '1 1 0';
     } else {

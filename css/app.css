@@ -300,7 +300,8 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
 
 /* ---------- Play page layout: two equal rails, the sheet exactly in the middle ---------- */
 .tbf-play {
-    grid-template-columns: 320px auto 320px;
+    /* the middle slot has the same width on every quest (set by the page), so the rails never move */
+    grid-template-columns: 320px var(--tbf-slot, auto) 320px;
     justify-content: center;
     gap: var(--kt-space-4);
     padding: var(--kt-space-3) var(--kt-space-4);
@@ -349,3 +350,4 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
 /* the log takes the rest of the right rail and scrolls inside */
 .tbf-log { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
 .tbf-log .tbf-scroll { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
+.tbf-board { align-items: center; }
