@@ -372,8 +372,6 @@ $('finish').addEventListener('click', () => {
     if (run.status === 'finished') return;
     const end = outcome(run);
     const points = run.exit ? TBF.score(run, quest).total : 0; // only an escape scores
-    const label = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' }[end];
-    if (!confirm('Finish quest #' + quest.n + ': ' + label + ', ' + points + ' points?')) return;
     mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + points + ' points.'); });
     Store.addResult({
         quest: quest.n,

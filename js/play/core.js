@@ -183,7 +183,7 @@ function renderMessage() {
         tone = messages.some((m) => m.tone === 'danger') ? 'danger' : messages.some((m) => m.tone === 'success') ? 'success' : 'info';
     } else {
         tone = '';
-        if (VIEW) text = '👁 Your game of ' + new Date(VIEW.date).toLocaleDateString() + ': ' +
+        if (VIEW) text = 'Your game of ' + new Date(VIEW.date).toLocaleDateString() + ': ' +
             ({ escaped: 'escaped', died: 'died', timeout: 'out of rounds' }[VIEW.result] || 'finished') + ', ' + VIEW.score + ' points. Restart to play again.';
         else if (!run.cls) text = 'Choose your character to begin.';
         else if (run.status === 'finished') text = '✓ Saved to History. Restart to play this quest again.';
