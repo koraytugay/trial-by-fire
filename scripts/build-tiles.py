@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -840,6 +840,21 @@ REFERENCES = {
         "start": [(1, 0)],
         "exit": [(19, 22)],
     },
+    316: {
+        "wall": [(0, 1)],
+        "floor": [(8, 0), (9, 1), (1, 6), (12, 5), (3, 22)],
+        "shadow": [(2, 0), (3, 1), (2, 2), (3, 3), (17, 4), (16, 5), (4, 14), (3, 16), (5, 17)],
+        "spikes": [(6, 21), (6, 23)],
+        "hole": [(4, 3)],
+        "food": [(10, 8), (3, 9), (2, 18), (18, 20)],
+        "torch": [(8, 3), (5, 10), (14, 12), (11, 19)],
+        "chest": [(1, 0), (13, 2), (18, 4), (18, 12)],
+        "key": [(2, 5), (13, 5)],
+        "scroll": [(2, 15), (0, 17)],
+        "door": [(7, 0), (17, 0)],
+        "start": [(19, 0)],
+        "exit": [(0, 23)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -908,11 +923,13 @@ JOURNAL = {
     313: ["monster","monster","chest"],
     314: ["monster","monster","chest"],
     315: ["monster","monster","boss","chest"],
+    316: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    316: {"10,0": 1, "13,1": 1, "10,4": 1, "7,6": 1, "1,9": 1, "15,9": 1, "12,13": 0, "17,13": 0, "8,14": 0, "18,16": 0, "2,20": 0, "8,20": 0, "10,21": 0, "17,21": 0, "13,23": 0},
     315: {"8,0": 0, "17,0": 2, "12,2": 1, "11,3": 1, "4,5": 1, "15,6": 0, "13,7": 0, "10,9": 0, "12,11": 0, "4,12": 0, "1,16": 0, "17,16": 0, "5,17": 0, "12,19": 0, "5,20": 0},
     314: {"9,0": 0, "1,4": 1, "15,4": 0, "14,8": 0, "15,8": 0, "8,9": 1, "2,11": 1, "10,11": 1, "7,12": 1, "14,14": 0, "15,16": 0, "8,17": 1},
     313: {"1,1": 0, "10,4": 1, "4,13": 0, "13,16": 1, "5,17": 0, "10,18": 0},
@@ -989,7 +1006,7 @@ CORNER_WALLS = {222, 223, 224}
 
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
 # a crystal tile has 0.14-0.22 share of mid-teal pixels (monsters < 0.1, spikes ~0.1, stairs/exit > 0.25)
-CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315}
+CRYSTAL_WALLS = {308, 309, 310, 311, 312, 313, 314, 315, 316}
 
 # terrain characters used in tiles-data.js
 TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
