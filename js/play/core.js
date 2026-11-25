@@ -1,0 +1,350 @@
+// Play page, part 1 of 3: the quest, the saved run, undo, messages and the round rules.
+// The three play files are plain scripts that share their top-level names; load them in order.
+'use strict';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+
+// ---------- Quest ----------
+const params = new URLSearchParams(location.search);
+const qIndex = Math.max(0, QUESTS.findIndex((q) => q.n === Number(params.get('q'))));
+// Quests played on the full sheet (js/sheet-data.js) use its image and geometry
+const SH = window.SHEETS && window.SHEETS[QUESTS[qIndex].n];
+const quest = SH ? Object.assign({}, QUESTS[qIndex], { size: SH.size, grid: SH.grid, rounds: SH.rounds }) : QUESTS[qIndex];
+document.body.classList.toggle('tbf-sheet', !!SH);
+const rounds = quest.rounds;
+const [W, H] = quest.size;
+const G = {
+    x0: quest.grid[0] * W, y0: quest.grid[1] * H,
+    x1: quest.grid[2] * W, y1: quest.grid[3] * H,
+};
+G.cw = (G.x1 - G.x0) / quest.cols;
+G.ch = (G.y1 - G.y0) / quest.rows;
+
+document.title = 'Trial by Fire · #' + quest.n;
+$('quest-title').textContent = '#' + quest.n + ' · ' + quest.subtitle;
+$('quest-title').title = 'Book ' + quest.book + ' · ' + quest.cols + '×' + quest.rows + ' tiles · ' + quest.rounds.length + ' rounds';
+// The line under each paper sheet: either a hint or a special rule that changes the game
+{
+    const m = quest.rule.match(/^RULE:\s*(.*)$/i);
+    const label = document.createElement('span');
+    label.className = 'kt-badge ' + (m ? 'kt-badge--soft-warning' : 'kt-badge--soft-info');
+    label.textContent = m ? 'Special rule' : 'Hint';
+    $('quest-rule').append(label, ' ', m ? m[1] : quest.rule);
+    $('quest-rule').className = 'kt-fs-sm ' + (m ? '' : 'kt-text-secondary');
+}
+const prev = QUESTS[qIndex - 1], next = QUESTS[qIndex + 1];
+$('prev-quest').href = prev ? 'play.html?q=' + prev.n : '#';
+$('next-quest').href = next ? 'play.html?q=' + next.n : '#';
+$('prev-quest').style.visibility = prev ? '' : 'hidden';
+$('next-quest').style.visibility = next ? '' : 'hidden';
+
+// Map rules, only for quests with a tile map (js/tiles-data.js); null = plain pen & paper
+const E = window.Engine ? Engine.forQuest(quest) : null;
+
+document.body.classList.toggle('tbf-auto', !!E);
+if (E) Store.setPref('tool', 'path');
+
+// ---------- State, persistence, undo ----------
+let run = Store.loadRun(quest.n) || TBF.newRun(quest);
+for (const k of ['taken', 'opened', 'killed']) run[k] = run[k] || [];
+const undoStack = [];
+const redoStack = [];
+
+let healthFlash = 0; // when Health was last lost, to flash it on the sheet
+function save() { Store.saveRun(quest.n, run); }
+
+// Every change goes through here so it can be undone.
+function mutate(fn) {
+    const before = JSON.stringify(run);
+    const wasAlive = run.cls && run.health > 0 && !run.exit;
+    const had = { food: run.food, torch: run.torch, scroll: run.scroll, key: run.key };
+    const healthBefore = run.health;
+    messages = [];
+    inAction = true;
+    try { fn(run); } finally { inAction = false; }
+    // for the sheet: items used get crossed, stat points lost get crossed
+    run.used = run.used || { food: 0, torch: 0, scroll: 0, key: 0 };
+    run.peak = run.peak || {};
+    if (run.cls) {
+        for (const k of Object.keys(had)) if (run[k] < had[k]) run.used[k] += had[k] - run[k];
+        for (const k of ['speed', 'strength', 'health', 'stamina']) run.peak[k] = Math.max(run.peak[k] || 0, run[k]);
+    }
+    if (run.cls && run.health < healthBefore) healthFlash = performance.now();
+    if (wasAlive && run.health <= 0) {
+        log(run, 'You died: Health reached 0. The quest is lost.');
+        messages.push({ text: '💀 You died: your Health reached 0. The quest is lost. Ctrl+Z undoes the last action.', tone: 'danger' });
+    }
+    if (JSON.stringify(run) === before) { render(); return; }
+    undoStack.push(before);
+    if (undoStack.length > 300) undoStack.shift();
+    redoStack.length = 0;
+    save();
+    render();
+}
+function undo() {
+    if (!undoStack.length) return;
+    messages = [{ text: '↶ Undone.', tone: 'info' }];
+    redoStack.push(JSON.stringify(run));
+    run = JSON.parse(undoStack.pop());
+    save();
+    render();
+}
+function redo() {
+    if (!redoStack.length) return;
+    messages = [{ text: '↷ Redone.', tone: 'info' }];
+    undoStack.push(JSON.stringify(run));
+    run = JSON.parse(redoStack.pop());
+    save();
+    render();
+}
+
+function log(r, text) {
+    r.log.push({ round: Math.min(r.round, rounds.length - 1) + 1, text });
+}
+
+// Messages go to the line above the map. Everything said during one action is shown together;
+// the next action replaces it. With nothing to say, the line tells you what to do next.
+let messages = [];
+let inAction = false;
+function toast(text, tone) {
+    if (!inAction) messages = [];
+    messages.push({ text, tone: tone || 'info' });
+    if (!inAction) renderMessage();
+}
+function renderMessage() {
+    const el = $('message');
+    if (!el) return;
+    let text, tone;
+    if (messages.length) {
+        text = messages.map((m) => m.text).join(' · ');
+        tone = messages.some((m) => m.tone === 'danger') ? 'danger' : messages.some((m) => m.tone === 'success') ? 'success' : 'info';
+    } else {
+        tone = '';
+        if (!run.cls) text = 'Choose your character to begin.';
+        else if (!lastPath(run)) text = 'Tap the checkered start tile to place your character.';
+        else if (run.exit) text = '🏁 You escaped! Press Finish quest to save your score.';
+        else if (run.health <= 0) text = '💀 You died. Press Finish quest to record the attempt, or Restart.';
+        else if (run.round >= rounds.length) text = '⌛ The round tracker ran out: the quest is lost. Press Finish quest, or Restart.';
+        else if (E && E.livingMonsterAt(run, ...here(run)) >= 0) text = '⚔ You are on a monster: tap it to fight.';
+        else if (run.phase) text = '🧱 Scroll active: you can walk through walls this round.';
+        else text = '';
+    }
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.className = 'kt-alert tbf-message' + (tone ? ' kt-alert--' + tone : '');
+}
+
+// ---------- Helpers ----------
+function set(r, k, v) { r[k] = TBF.clamp(r, k, v); }
+function effSpeed() { return run.weak ? Math.min(1, run.speed) : run.speed; }
+// Tiles allowed this round: Speed plus the moves bought with Stamina
+function moveLimit() { return effSpeed() + (run.extra || 0); }
+function effStrength() { return run.weak ? Math.min(1, run.strength) : run.strength; }
+// Strength is spent per round like Speed: what is left for another fight this round
+function strengthLeft() { return Math.max(0, effStrength() - (run.strUsed || 0)); }
+function movedThisRound() { return TBF.pathSteps(run.strokes) - run.moveBase; }
+function lastPath(r) {
+    for (let i = r.strokes.length - 1; i >= 0; i--) if (r.strokes[i].t === 'path') return r.strokes[i];
+    return null;
+}
+function here(r) {
+    const p = lastPath(r);
+    return p ? p.cells[p.cells.length - 1] : null;
+}
+// Tiles touched this round: where the round started, then every tile walked through
+function roundCells(r) {
+    const out = [];
+    let steps = 0;
+    for (const s of r.strokes) {
+        if (s.t !== 'path') continue;
+        s.cells.forEach((cell, j) => {
+            if (j > 0) steps++;
+            if (steps >= r.moveBase) out.push(cell);
+        });
+    }
+    return out;
+}
+// How the quest ended, if it did: escaped | died | timeout
+function outcome(r) {
+    if (r.exit) return 'escaped';
+    if (r.cls && r.health <= 0) return 'died';
+    if (r.round >= rounds.length) return 'timeout';
+    return null;
+}
+function currentKind() { return run.round < rounds.length ? rounds[run.round][0] : 'over'; }
+
+function hpAt(c, r) {
+    if (E) {
+        const i = E.livingMonsterAt(run, c, r);
+        return i >= 0 ? E.monsters[i].hp : null;
+    }
+    // HP numbers sit in the top-right tile of a monster (bosses are 2x2)
+    for (const m of quest.hp) {
+        if (m.col === c && m.row === r) return m.hp;
+    }
+    for (const m of quest.hp) {
+        if ((m.col === c || m.col - 1 === c) && (m.row === r || m.row + 1 === r) && m.hp >= 5) return m.hp;
+    }
+    return null;
+}
+
+// ---------- Rounds ----------
+function passRound(r) {
+    r.round++;
+    r.weak = false;
+    r.killedThisRound = false;
+    r.strUsed = 0;
+    r.phase = false;
+    r.torchNeed = [];   // why this round needs torches (torch box, shadow start)
+    r.torchPending = 0; // torches waiting for the player's choice: use them, or play weak
+    r.torchUsed = 0;
+    r.boxPaid = false;
+    r.shadowPaid = false;
+    if (r.round >= rounds.length) {
+        r.round = rounds.length;
+        log(r, 'The round tracker has run out. Without reaching the exit, the quest is lost.');
+        toast('Out of rounds', 'danger');
+        return;
+    }
+    const kind = rounds[r.round][0];
+    if (kind === 'food') {
+        if (r.food > 0) { r.food--; r.foodPaid = true; log(r, 'Food round: ate 1 Food.'); }
+        else { set(r, 'health', r.health - 1); r.foodPaid = false; log(r, 'Food round with no Food: lost 1 Health.'); }
+    } else if (kind === 'shaded' || kind === 'mark') {
+        log(r, 'Marked round: check the quest rule.');
+        toast('Marked round: check the quest rule');
+    } else if (kind === 'end') {
+        log(r, 'Last round.');
+    }
+    // A torch box is paid automatically (rulebook: "use it from the inventory");
+    // without a Torch the round is played with 1 Speed and 1 Strength.
+    if (kind === 'torch') {
+        r.torchNeed.push('torch box');
+        if (r.torch > 0) { r.torch--; r.torchUsed++; r.boxPaid = true; log(r, 'Torch round: used 1 Torch.'); }
+        else { r.weak = true; log(r, 'Torch round with no Torch: 1 Speed and 1 Strength this round.'); }
+    }
+    // Starting in shadow: using a Torch is the player's choice ("if no torch is used, ... 1 Speed and 1 Strength")
+    const pos = here(r);
+    if (E && pos && E.isShadow(pos[0], pos[1]) && !r.weak) {
+        r.torchNeed.push('start in shadow');
+        if (r.torch > 0) {
+            r.torchPending = 1;
+        } else {
+            r.weak = true;
+            log(r, 'Started in shadow without a Torch: 1 Speed and 1 Strength this round.');
+        }
+    }
+}
+
+// The torch choice has to be made before acting in the round
+function torchFirst() {
+    if (!run.torchPending) return false;
+    openTorch();
+    return true;
+}
+function openTorch() {
+    const n = run.torchPending;
+    $('torch-title').textContent = '🔥 You start in shadow';
+    $('torch-why').textContent = 'You start this round in shadow. ' +
+        (run.torchNeed.includes('torch box') ? 'The torch box already took 1 Torch. ' : '') +
+        'You have ' + run.torch + ' Torch' + (run.torch === 1 ? '' : 'es') + '.';
+    $('torch-use').textContent = 'Use 1 Torch';
+    $('torch-help').textContent = 'Use it to play normally, or keep it and play this round with only 1 Speed and 1 Strength. Every Torch left at the end is worth 1 point.';
+    $('torch-modal').classList.add('is-open');
+}
+function closeTorch() { $('torch-modal').classList.remove('is-open'); }
+$('torch-use').addEventListener('click', () => {
+    closeTorch();
+    mutate((r) => {
+        const n = r.torchPending;
+        r.torch -= n;
+        r.torchUsed += n;
+        r.shadowPaid = true;
+        r.torchPending = 0;
+        log(r, 'Started in shadow: used 1 Torch.');
+        toast('🔥 1 Torch used: full Speed and Strength.');
+    });
+});
+$('torch-weak').addEventListener('click', () => {
+    closeTorch();
+    mutate((r) => {
+        r.torchPending = 0;
+        r.weak = true;
+        log(r, 'Started in shadow, kept the Torch: 1 Speed and 1 Strength this round.');
+        toast('Torch kept: 1 Speed and 1 Strength this round.');
+    });
+});
+
+// End-of-round map effects: chest, spikes, hole, monster threat
+function closeRound(r) {
+    if (!E || r.exit) return;
+    const cells = roundCells(r);
+    const pos = here(r);
+    if (!pos) return;
+    const chest = E.itemAt(r, pos[0], pos[1]);
+    if (chest === 'chest') {
+        r.taken.push(E.key(pos[0], pos[1]));
+        const line = E.journalLine('chest');
+        if (line >= 0) r.journal[line]++;
+        log(r, 'Collected a treasure chest.');
+    }
+    const spikes = cells.slice(0, -1).filter(([c, rr]) => E.terrain(c, rr) === '^').length;
+    if (spikes) { set(r, 'health', r.health - spikes); log(r, 'Passed through spikes: lost ' + spikes + ' Health.'); }
+    if (E.terrain(pos[0], pos[1]) === 'o') { set(r, 'health', r.health - 1); log(r, 'Stopped on a hole: lost 1 Health.'); }
+    if (!r.killedThisRound && cells.some(([c, rr]) => E.threatenedSquare(r, c, rr))) {
+        set(r, 'health', r.health - 1);
+        log(r, 'Monster threat: lost 1 Health.');
+        toast('Monster threat: −1 Health', 'danger');
+    }
+}
+
+function endRound() {
+    if (run.round >= rounds.length) return;
+    if (torchFirst()) return;
+    const pos = here(run);
+    if (E && pos && E.livingMonsterAt(run, pos[0], pos[1]) >= 0) { openFight(); toast('Fight the monster on your tile first.', 'danger'); return; }
+    mutate((r) => {
+        const moved = TBF.pathSteps(r.strokes) - r.moveBase;
+        const p = lastPath(r);
+        if (moved > 0 && p) r.strokes.push({ t: 'stop', cell: p.cells[p.cells.length - 1].slice() });
+        closeRound(r);
+        passRound(r);
+        r.moveBase = TBF.pathSteps(r.strokes);
+        r.extra = 0;
+    });
+    if (run.torchPending) openTorch();
+}
+
+// Resting means skipping the round: only possible before you move, fight or buy moves in it
+function acted() { return movedThisRound() > 0 || run.killedThisRound || (run.extra || 0) > 0; }
+function rest(kind) {
+    if (run.round >= rounds.length) return;
+    if (acted()) { toast('You already acted this round: resting means skipping a whole round.', 'danger'); return; }
+    mutate((r) => {
+        if (kind === 'rest') {
+            set(r, 'stamina', r.stamina + 2);
+            log(r, 'Rested: +2 Stamina.');
+            closeRound(r);
+            passRound(r);
+        } else if (kind === 'eat') {
+            if (r.food < 1) { toast('No food to eat', 'danger'); return; }
+            r.food--;
+            set(r, 'stamina', r.stamina + 2);
+            set(r, 'health', r.health + 1);
+            log(r, 'Rested and ate: +2 Stamina, +1 Health, −1 Food.');
+            closeRound(r);
+            passRound(r);
+        } else {
+            set(r, 'stamina', r.stamina + 3);
+            set(r, 'health', r.health + 1);
+            log(r, 'Long rest (2 rounds): +3 Stamina, +1 Health.');
+            closeRound(r);
+            passRound(r);
+            if (r.round < rounds.length) { closeRound(r); passRound(r); }
+        }
+        r.moveBase = TBF.pathSteps(r.strokes);
+        r.extra = 0;
+    });
+    if (run.torchPending) openTorch();
+}

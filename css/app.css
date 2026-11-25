@@ -1,0 +1,282 @@
+/* Trial by Fire: layout glue only. Look and feel come from kt-styles (tokens only here). */
+
+/* ---------- Quest picker ---------- */
+.tbf-quest-grid {
+    --kt-grid-min: 190px;
+}
+.tbf-quest-grid .kt-media-card {
+    --kt-media-height: 200px;
+    --kt-media-position: top;
+}
+
+/* ---------- Play page ----------
+   Three columns like a game screen: character (left), quest map (centre), round + score (right).
+   Large windows (a full HD browser): everything fits, nothing scrolls; the map takes the height
+   left under the header. Smaller windows stack the columns and the page scrolls. */
+.tbf-header {
+    display: flex;
+    align-items: center;
+    gap: var(--kt-space-2);
+}
+.tbf-header__nav {
+    margin: 0;
+    padding: 0;
+    flex-wrap: nowrap;
+}
+
+.tbf-play {
+    display: grid;
+    grid-template-columns: 340px auto 340px;
+    justify-content: center;
+    gap: var(--kt-space-4);
+    padding: var(--kt-space-3) var(--kt-space-4);
+}
+.tbf-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kt-space-3);
+    min-width: 0;
+}
+.tbf-board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kt-space-2);
+    min-width: 0;
+}
+.tbf-quest-head {
+    display: flex;
+    align-items: center;
+    gap: var(--kt-space-2);
+}
+.tbf-quest-head__text {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+}
+.tbf-map-scroll {
+    overflow: auto;
+    border: 1px solid var(--kt-border);
+    border-radius: var(--kt-radius-md);
+    background: var(--kt-surface);
+}
+
+/* Buttons/fields in a row that share the width */
+.tbf-actions {
+    display: flex;
+    gap: var(--kt-space-2);
+}
+.tbf-actions > * { flex: 1 1 0; min-width: 0; }
+.tbf-actions .kt-input { width: 100%; }
+/* A segmented control stretched to its container */
+.tbf-fill { width: 100%; }
+.tbf-fill > button { flex: 1; justify-content: center; padding: 0 var(--kt-space-1); }
+.tbf-num-input { width: 72px; }
+.tbf-scroll { max-height: 240px; overflow-y: auto; }
+
+@media (min-width: 1200px) and (min-height: 700px) {
+    .tbf-app {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .tbf-play {
+        flex: 1;
+        min-height: 0;
+    }
+    .tbf-side { min-height: 0; overflow-y: auto; }
+    .tbf-board { min-height: 0; }
+    .tbf-map-scroll { flex: 1; min-height: 0; }
+}
+@media (max-width: 1199px), (max-height: 699px) {
+    .tbf-play { grid-template-columns: minmax(0, 1fr); }
+    .tbf-board { order: -1; }
+    .tbf-map-scroll { max-height: 85vh; }
+}
+
+.tbf-map {
+    position: relative;
+    margin: 0 auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.tbf-map > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+}
+.tbf-map > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Drawing on the sheet: ink for the path, text color for crosses */
+.tbf-ink-path   { fill: none; stroke: var(--kt-accent); stroke-linecap: round; stroke-linejoin: round; }
+/* Path of rounds already ended: same blue ink as everything written on the sheet */
+.tbf-ink-locked { fill: none; stroke: var(--kt-accent); stroke-linecap: round; stroke-linejoin: round; }
+.tbf-ink-dot    { fill: var(--kt-accent); }
+.tbf-here       { fill: none; stroke: var(--kt-accent); pointer-events: none; }
+.tbf-ink-stop   { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
+.tbf-ink-cross  { fill: none; stroke: var(--kt-text); stroke-linecap: round; opacity: 0.85; }
+.tbf-ink-pen    { fill: none; stroke: var(--kt-danger); stroke-linecap: round; stroke-linejoin: round; }
+.tbf-round-done { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
+.tbf-hover      { fill: var(--kt-accent); opacity: 0.15; pointer-events: none; }
+.tbf-hover--bad { fill: var(--kt-danger); }
+.tbf-done       { fill: var(--kt-success); opacity: 0.22; pointer-events: none; }
+.tbf-threat     { fill: var(--kt-danger); opacity: 0.12; pointer-events: none; }
+.tbf-preview    { fill: none; stroke: var(--kt-accent); stroke-dasharray: 6 6; stroke-linecap: round; opacity: 0.7; pointer-events: none; }
+
+.tbf-erasing .tbf-stroke { cursor: pointer; }
+.tbf-erasing .tbf-stroke:hover { opacity: 0.35; }
+.tbf-map[data-tool="path"], .tbf-map[data-tool="cross"] { cursor: crosshair; }
+.tbf-map[data-tool="pen"] { cursor: crosshair; }
+
+/* Counter rows: label, value, -/+ buttons */
+.tbf-counter {
+    display: flex;
+    align-items: center;
+    gap: var(--kt-space-2);
+}
+.tbf-counter__label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--kt-space-2);
+}
+.tbf-counter__value {
+    min-width: 2.5em;
+    text-align: center;
+}
+.tbf-journal-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+.tbf-counter__suffix {
+    min-width: 4.5em;
+    text-align: right;
+}
+
+/* "Tap a target on the map" bar shown while a scroll waits for a target */
+.tbf-target {
+    display: flex;
+    align-items: center;
+    gap: var(--kt-space-2);
+    padding: var(--kt-space-1) var(--kt-space-1) var(--kt-space-1) var(--kt-space-3);
+}
+.tbf-target[hidden] { display: none; }
+.tbf-target-ok { fill: var(--kt-accent); opacity: 0.25; pointer-events: none; }
+
+/* Moves and actions of the round, in the Round card */
+.tbf-turn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kt-space-2);
+}
+.tbf-turn__moves {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kt-space-1);
+}
+
+/* Quests with map rules track everything themselves: hide the manual controls */
+.tbf-auto .tbf-manual { display: none !important; }
+body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
+[hidden] { display: none !important; }
+.tbf-total {
+    padding-top: var(--kt-space-2);
+    border-top: 1px solid var(--kt-divider);
+    font-weight: var(--kt-weight-bold);
+}
+
+/* One message line above the map: what just happened, or what to do next */
+.tbf-message {
+    padding: var(--kt-space-2) var(--kt-space-3);
+    min-height: calc(var(--kt-control-h) + 4px);
+    display: flex;
+    align-items: center;
+}
+
+/* Rest options: one per line, what it is on the left, what it gives on the right */
+.tbf-rests {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kt-space-1);
+}
+.tbf-rests .kt-btn { justify-content: space-between; width: 100%; }
+
+/* Fight pop-up */
+.tbf-fight-head {
+    display: flex;
+    align-items: center;
+    gap: var(--kt-space-3);
+}
+.tbf-fight-sprite {
+    flex: none;
+    border: 1px solid var(--kt-border);
+    border-radius: var(--kt-radius-md);
+    background-color: var(--kt-surface);
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+.tbf-fight-sprite:empty[style=""] { display: none; }
+.tbf-fight-vs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--kt-space-2);
+}
+
+/* Quests played on the sheet: the sheet shows character, inventory and journal */
+.tbf-sheet .tbf-left,
+.tbf-sheet .tbf-scorecard { display: none !important; }
+.tbf-sheet .tbf-play { grid-template-columns: auto 340px; }
+
+/* Character choice */
+.tbf-classes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--kt-space-2);
+}
+.tbf-classes .kt-card__body { text-align: left; }
+.tbf-class-stats {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 2px var(--kt-space-3);
+}
+
+/* Marks drawn on the sheet, in the same ink as the path */
+.tbf-mark-fill  { fill: var(--kt-accent); opacity: 0.45; }
+.tbf-mark-cross { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
+.tbf-mark-box   { fill: none; stroke: var(--kt-accent); }
+.tbf-mark-text  { fill: var(--kt-accent); font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; font-weight: var(--kt-weight-bold); }
+
+/* Title of the quest across the very top, the hint as its sub-line */
+.tbf-top {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: var(--kt-space-2) var(--kt-space-4) 0;
+}
+/* The map sits in the middle of the height left under the title */
+.tbf-board { justify-content: center; }
+
+/* Navigation + Start over: four equal buttons in one row */
+.tbf-side > .tbf-header {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--kt-space-2);
+}
+.tbf-side > .tbf-header > .tbf-header__nav { display: contents; }
+.tbf-side > .tbf-header .kt-nav__link,
+.tbf-side > .tbf-header .kt-btn { justify-content: center; padding: 0 var(--kt-space-2); min-width: 0; }
+
+/* Health lost: the Health circles on the sheet flash red */
+@keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }
+.tbf-flash { fill: var(--kt-danger); opacity: 0; pointer-events: none; animation: tbf-flash 1.5s ease-out; }

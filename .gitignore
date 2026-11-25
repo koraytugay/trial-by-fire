@@ -1,0 +1,6 @@
+# Source PDFs (about 290 MB); the site uses the generated images in quests/
+LETTER/
+How_To_Fold_And_Cut_The_Booklet.png
+
+.DS_Store
+__pycache__/

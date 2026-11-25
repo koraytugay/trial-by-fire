@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""
+Builds the full quest sheet (map + round tracker + the Character / Inventory / Journal boxes)
+for quests that are played on the sheet itself, and records where every mark goes.
+
+Writes quests/<n>-sheet.webp, js/sheet-data.js and scripts/sheet-check-<n>.png (to check by eye).
+Only quest 101 for now.
+"""
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import tempfile
+
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+QUESTS = [101]
+
+spec = importlib.util.spec_from_file_location("extract", os.path.join(ROOT, "scripts", "extract-quests.py"))
+X = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(X)
+S = X.S
+
+
+def find(words, text):
+    return next(w for w in words if w["t"] == text)
+
+
+def build(n, pdf, tmp):
+    r = X.analyse(n, pdf, tmp)
+    img, words = r["page"], r["words"]
+    cx0, cy0, cx1, _ = r["box"]
+    H_old = r["meta"]["size"][1]
+
+    character = find(words, "Character")
+    hint = [w for w in words if w["t"].startswith("[")][-1]
+    # bottom of the boxes: the last long horizontal line above the hint line
+    g = img.mean(axis=2)
+    y_top, y_hint = int(character["y0"] * S), int(hint["y0"] * S)
+    rows = [y for y in range(y_top, y_hint) if X.longest_run(g[y, cx0:cx1] < 150) > 400]
+    cy1 = max(rows) + 8
+    sheet = Image.fromarray(img[cy0:cy1, cx0:cx1])
+    W, H = sheet.size
+
+    def fx(x): return round((x - cx0) / W, 5)
+    def fy(y): return round((y - cy0) / H, 5)
+    def frect(x0, y0, x1, y1): return [fx(x0), fy(y0), fx(x1), fy(y1)]
+
+    # shapes in the boxes: squares (Speed, Strength), circles (Health), diamonds (Stamina), item icons
+    P = img[y_top:cy1, cx0:cx1]
+    lab, _ = ndimage.label(P.mean(axis=2) < 175)
+    shapes = []
+    for sl in ndimage.find_objects(lab):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if 15 <= w <= 60 and 15 <= h <= 60:
+            shapes.append((sl[1].start + cx0, sl[0].start + y_top, sl[1].stop + cx0, sl[0].stop + y_top))
+
+    inv = find(words, "Inventory")
+    journal = find(words, "Journal")
+    inv_x0, inv_x1 = (character["x1"] + inv["x0"]) / 2 * S, (inv["x1"] + journal["x0"]) / 2 * S
+    boot_row = sorted({round(s[1] / 10) for s in shapes if s[0] < inv_x0})
+
+    def group(sel):
+        return sorted(sel, key=lambda s: (round(s[1] / 20), s[0]))
+
+    left = [s for s in shapes if s[2] < inv_x0]
+    # the icons (boot, fist, heart, lightning) are the left-most shape of each block; marks are the rest
+    sq = [s for s in left if 24 <= s[2] - s[0] <= 32 and 24 <= s[3] - s[1] <= 32]
+    circles = [s for s in left if 32 < s[2] - s[0] <= 40 and 32 < s[3] - s[1] <= 40]
+    mid_x = (min(s[0] for s in sq) + max(s[2] for s in sq)) / 2
+    squares_y = sorted({s[1] for s in sq})
+    top_sq = [s for s in sq if s[1] < min(c[1] for c in circles)]
+    diamonds = [s for s in sq if s[1] > max(c[3] for c in circles) - 5]
+    # split the 12 squares into Speed (left block) and Strength (right block) by the largest x gap
+    xs = sorted({s[0] for s in top_sq})
+    gaps = [(b - a, a) for a, b in zip(xs, xs[1:])]
+    split = max(gaps)[1]
+    speed = group([s for s in top_sq if s[0] <= split])
+    strength = group([s for s in top_sq if s[0] > split])
+    health = group(circles)
+    # Stamina: two rows of diamonds, filled column by column like the paper? Row by row is simpler to read.
+    stamina = group(diamonds)
+
+    # inventory icons: 4 rows (food, torch, scroll, key), each icon gets the cell around it
+    # icons sit under the "Inventory" title, roughly within its width
+    icons = [s for s in shapes if (inv["x0"] * S - 90) < (s[0] + s[2]) / 2 < (inv["x1"] * S + 90) and s[1] > inv["y1"] * S + 5]
+    rows_y = sorted({round((s[1] + s[3]) / 2 / 30) for s in icons})
+    by_row = {}
+    for s in icons:
+        by_row.setdefault(round((s[1] + s[3]) / 2 / 30), []).append(s)
+    item_rows = [sorted(by_row[k], key=lambda s: s[0]) for k in sorted(by_row)]
+    cells = {}
+    for name, row in zip(["food", "torch", "scroll", "key"], item_rows):
+        cs = []
+        for s in row:
+            cx, cy = (s[0] + s[2]) / 2, (s[1] + s[3]) / 2
+            cs.append(frect(cx - 27, cy - 27, cx + 27, cy + 27))
+        cells[name] = cs
+
+    # text anchors (baseline points) from the PDF words
+    cls = find(words, "Class:")
+    mults = [w for w in words if re.fullmatch(r"x\d+:", w["t"])]
+    score = find(words, "Score:")
+    text = {
+        "cls": [fx(cls["x1"] * S + 14), fy(cls["y1"] * S - 6)],
+        "journal": [{"count": [fx((w["x0"] - 23) * S), fy(w["y1"] * S - 6)],
+                     "points": [fx((w["x1"] + 26) * S), fy(w["y1"] * S - 6)]} for w in mults],
+        "total": [fx((score["x1"] + 23) * S), fy(score["y1"] * S - 6)],
+        "size": round(12 * S / H, 5),
+    }
+
+    # map geometry, re-expressed as fractions of the taller sheet
+    meta = r["meta"]
+    k = H_old / H
+    grid = [meta["grid"][0], round(meta["grid"][1] * k, 5), meta["grid"][2], round(meta["grid"][3] * k, 5)]
+    rounds = [[t, a, round(b * k, 5), c, round(d * k, 5)] for t, a, b, c, d in meta["rounds"]]
+
+    data = {
+        "size": [W, H], "grid": grid, "rounds": rounds,
+        "marks": {
+            "speed": [frect(*s) for s in speed],
+            "strength": [frect(*s) for s in strength],
+            "health": [frect(*s) for s in health],
+            "stamina": [frect(*s) for s in stamina],
+            "items": cells,
+        },
+        "text": text,
+    }
+    return sheet, data
+
+
+def check(sheet, data, path):
+    im = sheet.convert("RGB")
+    d = ImageDraw.Draw(im)
+    W, H = im.size
+    def R(f): return [f[0] * W, f[1] * H, f[2] * W, f[3] * H]
+    colors = {"speed": (255, 0, 0), "strength": (0, 160, 0), "health": (200, 0, 200), "stamina": (0, 0, 255)}
+    for k, col in colors.items():
+        for i, f in enumerate(data["marks"][k]):
+            d.rectangle(R(f), outline=col, width=2)
+            d.text((f[0] * W + 2, f[1] * H), str(i + 1), fill=col)
+    for k, cs in data["marks"]["items"].items():
+        for f in cs:
+            d.rectangle(R(f), outline=(255, 120, 0), width=2)
+        d.text((cs[0][0] * W - 40, cs[0][1] * H + 10), k, fill=(255, 120, 0))
+    t = data["text"]
+    for p, label in [(t["cls"], "CLASS"), (t["total"], "99")] + [(j["count"], "3") for j in t["journal"]] + [(j["points"], "6") for j in t["journal"]]:
+        d.text((p[0] * W, p[1] * H - 14), label, fill=(0, 0, 255))
+    g = data["grid"]
+    d.rectangle([g[0] * W, g[1] * H, g[2] * W, g[3] * H], outline=(255, 0, 0), width=2)
+    for rd in data["rounds"]:
+        d.rectangle([rd[1] * W, rd[2] * H, rd[3] * W, rd[4] * H], outline=(0, 160, 0))
+    im.save(path)
+
+
+def main():
+    pdfs = X.quest_pdfs()
+    out = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        X.analyse(101, pdfs[101], tmp)  # tracker templates
+        for n in QUESTS:
+            sheet, data = build(n, pdfs[n], tmp)
+            src = os.path.join(tmp, f"{n}-sheet.png")
+            sheet.save(src)
+            subprocess.run(["cwebp", "-quiet", "-q", "82", src, "-o", os.path.join(ROOT, "quests", f"{n}-sheet.webp")], check=True)
+            data["image"] = f"quests/{n}-sheet.webp"
+            out[n] = data
+            check(sheet, data, os.path.join(ROOT, "scripts", f"sheet-check-{n}.png"))
+            m = data["marks"]
+            print(n, "sheet", data["size"], "speed", len(m["speed"]), "strength", len(m["strength"]), "health", len(m["health"]),
+                  "stamina", len(m["stamina"]), "items", {k: len(v) for k, v in m["items"].items()}, "journal", len(data["text"]["journal"]))
+    with open(os.path.join(ROOT, "js", "sheet-data.js"), "w") as f:
+        f.write("// Generated by scripts/build-sheet.py, do not edit by hand.\n")
+        f.write("window.SHEETS = " + json.dumps(out, separators=(",", ":")) + ";\n")
+
+
+if __name__ == "__main__":
+    main()

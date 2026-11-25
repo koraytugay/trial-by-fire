@@ -1,0 +1,399 @@
+// Play page, part 3 of 3: drawing the map and the sheet, map taps, keyboard, and start-up.
+'use strict';
+
+// ---------- Map drawing ----------
+const map = $('map');
+const svg = $('ink');
+const img = $('map-img');
+img.src = SH ? SH.image : 'quests/' + quest.n + '.webp';
+svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+let tool = Store.getPref('tool', 'path');
+const zoom = 1;
+let drawing = null; // in-progress pen stroke
+let hover = null;
+
+// Middle of a square on screen (a boss square is the middle of its 2x2 tiles)
+function center(c, r) {
+    const cells = E ? E.squareCells(c, r) : [[c, r]];
+    const xs = cells.map((p) => p[0]), ys = cells.map((p) => p[1]);
+    return [G.x0 + (Math.min(...xs) + Math.max(...xs) + 1) / 2 * G.cw, G.y0 + (Math.min(...ys) + Math.max(...ys) + 1) / 2 * G.ch];
+}
+
+function node(tag, attrs, parent) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    (parent || svg).appendChild(e);
+    return e;
+}
+function crossPath(cx, cy, s) {
+    return 'M' + (cx - s) + ' ' + (cy - s) + 'L' + (cx + s) + ' ' + (cy + s) + 'M' + (cx + s) + ' ' + (cy - s) + 'L' + (cx - s) + ' ' + (cy + s);
+}
+
+function renderInk() {
+    svg.replaceChildren();
+    const unit = Math.min(G.cw, G.ch);
+
+    // Round tracker: cross used rounds, outline the current one
+    rounds.forEach((rd, i) => {
+        const x0 = rd[1] * W, y0 = rd[2] * H, x1 = rd[3] * W, y1 = rd[4] * H;
+        // a round's box is marked when that round starts (round 1 starts when you pick a class)
+        if (run.cls && i <= run.round) {
+            node('path', { d: 'M' + (x0 + 6) + ' ' + (y1 - 6) + 'L' + (x1 - 6) + ' ' + (y0 + 6), class: 'tbf-round-done', 'stroke-width': 4 });
+        }
+    });
+
+    if (E) {
+        // tiles threatened by living monsters
+        for (let r = 0; r < E.rows; r++) {
+            for (let c = 0; c < E.cols; c++) {
+                if (E.terrain(c, r) !== '#' && E.threatened(run, c, r)) {
+                    node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-threat' });
+                }
+            }
+        }
+        // collected items, opened doors and defeated monsters are tinted green
+        const done = (c, r) => node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-done' });
+        for (const k of run.taken.concat(run.opened)) done(...k.split(',').map(Number));
+        for (const i of run.killed) for (const [c, r] of E.monsters[i].cells) done(c, r);
+    }
+
+    let steps = 0; // path steps drawn so far; the first run.moveBase steps belong to ended rounds
+    run.strokes.forEach((s, i) => {
+        let e;
+        if (s.t === 'path') {
+            const pts = s.cells.map(([c, r]) => center(c, r));
+            let k = 0; // cells[0..k] are locked
+            for (let j = 1; j < s.cells.length; j++) {
+                steps += Math.abs(s.cells[j][0] - s.cells[j - 1][0]) + Math.abs(s.cells[j][1] - s.cells[j - 1][1]);
+                if (steps <= run.moveBase) k = j;
+            }
+            const line = (from, to, cls) => node('polyline', {
+                points: pts.slice(from, to).map((p) => p.join(',')).join(' '), class: cls, 'stroke-width': unit * 0.1,
+            });
+            e = node('g', {});
+            e.appendChild(node('circle', { cx: pts[0][0], cy: pts[0][1], r: unit * 0.1, class: 'tbf-ink-dot' }));
+            if (k >= 1) e.appendChild(line(0, k + 1, 'tbf-ink-locked'));
+            if (pts.length - k >= 2) e.appendChild(line(k, pts.length, 'tbf-ink-path'));
+        } else if (s.t === 'stop') {
+            const [cx, cy] = center(s.cell[0], s.cell[1]);
+            e = node('path', { d: crossPath(cx, cy, unit * 0.22), class: 'tbf-ink-stop', 'stroke-width': unit * 0.1 });
+        } else if (s.t === 'x') {
+            const [cx, cy] = center(s.cell[0], s.cell[1]);
+            e = node('path', { d: crossPath(cx, cy, unit * 0.4), class: 'tbf-ink-cross', 'stroke-width': unit * 0.08 });
+        } else if (s.t === 'pen') {
+            e = node('polyline', { points: s.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
+        }
+        if (e) { e.classList.add('tbf-stroke'); e.dataset.i = i; }
+    });
+
+    if (SH && run.cls) renderSheetMarks();
+
+    // Valid targets of a scroll
+    if (targeting === 'kill') {
+        for (const i of killable()) for (const [c, r] of E.monsters[i].cells) {
+            node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-target-ok' });
+        }
+    } else if (targeting === 'teleport') {
+        for (const k of visitedCells()) {
+            const [c, r] = k.split(',').map(Number);
+            node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-target-ok' });
+        }
+    }
+
+    // You are here
+    const lp = lastPath(run);
+    if (lp) {
+        const [cx, cy] = center(...lp.cells[lp.cells.length - 1]);
+        node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here', 'stroke-width': unit * 0.07 });
+    }
+
+    if (drawing) {
+        node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
+    }
+    if (hover && (tool === 'path' || tool === 'cross')) {
+        let bad = false;
+        if (E && tool === 'path' && run.cls && !run.penUp) {
+            const plan = planRoute(hover);
+            if (plan && plan.cells) {
+                const pts = [here(run)].concat(plan.cells).map(([c, r]) => center(c, r));
+                node('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'tbf-preview', 'stroke-width': unit * 0.08 });
+            } else if (plan && plan.error) bad = true;
+        }
+        for (const [hc, hr] of (E ? E.squareCells(hover[0], hover[1]) : [hover])) {
+            node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover' });
+        }
+    }
+}
+
+// The bottom of the paper sheet, filled in like with a pen
+function renderSheetMarks() {
+    const M = SH.marks, T = SH.text;
+    const R = (f) => ({ x: f[0] * W, y: f[1] * H, w: (f[2] - f[0]) * W, h: (f[3] - f[1]) * H });
+    const cross = (f, cls) => {
+        const b = R(f), p = Math.min(b.w, b.h) * 0.18;
+        node('path', { d: 'M' + (b.x + p) + ' ' + (b.y + p) + 'L' + (b.x + b.w - p) + ' ' + (b.y + b.h - p) + 'M' + (b.x + b.w - p) + ' ' + (b.y + p) + 'L' + (b.x + p) + ' ' + (b.y + b.h - p),
+            class: cls || 'tbf-mark-cross', 'stroke-width': Math.max(3, b.w * 0.1) });
+    };
+    const text = (pt, str, anchor) => {
+        const t = node('text', { x: pt[0] * W, y: pt[1] * H, class: 'tbf-mark-text', 'font-size': T.size * H * 1.3, 'text-anchor': anchor || 'middle' });
+        t.textContent = str;
+    };
+    text(T.cls, TBF.CLASSES[run.cls].name, 'start');
+    // Stats: points you have are coloured in, points you lost or spent are crossed out
+    for (const k of ['speed', 'strength', 'health', 'stamina']) {
+        const shapes = M[k];
+        const have = Math.min(run[k], shapes.length);
+        const peak = Math.min(Math.max(run.peak && run.peak[k] || 0, run[k]), shapes.length);
+        shapes.forEach((f, i) => {
+            if (i < have) {
+                const b = R(f);
+                if (k === 'health') node('circle', { cx: b.x + b.w / 2, cy: b.y + b.h / 2, r: b.w * 0.38, class: 'tbf-mark-fill' });
+                else if (k === 'stamina') node('path', { d: 'M' + (b.x + b.w / 2) + ' ' + (b.y + b.h * 0.12) + 'L' + (b.x + b.w * 0.88) + ' ' + (b.y + b.h / 2) + 'L' + (b.x + b.w / 2) + ' ' + (b.y + b.h * 0.88) + 'L' + (b.x + b.w * 0.12) + ' ' + (b.y + b.h / 2) + 'Z', class: 'tbf-mark-fill' });
+                else node('rect', { x: b.x + b.w * 0.15, y: b.y + b.h * 0.15, width: b.w * 0.7, height: b.h * 0.7, class: 'tbf-mark-fill' });
+            } else if (i < peak) cross(f);
+        });
+    }
+    // Inventory: items you have get a square around them, items you used are crossed out
+    const used = run.used || {};
+    for (const it of ['food', 'torch', 'scroll', 'key']) {
+        const slots = M.items[it];
+        const u = Math.min(used[it] || 0, slots.length);
+        const h = Math.min(run[it], slots.length - u);
+        slots.forEach((f, i) => {
+            const b = R(f);
+            if (i < u) cross(f);
+            else if (i < u + h) node('rect', { x: b.x + 2, y: b.y + 2, width: b.w - 4, height: b.h - 4, rx: 4, class: 'tbf-mark-box', 'stroke-width': Math.max(3, b.w * 0.07) });
+        });
+    }
+    // Health just went down: flash the Health circles red for a moment
+    const since = performance.now() - healthFlash;
+    if (healthFlash && since < 1500) {
+        const hs = M.health.map(R);
+        const x0 = Math.min(...hs.map((b) => b.x)), x1 = Math.max(...hs.map((b) => b.x + b.w));
+        const y0 = Math.min(...hs.map((b) => b.y)), y1 = Math.max(...hs.map((b) => b.y + b.h));
+        const f = node('rect', { x: x0 - 6, y: y0 - 6, width: x1 - x0 + 12, height: y1 - y0 + 12, rx: 8, class: 'tbf-flash' });
+        f.style.animationDelay = -Math.round(since) + 'ms';
+    }
+
+    // Journal and total score, written on the lines
+    T.journal.forEach((j, i) => {
+        text(j.count, String(run.journal[i] || 0));
+        text(j.points, String((run.journal[i] || 0) * quest.journal[i]));
+    });
+    text(T.total, String(TBF.score(run, quest).total));
+}
+
+function toImage(e) {
+    const rect = svg.getBoundingClientRect();
+    return [(e.clientX - rect.left) * W / rect.width, (e.clientY - rect.top) * H / rect.height];
+}
+function cellAt([x, y]) {
+    const c = Math.floor((x - G.x0) / G.cw), r = Math.floor((y - G.y0) / G.ch);
+    if (c < 0 || r < 0 || c >= quest.cols || r >= quest.rows) return null;
+    return [c, r];
+}
+function prefillFight(cell) {
+    const hp = hpAt(cell[0], cell[1]);
+    if (hp !== null) { fight.hp = hp; fightPreview(); }
+}
+
+// Move with the map rules: legal route, doors, pickups, exit
+function planRoute(target) {
+    const from = here(run);
+    if (!from || outcome(run)) return null;
+    if (E.livingMonsterAt(run, from[0], from[1]) >= 0) return { error: 'Fight the monster on your tile first.' };
+    const left = moveLimit() - movedThisRound();
+    const to = E.square(target[0], target[1]);
+    if (to[0] === from[0] && to[1] === from[1]) return null;
+    if (left <= 0) return { error: 'No moves left this round.', out: true };
+    const plan = E.route(run, from, to, left);
+    if (plan.error) {
+        // explain "too far" with the real walking distance when there is a longer way
+        const far = E.route(run, from, to, 99);
+        if (far.cells) return { error: 'That is ' + far.cells.length + ' moves away, you have ' + left + ' left.', out: true };
+    }
+    return plan;
+}
+function walk(target) {
+    if (outcome(run)) { toast('The quest is over. Press Finish quest or Restart.'); return; }
+    // tapping the monster you stand on reopens the fight
+    const at = here(run);
+    const sq = E.square(target[0], target[1]);
+    if (at && at[0] === sq[0] && at[1] === sq[1] && E.livingMonsterAt(run, at[0], at[1]) >= 0) { openFight(); return; }
+    if (torchFirst()) return;
+    const plan = planRoute(target);
+    if (!plan) return;
+    if (plan.error) {
+        toast(plan.error + (plan.out ? (run.stamina > 0 ? ' Use “+1 move” (Stamina) or end the round.' : ' End the round.') : ''), 'danger');
+        return;
+    }
+    mutate((r) => {
+        const path = lastPath(r);
+        for (const [c, rr] of plan.cells) {
+            path.cells.push([c, rr]);
+            const k = E.key(c, rr);
+            if (E.doorClosed(r, c, rr)) { r.key--; r.opened.push(k); log(r, 'Opened a door with a Key.'); }
+            const it = E.itemAt(r, c, rr);
+            if (it && it !== 'chest' && r[it] >= TBF.LIMITS[it]) {
+                toast('Your ' + it + ' slots are full: the ' + it + ' stays on the map.');
+            } else if (it && it !== 'chest') {
+                r.taken.push(k);
+                set(r, it, r[it] + 1);
+                log(r, 'Picked up 1 ' + it[0].toUpperCase() + it.slice(1) + '.');
+            }
+            if (E.terrain(c, rr) === 'E') {
+                r.exit = true;
+                log(r, 'Reached the exit!');
+                toast('You escaped! Press Finish quest to save your score.', 'success');
+                break;
+            }
+        }
+    });
+    const now = here(run), sq2 = E.square(target[0], target[1]);
+    if (E.livingMonsterAt(run, sq2[0], sq2[1]) >= 0 && now[0] === sq2[0] && now[1] === sq2[1]) openFight();
+}
+
+svg.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const p = toImage(e);
+    if (targeting) { const cell = cellAt(p); if (cell) applyTarget(cell); return; }
+    if (tool === 'erase') {
+        const t = e.target.closest('.tbf-stroke');
+        if (t) mutate((r) => { r.strokes.splice(Number(t.dataset.i), 1); r.moveBase = Math.min(r.moveBase, TBF.pathSteps(r.strokes)); });
+        return;
+    }
+    if (tool === 'pen') {
+        drawing = { t: 'pen', pts: [p.map(Math.round)] };
+        svg.setPointerCapture(e.pointerId);
+        renderInk();
+        return;
+    }
+    const cell = cellAt(p);
+    if (!cell) return;
+    if (tool === 'path') {
+        const lp = lastPath(run);
+        if (!lp || run.penUp) {
+            // Start of the quest, or a teleport: place the character, no move spent
+            mutate((r) => { r.strokes.push({ t: 'path', cells: [cell] }); r.penUp = false; });
+            return;
+        }
+        if (!run.cls) { toast('Choose a class first', 'danger'); return; }
+        if (run.round >= rounds.length) { toast('The round tracker has run out', 'danger'); return; }
+        if (E) { walk(cell); return; }
+        const last = lp.cells[lp.cells.length - 1];
+        const dist = Math.abs(last[0] - cell[0]) + Math.abs(last[1] - cell[1]);
+        if (dist === 0) return;
+        const left = moveLimit() - movedThisRound();
+        if (dist > left) {
+            const why = left > 0 ? 'That is ' + dist + ' tiles away, you have ' + left + ' move' + (left === 1 ? '' : 's') + ' left.'
+                : 'No moves left this round.';
+            toast(why + (run.stamina > 0 ? ' Use “+1 move” (Stamina) or end the round.' : ' End the round.'), 'danger');
+            return;
+        }
+        // Walk there tile by tile: across first, then up/down (tap the corner first for the other way round)
+        const steps = [];
+        let [c, r] = last;
+        while (c !== cell[0]) { c += Math.sign(cell[0] - c); steps.push([c, r]); }
+        while (r !== cell[1]) { r += Math.sign(cell[1] - r); steps.push([c, r]); }
+        mutate((rn) => { lastPath(rn).cells.push(...steps); });
+        prefillFight(cell);
+    } else if (tool === 'cross') {
+        mutate((r) => {
+            const i = r.strokes.findIndex((s) => s.t === 'x' && s.cell[0] === cell[0] && s.cell[1] === cell[1]);
+            if (i >= 0) r.strokes.splice(i, 1);
+            else r.strokes.push({ t: 'x', cell });
+        });
+        prefillFight(cell);
+    }
+});
+svg.addEventListener('pointermove', (e) => {
+    const p = toImage(e);
+    if (drawing) {
+        const last = drawing.pts[drawing.pts.length - 1];
+        if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 3) { drawing.pts.push(p.map(Math.round)); renderInk(); }
+        return;
+    }
+    const c = e.pointerType === 'mouse' ? cellAt(p) : null;
+    if (String(c) !== String(hover)) { hover = c; renderInk(); }
+});
+function endPen() {
+    if (!drawing) return;
+    const s = drawing;
+    drawing = null;
+    if (s.pts.length > 1) mutate((r) => { r.strokes.push(s); });
+    else renderInk();
+}
+svg.addEventListener('pointerup', endPen);
+svg.addEventListener('pointercancel', endPen);
+svg.addEventListener('pointerleave', () => { if (hover) { hover = null; renderInk(); } });
+
+// Tools, zoom
+function setTool(t) {
+    tool = t;
+    Store.setPref('tool', t);
+    map.dataset.tool = t;
+    map.classList.toggle('tbf-erasing', t === 'erase');
+    for (const b of $('tools').querySelectorAll('button')) {
+        const on = b.dataset.tool === t;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+    }
+    renderInk();
+}
+// Fit: on a large window the whole sheet fits the height under the header;
+// on a small window it fits the width and the page scrolls.
+const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
+function fitMap() {
+    const scroll = $('map-scroll');
+    const board = $('board');
+    if (wide.matches) {
+        // height left in the centre column under the toolbar; use 90% of it
+        // the full sheet is taller: give it more of the height so the map itself keeps its size
+        const availH = board.getBoundingClientRect().height - 4;
+        const maxW = window.innerWidth - (SH ? 340 : 680) - 4 * 16 - 8 * 4;
+        const scale = Math.min(availH / H, maxW / W);
+        board.style.width = Math.floor(W * scale + 2) + 'px';
+        map.style.width = Math.floor(W * scale * zoom) + 'px';
+        scroll.style.flex = zoom === 1 ? '0 0 auto' : '1 1 0';
+    } else {
+        board.style.width = '';
+        scroll.style.flex = '';
+        map.style.width = (zoom * 100) + '%';
+    }
+}
+new ResizeObserver(fitMap).observe($('board'));
+window.addEventListener('resize', fitMap);
+
+
+$('tools').addEventListener('click', (e) => { const b = e.target.closest('button[data-tool]'); if (b) setTool(b.dataset.tool); });
+$('pen-up').addEventListener('click', () => mutate((r) => { r.penUp = !r.penUp; }));
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeScrollModal(); closeFight(); closeTorch(); if (targeting) cancelTarget(); return; }
+    if (e.target.closest('input, select, textarea')) return;
+    // Space or Enter: End round (not while a pop-up is open, and not on a focused button, which handles them itself)
+    if ((e.key === ' ' || e.key === 'Enter') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.target.closest('button, a') || document.querySelector('.kt-modal.is-open')) return;
+        e.preventDefault();
+        const btn = $('end-round');
+        if (!btn.hidden && !btn.disabled && !btn.closest('[hidden]')) endRound();
+        return;
+    }
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+    if (mod || e.altKey) return;
+    const tools = { 1: 'path', 2: 'cross', 3: 'pen', 4: 'erase' };
+    if (tools[e.key]) setTool(tools[e.key]);
+});
+
+function render() {
+    renderPanel();
+    renderInk();
+    renderMessage();
+}
+
+setTool(tool);
+fitMap();
+render();

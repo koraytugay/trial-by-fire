@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial by Fire</title>
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <nav class="kt-nav">
+        <a class="kt-nav__link" href="index.html" aria-current="page">Quests</a>
+        <a class="kt-nav__link" href="history.html">History</a>
+        <a class="kt-nav__link" href="rules.html">Rules</a>
+    </nav>
+
+    <div class="kt-container">
+        <header class="kt-page-header">
+            <h1 class="kt-page-title">Trial by Fire</h1>
+            <p class="kt-page-subtitle">A pen-and-paper roguelike dungeon crawler · 144 quests in 3 books</p>
+        </header>
+
+        <div class="kt-split kt-mb-4">
+            <div class="kt-segmented" role="group" id="book-filter">
+                <button type="button" data-book="1">Book 1</button>
+                <button type="button" data-book="2">Book 2</button>
+                <button type="button" data-book="3">Book 3</button>
+            </div>
+            <div class="kt-text-muted kt-fs-sm" id="book-summary"></div>
+        </div>
+
+        <div class="kt-grid tbf-quest-grid" id="quest-grid"></div>
+    </div>
+
+    <script src="js/quests-data.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/index.js"></script>
+</body>
+</html>

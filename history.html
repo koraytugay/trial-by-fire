@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial by Fire · History</title>
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <nav class="kt-nav">
+        <a class="kt-nav__link" href="index.html">Quests</a>
+        <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
+        <a class="kt-nav__link" href="rules.html">Rules</a>
+    </nav>
+
+    <div class="kt-container">
+        <header class="kt-page-header">
+            <h1 class="kt-page-title">History</h1>
+            <p class="kt-page-subtitle">Every finished quest attempt, saved in this browser</p>
+        </header>
+        <div class="kt-stat-row kt-mb-4" id="stats"></div>
+        <div id="results"></div>
+    </div>
+
+    <script src="js/quests-data.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/storage.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        const byN = Object.fromEntries(QUESTS.map((q) => [q.n, q]));
+
+        function render() {
+            const results = Store.results().map((r, i) => Object.assign({ i }, r)).reverse();
+            const best = Store.bestScores();
+            const stats = document.getElementById('stats');
+            stats.innerHTML = '';
+            const escaped = results.filter((r) => r.exit).length;
+            for (const [label, v] of [['Attempts', results.length], ['Quests completed', Object.keys(best).length + ' / ' + QUESTS.length], ['Escapes', escaped]]) {
+                const s = document.createElement('div');
+                s.className = 'kt-stat';
+                s.innerHTML = '<div class="kt-stat__value"></div><div class="kt-stat__label"></div>';
+                s.firstChild.textContent = v;
+                s.lastChild.textContent = label;
+                stats.appendChild(s);
+            }
+
+            const box = document.getElementById('results');
+            if (!results.length) {
+                box.innerHTML = '<div class="kt-empty"><div class="kt-empty__icon">🔥</div><div class="kt-empty__title">No finished quests yet</div><p>Pick a quest and press "Finish quest" when you are done.</p></div>';
+                return;
+            }
+            const wrap = document.createElement('div');
+            wrap.className = 'kt-table-wrap';
+            wrap.innerHTML = '<table class="kt-table kt-table--hover"><thead><tr><th>Date</th><th>Quest</th><th>Class</th><th class="kt-num">Rounds</th><th>Result</th><th class="kt-num">Score</th><th></th></tr></thead><tbody></tbody></table>';
+            const tbody = wrap.querySelector('tbody');
+            for (const r of results) {
+                const q = byN[r.quest];
+                const tr = document.createElement('tr');
+                const cells = [
+                    new Date(r.date).toLocaleDateString(),
+                    null,
+                    r.cls ? TBF.CLASSES[r.cls].name : '–',
+                    r.rounds,
+                    ({ escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds', gaveup: 'Gave up' })[r.result] || (r.exit ? 'Escaped' : 'Lost'),
+                    r.score,
+                ];
+                cells.forEach((v, ci) => {
+                    const td = document.createElement('td');
+                    if (ci === 1) {
+                        const a = document.createElement('a');
+                        a.href = 'play.html?q=' + r.quest;
+                        a.textContent = '#' + r.quest + (q ? ' · ' + q.subtitle : '');
+                        td.appendChild(a);
+                    } else td.textContent = v;
+                    if (ci === 3 || ci === 5) td.className = 'kt-num';
+                    tr.appendChild(td);
+                });
+                const td = document.createElement('td');
+                const del = document.createElement('button');
+                del.className = 'kt-btn kt-btn--ghost kt-btn--sm';
+                del.type = 'button';
+                del.textContent = 'Delete';
+                del.addEventListener('click', () => {
+                    if (confirm('Delete this attempt?')) { Store.deleteResult(r.i); render(); }
+                });
+                td.appendChild(del);
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            }
+            box.replaceChildren(wrap);
+        }
+        render();
+    })();
+    </script>
+</body>
+</html>

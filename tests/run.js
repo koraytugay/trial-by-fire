@@ -1,0 +1,292 @@
+#!/usr/bin/env node
+// Browser tests for quest #101 (map rules + sheet). Usage: node tests/run.js
+//
+// Serves the site on a free local port, drives headless Chrome with Puppeteer and checks the rules.
+// Puppeteer is taken from this project if installed, else from ../my-board-game-collection.
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '..');
+let puppeteer;
+try { puppeteer = require('puppeteer'); } catch (e) {
+    puppeteer = require(path.resolve(ROOT, '../my-board-game-collection/node_modules/puppeteer'));
+}
+
+// ---------- static server ----------
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' };
+function serve() {
+    const server = http.createServer((req, res) => {
+        const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        fs.createReadStream(file).pipe(res);
+    });
+    return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+// ---------- helpers ----------
+const KEY = 'tbf:v2:run:101';
+const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+
+function helpers(page, base) {
+    const h = {
+        async open(patch, cell) {
+            await page.goto(base + '/play.html?q=101');
+            await page.evaluate((patch, cell, KEY) => {
+                localStorage.clear();
+                if (patch === null) return;
+                const q = QUESTS.find((x) => x.n === 101);
+                const r = Object.assign(TBF.applyClass(TBF.newRun(q), patch.cls || 'barbarian'), patch);
+                r.peak = { speed: r.speed, strength: r.strength, health: r.health, stamina: r.stamina };
+                r.used = { food: 0, torch: 0, scroll: 0, key: 0 };
+                r.strokes = [{ t: 'path', cells: [cell || [9, 19]] }];
+                localStorage.setItem(KEY, JSON.stringify(r));
+            }, patch, cell, KEY);
+            await page.reload({ waitUntil: 'load' });
+            await wait(300);
+        },
+        state: () => page.evaluate((KEY) => JSON.parse(localStorage.getItem(KEY)), KEY),
+        pos: async () => { const s = await h.state(); const p = s.strokes.filter((x) => x.t === 'path').pop(); return p.cells[p.cells.length - 1]; },
+        text: (sel) => page.$eval(sel, (e) => e.textContent.trim()),
+        hidden: (sel) => page.$eval(sel, (e) => e.hidden || !!e.closest('[hidden]') || e.offsetParent === null),
+        isOpen: (id) => page.$eval('#' + id, (e) => e.classList.contains('is-open')),
+        async tap(c, r) {
+            const p = await page.evaluate((c, r) => {
+                const sh = SHEETS[101], q = QUESTS.find((x) => x.n === 101);
+                const b = document.getElementById('ink').getBoundingClientRect();
+                const [W, H] = sh.size, g = sh.grid;
+                const cw = (g[2] - g[0]) * W / q.cols, ch = (g[3] - g[1]) * H / q.rows;
+                return { x: b.left + (g[0] * W + (c + 0.5) * cw) * b.width / W, y: b.top + (g[1] * H + (r + 0.5) * ch) * b.height / H };
+            }, c, r);
+            await page.mouse.click(p.x, p.y);
+            await wait(150);
+        },
+        async click(sel) { await page.click(sel); await wait(250); },
+        endRound: () => h.click('#end-round'),
+    };
+    return h;
+}
+
+// ---------- tests ----------
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+
+test('page fits a full HD window, character pop-up first', async (page, h) => {
+    await h.open(null);
+    assert.strictEqual(await page.evaluate(() => document.documentElement.scrollHeight), 960);
+    assert.ok(await h.isOpen('class-modal'));
+    await page.keyboard.press('Space');
+    assert.strictEqual(await h.state(), null, 'Space must not act while the pop-up is open');
+    await h.click('#class-choices button');
+    const s = await h.state();
+    assert.strictEqual(s.cls, 'barbarian');
+    assert.deepStrictEqual(await h.pos(), [9, 19], 'placed on the start tile');
+    assert.ok(!(await h.isOpen('class-modal')));
+});
+
+test('moving: walls, Speed limit, +1 move', async (page, h) => {
+    await h.open({});
+    await h.tap(7, 19);
+    assert.deepStrictEqual(await h.pos(), [9, 19], 'wall refused');
+    await h.tap(9, 15);
+    assert.deepStrictEqual(await h.pos(), [9, 19], '4 tiles away refused with Speed 3');
+    await h.tap(9, 16);
+    assert.deepStrictEqual(await h.pos(), [9, 16]);
+    await h.click('#extra-move');
+    await h.tap(9, 15);
+    const s = await h.state();
+    assert.deepStrictEqual(await h.pos(), [9, 15]);
+    assert.strictEqual(s.stamina, 9);
+});
+
+test('threat costs 1 Health and flashes the Health circles', async (page, h) => {
+    await h.open({}, [8, 15]);
+    await h.tap(8, 14);
+    await h.endRound();
+    assert.strictEqual((await h.state()).health, 2);
+    assert.ok(await page.$('#ink .tbf-flash'), 'flash shown');
+});
+
+test('fight pop-up: opens on the monster, suggests Stamina, kills, journal', async (page, h) => {
+    await h.open({}, [4, 1]);
+    await h.tap(3, 2); // any tile of the dragon
+    assert.ok(await h.isOpen('fight-modal'));
+    assert.strictEqual(await h.text('#fight-stamina'), '2', 'Strength 5 vs 7 HP: 2 Stamina suggested');
+    await h.click('#fight-modal [data-close]'); // Later
+    await h.endRound();
+    assert.ok(await h.isOpen('fight-modal'), 'cannot end the round on a living monster');
+    await h.click('#fight-go');
+    const s = await h.state();
+    assert.deepStrictEqual(s.killed, [0]);
+    assert.strictEqual(s.journal[2], 1, 'boss journal line');
+    assert.strictEqual(s.stamina, 8);
+});
+
+test('the dragon is one square: 1 step to enter from any side', async (page, h) => {
+    for (const [from, tap] of [[[4, 1], [3, 1]], [[2, 3], [2, 2]], [[4, 2], [3, 2]]]) {
+        await h.open({}, from);
+        await h.tap(...tap);
+        const s = await h.state();
+        assert.deepStrictEqual(await h.pos(), [2, 1], 'boss square named by its top-left tile');
+        assert.strictEqual(s.strokes[0].cells.length - 1, 1, 'one step from ' + from);
+    }
+});
+
+test('Strength is a budget per round', async (page, h) => {
+    await h.open({ cls: 'thief' }, [5, 4]);
+    await h.tap(4, 4);
+    await h.click('#fight-go'); // goblin 3 HP, Strength 3
+    await h.tap(5, 4);
+    await h.tap(6, 3);
+    assert.ok(await h.isOpen('fight-modal'));
+    assert.strictEqual(await h.text('#fight-attack'), '3', 'second goblin: 0 Strength left + 3 Stamina');
+    assert.match(await h.text('#fight-attack-sub'), /Strength 0 \(3 already used this round\)/);
+});
+
+test('torch box is automatic, shadow start is a choice', async (page, h) => {
+    await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
+    await h.endRound();
+    assert.ok(!(await h.isOpen('torch-modal')));
+    assert.strictEqual((await h.state()).torch, 0);
+    await h.open({}, [14, 6]);
+    await h.endRound();
+    assert.ok(await h.isOpen('torch-modal'), 'shadow asks');
+    await h.click('#torch-weak');
+    const s = await h.state();
+    assert.strictEqual(s.torch, 1);
+    assert.strictEqual(s.weak, true);
+    assert.ok(!(await h.hidden('#round-weak')), 'Weak round badge shown');
+});
+
+test('rests: correct gains, only before acting', async (page, h) => {
+    await h.open({ cls: 'wizard', stamina: 2, health: 2 });
+    await h.click('#rest');
+    await h.click('#rest-eat');
+    await h.click('#long-rest');
+    const s = await h.state();
+    assert.deepStrictEqual([s.round + 1, s.health, s.stamina, s.food], [5, 4, 9, 1]);
+    await h.tap(9, 18);
+    assert.ok(await page.$eval('#rest', (e) => e.disabled), 'no rest after moving');
+});
+
+test('food round: one line in the Round card, no duplicate message', async (page, h) => {
+    await h.open({ food: 0 }, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 7; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
+    await h.endRound();
+    assert.strictEqual(await h.text('#round-pay'), '🍞 Food round, no Food: lost 1 Health.');
+    assert.ok(await h.hidden('#message'));
+});
+
+test('key, chest, door, exit, Finish quest, History', async (page, h) => {
+    await h.open({ cls: 'thief' }, [1, 3]);
+    await h.tap(0, 1);
+    let s = await h.state();
+    assert.strictEqual(s.key, 1, 'key picked up');
+    await h.endRound();
+    await h.tap(0, 2);
+    await h.endRound();
+    s = await h.state();
+    assert.strictEqual(s.journal[1], 1, 'chest counted when stopping on it');
+    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.penUp = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
+    await page.reload(); await wait(300);
+    await h.tap(16, 3);
+    await h.tap(16, 1);
+    s = await h.state();
+    assert.strictEqual(s.key, 0, 'door used the key');
+    await h.tap(17, 0);
+    s = await h.state();
+    assert.ok(s.exit);
+    assert.ok(!(await h.hidden('#finish')), 'Finish quest shown');
+    page.once('dialog', (d) => d.accept());
+    await h.click('#finish');
+    await page.goto(page.url().replace(/play\.html.*/, 'history.html'));
+    assert.match(await h.text('tbody tr'), /Escaped\s*18/);
+});
+
+test('0 Health: you die, Finish quest records it', async (page, h) => {
+    await h.open({ health: 1 }, [8, 14]);
+    await h.endRound();
+    assert.match(await h.text('#message'), /You died/);
+    assert.ok(await h.hidden('#end-round'));
+});
+
+test('scrolls: walk through walls, kill, teleport, caps', async (page, h) => {
+    await h.open({ cls: 'wizard', strength: 6 });
+    await h.click('#use-scroll');
+    const off = await page.$$eval('#scroll-choices .kt-choice', (bs) => bs.filter((b) => b.disabled).map((b) => b.textContent));
+    assert.ok(off.some((t) => t.includes('Gain 1 Strength')), 'Strength already full');
+    const pick = async (label) => {
+        for (const b of await page.$$('#scroll-choices .kt-choice')) if ((await b.evaluate((e) => e.textContent)).includes(label)) { await b.click(); await wait(300); return; }
+        throw new Error(label);
+    };
+    await pick('Walk through walls');
+    await h.tap(6, 19);
+    assert.deepStrictEqual(await h.pos(), [6, 19], 'through the wall');
+    await h.click('#use-scroll'); await wait(200);
+    await pick('Instantly kill');
+    await h.tap(2, 1);
+    assert.deepStrictEqual((await h.state()).killed, [], 'not the boss');
+    await h.tap(2, 18);
+    assert.strictEqual((await h.state()).killed.length, 1);
+});
+
+test('full item slots: the item stays on the map', async (page, h) => {
+    await h.open({ food: 4 }, [5, 12]);
+    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.phase = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
+    await page.reload(); await wait(300);
+    await h.tap(5, 10);
+    const s = await h.state();
+    assert.strictEqual(s.food, 4);
+    assert.ok(!s.taken.includes('5,10'));
+});
+
+test('sheet marks and round tracker', async (page, h) => {
+    await h.open({}, [8, 15]);
+    await h.tap(8, 14);
+    await h.endRound();
+    await h.endRound();
+    const n = await page.$$eval('#ink .tbf-round-done', (e) => e.length);
+    assert.strictEqual(n, 3, 'three tracker boxes marked in round 3');
+    const s = await h.state();
+    assert.strictEqual(s.peak.health, 3);
+    assert.ok((await page.$$eval('#ink .tbf-mark-fill', (e) => e.length)) > 10, 'stats coloured in');
+    assert.ok((await page.$$eval('#ink text.tbf-mark-text', (e) => e.map((t) => t.textContent))).includes('Barbarian'));
+});
+
+test('Space and Enter end the round', async (page, h) => {
+    await h.open({});
+    await page.mouse.click(5, 500);
+    await page.keyboard.press('Space'); await wait();
+    await page.keyboard.press('Enter'); await wait();
+    assert.strictEqual((await h.state()).round, 2);
+});
+
+// ---------- runner ----------
+(async () => {
+    const server = await serve();
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const browser = await puppeteer.launch({ headless: 'new' });
+    let failed = 0;
+    for (const t of tests) {
+        const page = await browser.newPage();
+        await page.setViewport({ width: 1920, height: 960 });
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        try {
+            await t.fn(page, helpers(page, base));
+            if (errors.length) throw new Error('page error: ' + errors.join('; '));
+            console.log('✓ ' + t.name);
+        } catch (e) {
+            failed++;
+            console.log('✗ ' + t.name + '\n    ' + e.message.split('\n')[0]);
+        }
+        await page.close();
+    }
+    await browser.close();
+    server.close();
+    console.log('\n' + (tests.length - failed) + ' of ' + tests.length + ' passed');
+    process.exit(failed ? 1 : 0);
+})();

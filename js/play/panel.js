@@ -1,0 +1,445 @@
+// Play page, part 2 of 3: the panels and pop-ups (character, rests, scrolls, fight, torch, score, log).
+'use strict';
+
+// ---------- Panel: build once ----------
+// A labelled value. With map rules it is status only; otherwise it has − / + buttons.
+const EDITABLE = !E;
+function counter(label, icon, get, onChange, suffix) {
+    const row = document.createElement('div');
+    row.className = 'tbf-counter';
+    const btn = (aria, t) => EDITABLE ? '<button class="kt-btn kt-btn--sm kt-btn--icon" type="button" aria-label="' + aria + '">' + t + '</button>' : '';
+    row.innerHTML =
+        '<span class="tbf-counter__label"></span>' + btn('Decrease', '−') +
+        '<span class="tbf-counter__value kt-num"></span>' + btn('Increase', '+') +
+        (suffix ? '<span class="tbf-counter__suffix kt-text-muted kt-num"></span>' : '');
+    const lab = row.querySelector('.tbf-counter__label');
+    if (icon instanceof Node) lab.appendChild(icon); else lab.append(icon + ' ');
+    lab.append(label);
+    const [minus, plus] = row.querySelectorAll('button');
+    if (minus) minus.addEventListener('click', () => onChange(-1));
+    if (plus) plus.addEventListener('click', () => onChange(1));
+    const value = row.querySelector('.tbf-counter__value');
+    const suf = row.querySelector('.tbf-counter__suffix');
+    return { row, update: () => { value.textContent = get(); if (suf) suf.textContent = suffix(); } };
+}
+
+const updaters = [];
+
+for (const [id, c] of Object.entries(TBF.CLASSES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.cls = id;
+    b.textContent = c.name;
+    b.addEventListener('click', () => {
+        if (run.cls === id) return;
+        if (run.cls && !confirm('Switch to ' + c.name + '? Stats and inventory reset to its starting values.')) return;
+        mutate((r) => {
+            TBF.applyClass(r, id);
+            log(r, 'Playing as ' + c.name + '.');
+            if (E && !lastPath(r)) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
+        });
+    });
+    $('classes').appendChild(b);
+}
+
+// Character choice: a pop-up at the start of the quest, then it is gone
+function chooseClass(id) {
+    $('class-modal').classList.remove('is-open');
+    mutate((r) => {
+        TBF.applyClass(r, id);
+        r.used = { food: 0, torch: 0, scroll: 0, key: 0 };
+        r.peak = {};
+        log(r, 'Playing as ' + TBF.CLASSES[id].name + '.');
+        if (E && !lastPath(r)) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
+    });
+}
+for (const [id, c] of Object.entries(TBF.CLASSES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'kt-card kt-card--selectable';
+    b.setAttribute('aria-pressed', 'false');
+    const items = TBF.ITEMS.filter((it) => c[it.id]).map((it) => it.icon + ' ' + c[it.id]).join('  ');
+    b.innerHTML = '<div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-1)"><div class="kt-card__title"></div>' +
+        '<div class="tbf-class-stats kt-fs-sm"></div><div class="kt-fs-sm kt-text-secondary"></div></div>';
+    b.querySelector('.kt-card__title').textContent = c.name;
+    const grid = b.querySelector('.tbf-class-stats');
+    for (const st of TBF.STATS) grid.insertAdjacentHTML('beforeend', '<span>' + st.icon + ' ' + st.label + '</span><span class="kt-num">' + c[st.id] + '</span>');
+    b.querySelector('.kt-text-secondary').textContent = items;
+    b.addEventListener('click', () => chooseClass(id));
+    $('class-choices').appendChild(b);
+}
+
+for (const s of TBF.STATS) {
+    const c = counter(s.label, s.icon, () => run[s.id], (d) => mutate((r) => set(r, s.id, r[s.id] + d)));
+    $('stats').appendChild(c.row);
+    updaters.push(c.update);
+}
+for (const s of TBF.ITEMS) {
+    const c = counter(s.label, s.icon, () => run[s.id], (d) => mutate((r) => {
+        set(r, s.id, r[s.id] + d);
+        log(r, (d > 0 ? 'Gained 1 ' : 'Used 1 ') + s.label + '.');
+    }));
+    $('items').appendChild(c.row);
+    updaters.push(c.update);
+}
+quest.journal.forEach((mult, i) => {
+    const img = document.createElement('img');
+    img.className = 'tbf-journal-icon';
+    img.src = 'quests/journal/' + quest.n + '-' + i + '.webp';
+    img.alt = 'Journal line ' + (i + 1);
+    const c = counter('× ' + mult, img,
+        () => run.journal[i],
+        (d) => mutate((r) => { r.journal[i] = Math.max(0, r.journal[i] + d); }),
+        () => run.journal[i] * mult + ' pts');
+    $('journal').appendChild(c.row);
+    updaters.push(c.update);
+});
+
+$('weak').addEventListener('change', (e) => mutate((r) => { r.weak = e.target.checked; }));
+$('exit').addEventListener('change', (e) => mutate((r) => {
+    r.exit = e.target.checked;
+    if (r.exit) log(r, 'Reached the exit!');
+}));
+$('bonus').addEventListener('change', (e) => mutate((r) => { r.bonus = Number(e.target.value) || 0; }));
+$('end-round').addEventListener('click', endRound);
+$('extra-move').addEventListener('click', () => {
+    if (run.stamina < 1) { toast('No Stamina left', 'danger'); return; }
+    if (torchFirst()) return;
+    mutate((r) => {
+        r.stamina--;
+        r.extra = (r.extra || 0) + 1;
+        log(r, 'Spent 1 Stamina for 1 extra move.');
+    });
+});
+$('rest').addEventListener('click', () => rest('rest'));
+$('rest-eat').addEventListener('click', () => rest('eat'));
+$('long-rest').addEventListener('click', () => rest('long'));
+
+// ---------- Scrolls ----------
+const SCROLL_EFFECTS = [
+    { id: 'health', icon: '❤️', label: 'Restore 1 Health' },
+    { id: 'stamina', icon: '⚡', label: 'Restore 2 Stamina' },
+    { id: 'strength', icon: '✊', label: 'Gain 1 Strength' },
+    { id: 'speed', icon: '🥾', label: 'Gain 1 Speed' },
+    { id: 'food', icon: '🍞', label: 'Turn into a Food' },
+    { id: 'torch', icon: '🔥', label: 'Turn into a Torch' },
+    { id: 'key', icon: '🔑', label: 'Turn into a Key' },
+    { id: 'kill', icon: '💀', label: 'Instantly kill a monster (not a boss)', target: true },
+    { id: 'teleport', icon: '✨', label: 'Teleport to a tile you have already been on', target: true },
+    { id: 'phase', icon: '🧱', label: 'Walk through walls this round' },
+];
+let targeting = null; // 'kill' | 'teleport' while waiting for a tap on the map
+
+function visitedCells() {
+    const seen = new Set();
+    for (const s of run.strokes) if (s.t === 'path') for (const [c, r] of s.cells) seen.add(c + ',' + r);
+    return seen;
+}
+function killable() {
+    return E ? E.monsters.map((m, i) => i).filter((i) => !E.monsters[i].boss && !run.killed.includes(i)) : [];
+}
+
+function useScroll(effect) {
+    closeScrollModal();
+    if (run.scroll < 1) { toast('No scroll left', 'danger'); return; }
+    const fx = SCROLL_EFFECTS.find((f) => f.id === effect);
+    if (fx.target && (E || effect === 'teleport')) {
+        targeting = effect;
+        $('target-text').textContent = effect === 'kill'
+            ? '📜 Tap the monster to destroy (highlighted).'
+            : '📜 Tap a tile you have been on (highlighted) to teleport there.';
+        $('target-bar').hidden = false;
+        renderInk();
+        return;
+    }
+    mutate((r) => {
+        r.scroll--;
+        if (effect === 'health') set(r, 'health', r.health + 1);
+        else if (effect === 'stamina') set(r, 'stamina', r.stamina + 2);
+        else if (effect === 'strength' || effect === 'speed' || effect === 'food' || effect === 'torch' || effect === 'key') set(r, effect, r[effect] + 1);
+        else if (effect === 'phase') r.phase = true;
+        log(r, 'Used a scroll: ' + fx.label.toLowerCase() + (effect === 'kill' ? '. Add it to the journal.' : '.'));
+    });
+}
+function cancelTarget() {
+    targeting = null;
+    $('target-bar').hidden = true;
+    renderInk();
+}
+// A map tap while a scroll waits for its target
+function applyTarget(cell) {
+    const [c, r] = cell;
+    if (targeting === 'kill') {
+        const i = E.livingMonsterAt(run, c, r);
+        if (i < 0 || E.monsters[i].boss) { toast(i >= 0 ? 'A scroll cannot kill a boss.' : 'Tap a monster.', 'danger'); return; }
+        mutate((rn) => {
+            rn.scroll--;
+            rn.killed.push(i);
+            rn.killedThisRound = true;
+            const line = E.journalLine('monster');
+            if (line >= 0) rn.journal[line]++;
+            log(rn, 'Used a scroll: destroyed a monster (' + E.monsters[i].hp + ' HP).');
+        });
+    } else if (targeting === 'teleport') {
+        if (!visitedCells().has(c + ',' + r)) { toast('You can only teleport to a tile you have been on.', 'danger'); return; }
+        mutate((rn) => {
+            rn.scroll--;
+            rn.strokes.push({ t: 'path', cells: [[c, r]] });
+            rn.penUp = false;
+            log(rn, 'Used a scroll: teleported.');
+        });
+    }
+    cancelTarget();
+}
+
+function openScrollModal() {
+    if (!run.cls) { toast('Choose a class first', 'danger'); return; }
+    if (run.scroll < 1) { toast('You have no scroll. Pick one up first.', 'danger'); return; }
+    const box = $('scroll-choices');
+    box.replaceChildren();
+    for (const fx of SCROLL_EFFECTS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'kt-choice';
+        b.innerHTML = '<span class="kt-choice__key"></span><span class="kt-choice__label"></span>';
+        b.firstChild.textContent = fx.icon;
+        b.lastChild.textContent = fx.label;
+        // an effect that would go past the boxes on the sheet is not offered
+        const full = { health: run.health >= TBF.LIMITS.health, stamina: run.stamina >= TBF.LIMITS.stamina,
+            strength: run.strength >= TBF.LIMITS.strength, speed: run.speed >= TBF.LIMITS.speed,
+            food: run.food >= TBF.LIMITS.food, torch: run.torch >= TBF.LIMITS.torch, key: run.key >= TBF.LIMITS.key };
+        b.disabled = (fx.id === 'kill' && E && !killable().length) || (fx.id === 'teleport' && !lastPath(run))
+            || (fx.id === 'phase' && run.phase) || run.exit || !!full[fx.id];
+        b.addEventListener('click', () => useScroll(fx.id));
+        box.appendChild(b);
+    }
+    $('scroll-modal').classList.add('is-open');
+}
+function closeScrollModal() { $('scroll-modal').classList.remove('is-open'); }
+$('use-scroll').addEventListener('click', openScrollModal);
+$('scroll-modal').addEventListener('click', (e) => {
+    if (e.target === $('scroll-modal') || e.target.closest('[data-close]')) closeScrollModal();
+});
+$('target-cancel').addEventListener('click', cancelTarget);
+
+// Fight pop-up. On a quest with map rules the monster's HP is known and fixed.
+function monsterHere() {
+    const pos = here(run);
+    return E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
+}
+// Fight state while the pop-up is open
+const fight = { hp: 3, st: 0 };
+
+// Show the monster's own picture, cut out of the map
+function showSprite(mi) {
+    const el = $('fight-sprite');
+    if (mi < 0) { el.setAttribute('style', ''); el.hidden = true; return; }
+    const cells = E.monsters[mi].cells;
+    const xs = cells.map((p) => p[0]), ys = cells.map((p) => p[1]);
+    const x = G.x0 + Math.min(...xs) * G.cw, y = G.y0 + Math.min(...ys) * G.ch;
+    const w = (Math.max(...xs) - Math.min(...xs) + 1) * G.cw, h = (Math.max(...ys) - Math.min(...ys) + 1) * G.ch;
+    const size = 72, k = size / Math.max(w, h);
+    el.hidden = false;
+    el.style.width = Math.round(w * k) + 'px';
+    el.style.height = Math.round(h * k) + 'px';
+    el.style.backgroundImage = 'url(quests/' + quest.n + '.webp)';
+    el.style.backgroundSize = Math.round(W * k) + 'px ' + Math.round(H * k) + 'px';
+    el.style.backgroundPosition = -Math.round(x * k) + 'px ' + -Math.round(y * k) + 'px';
+}
+
+function openFight() {
+    const mi = monsterHere();
+    if (mi >= 0) fight.hp = E.monsters[mi].hp;
+    const boss = mi >= 0 && E.monsters[mi].boss;
+    $('fight-title').textContent = boss ? '⚔ Boss fight' : '⚔ Fight';
+    $('fight-name').textContent = mi >= 0 ? (boss ? 'Boss' : 'Monster') + ' with ' + fight.hp + ' HP' : 'A monster';
+    $('fight-sub').textContent = 'It always dies. If your attack is lower than its HP, you lose the difference in Health.';
+    showSprite(mi);
+    // suggest exactly the Stamina that avoids damage
+    fight.st = Math.max(0, Math.min(run.stamina, fight.hp - strengthLeft()));
+    fightPreview();
+    $('fight-modal').classList.add('is-open');
+}
+function closeFight() { $('fight-modal').classList.remove('is-open'); }
+$('fight-open').addEventListener('click', () => { if (!torchFirst()) openFight(); });
+$('fight-modal').addEventListener('click', (e) => {
+    if (e.target === $('fight-modal') || e.target.closest('[data-close]')) closeFight();
+});
+
+// Fight helper
+function fightPreview() {
+    fight.st = Math.max(0, Math.min(fight.st, run.stamina));
+    const hp = fight.hp, st = fight.st, str = strengthLeft();
+    const f = TBF.fight(str, st, hp);
+    $('fight-attack').textContent = f.attack;
+    const usedNote = run.strUsed ? ' (' + run.strUsed + ' already used this round)' : run.weak ? ' (weak round)' : '';
+    $('fight-attack-sub').textContent = 'Strength ' + str + usedNote + (st ? ' + ' + st + ' Stamina' : '');
+    $('fight-hp').textContent = hp;
+    $('fight-stamina').textContent = st;
+    $('fight-st-have').textContent = '(you have ' + run.stamina + ')';
+    $('fight-st-minus').disabled = st <= 0;
+    $('fight-st-plus').disabled = st >= run.stamina;
+    const after = run.health - f.damage;
+    let text, tone;
+    if (!f.damage) { text = '✓ The monster dies. You take no damage.'; tone = 'success'; }
+    else if (after > 0) { text = 'The monster dies. You lose ' + f.damage + ' Health (' + run.health + ' → ' + after + ').'; tone = 'warning'; }
+    else { text = '💀 The monster dies, but you lose ' + f.damage + ' Health (' + run.health + ' → 0) and die.'; tone = 'danger'; }
+    if (f.damage && run.stamina > st) text += ' Add Stamina to take less damage.';
+    $('fight-result').textContent = text;
+    $('fight-result').className = 'kt-alert kt-alert--' + tone;
+    $('fight-go').textContent = (tone === 'danger' ? 'Fight anyway' : 'Fight') + (st ? ' (−' + st + ' ⚡)' : '');
+    return { hp, st, f };
+}
+$('fight-st-minus').addEventListener('click', () => { fight.st--; fightPreview(); });
+$('fight-st-plus').addEventListener('click', () => { fight.st++; fightPreview(); });
+$('fight-hp-minus').addEventListener('click', () => { fight.hp = Math.max(0, fight.hp - 1); fightPreview(); });
+$('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview(); });
+$('fight-go').addEventListener('click', () => {
+    const { hp, st, f } = fightPreview();
+    if (st > run.stamina) { toast('Not enough Stamina', 'danger'); return; }
+    const pos = here(run);
+    const mi = E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
+    if (E && mi < 0) { toast('Stand on a monster’s tile to fight it.', 'danger'); return; }
+    mutate((r) => {
+        r.stamina -= st;
+        r.strUsed = (r.strUsed || 0) + Math.min(strengthLeft(), hp);
+        set(r, 'health', r.health - f.damage);
+        const how = (st ? ' using ' + st + ' Stamina' : '') + (f.damage ? ': lost ' + f.damage + ' Health.' : ': no damage.');
+        if (mi >= 0) {
+            const m = E.monsters[mi];
+            r.killed.push(mi);
+            r.killedThisRound = true;
+            const line = E.journalLine(m.boss ? 'boss' : 'monster');
+            if (line >= 0) r.journal[line]++;
+            log(r, 'Defeated ' + (m.boss ? 'the boss' : 'a monster') + ' (' + m.hp + ' HP)' + how);
+        } else {
+            log(r, 'Fought a ' + hp + ' HP monster' + how + ' Add it to the journal.');
+        }
+    });
+    closeFight();
+});
+
+$('finish').addEventListener('click', () => {
+    if (run.status === 'finished') return;
+    const end = outcome(run);
+    const points = run.exit ? TBF.score(run, quest).total : 0; // only an escape scores
+    const label = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' }[end] || 'Gave up';
+    if (!confirm('Finish quest #' + quest.n + ': ' + label + ', ' + points + ' points?')) return;
+    const sc = { total: points };
+    Store.addResult({
+        quest: quest.n,
+        cls: run.cls,
+        score: points,
+        result: end || 'gaveup',
+        exit: run.exit,
+        rounds: Math.min(run.round + 1, rounds.length),
+        date: new Date().toISOString(),
+    });
+    mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + sc.total + ' points.'); });
+    toast('Saved: ' + sc.total + ' points', 'success');
+});
+$('restart').addEventListener('click', () => {
+    if (!confirm('Start this quest over? The drawing and the panel are cleared.')) return;
+    mutate((r) => {
+        const fresh = TBF.newRun(quest);
+        Object.keys(r).forEach((k) => delete r[k]);
+        Object.assign(r, fresh);
+    });
+});
+
+// ---------- Panel: update ----------
+function renderPanel() {
+    for (const b of $('classes').querySelectorAll('button')) {
+        const on = b.dataset.cls === run.cls;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+    }
+    updaters.forEach((u) => u());
+    const started = run.round > 0 || TBF.pathSteps(run.strokes) > 0;
+    $('classes').hidden = true;
+    $('class-modal').classList.toggle('is-open', !run.cls);
+    $('scroll-count').textContent = run.scroll ? '×' + run.scroll : '';
+    $('char-title').textContent = run.cls ? TBF.CLASSES[run.cls].name : 'Choose your character';
+    $('weak-badge').hidden = !run.weak;
+    const items = TBF.itemsLeft(run);
+    $('exit-status').textContent = run.exit ? 'Yes' : 'No';
+    $('exit-pts').textContent = (run.exit ? TBF.EXIT_BONUS : 0) + ' pts';
+    $('items-status').textContent = items;
+    $('items-pts').textContent = items + ' pts';
+    $('total-pts').textContent = TBF.score(run, quest).total + ' pts';
+    $('weak').checked = run.weak;
+    $('exit').checked = run.exit;
+    $('bonus').value = run.bonus;
+
+    const over = run.round >= rounds.length;
+    const kind = currentKind();
+    $('round-title').textContent = over ? 'Out of rounds' : 'Round ' + (run.round + 1) + ' of ' + rounds.length;
+    $('turn-title').textContent = 'Moves';
+    $('fight-open').disabled = !run.cls || over || run.exit || (E ? monsterHere() < 0 : false);
+    $('fight-open').classList.toggle('kt-btn--danger', E ? monsterHere() >= 0 : false);
+    const pay = {
+        start: '',
+        blank: '',
+        food: run.foodPaid === false ? '🍞 Food round, no Food: lost 1 Health.' : '🍞 Food round: 1 Food eaten.',
+        torch: 'Torch round.',
+        shaded: 'Marked round: check the special rule.',
+        mark: 'Marked round: check the special rule.',
+        end: 'Last round! Reach the exit now.',
+    };
+    $('round-pay').textContent = over ? 'The round tracker ran out before you reached the exit.' : pay[kind] || '';
+    $('round-pay').className = over ? 'kt-text-danger' : '';
+    const need = run.torchNeed || [];
+    if (!over && need.length) {
+        const parts = [];
+        if (need.includes('torch box')) parts.push(run.boxPaid ? 'Torch box: 1 Torch used' : 'Torch box: no Torch');
+        if (need.includes('start in shadow')) {
+            parts.push(run.torchPending ? 'You start in shadow: choose to use a Torch or play weak'
+                : run.shadowPaid ? 'Shadow: 1 Torch used' : 'Shadow: no Torch used');
+        }
+        $('round-pay').textContent = '🔥 ' + parts.join(' · ') + (run.weak ? '. Only 1 Speed and 1 Strength this round.' : '.');
+    }
+
+    const moved = movedThisRound();
+    const limit = moveLimit();
+    $('round-moves').textContent = moved + ' / ' + limit + (run.extra ? ' (+' + run.extra + ' ⚡)' : '');
+    $('moves-fill').style.width = (limit ? Math.min(100, moved / limit * 100) : 0) + '%';
+    $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit;
+    $('use-scroll').disabled = !run.cls || run.scroll < 1 || run.exit || over;
+
+    $('end-round').disabled = over || !run.cls || run.exit;
+    for (const id of ['rest', 'rest-eat', 'long-rest']) $(id).disabled = over || !run.cls || run.exit || acted();
+    $('rest-eat').disabled = $('rest-eat').disabled || run.food < 1;
+
+    const sc = TBF.score(run, quest);
+    $('score-total').textContent = sc.total + ' pts';
+    $('score-breakdown').textContent = 'Journal ' + sc.journal + ' + exit ' + sc.exit + ' + items left ' + sc.items +
+        (sc.bonus ? ' + rule ' + sc.bonus : '') + ' = ' + sc.total;
+    // When the quest is over, Finish quest takes the place of End round
+    const end = outcome(run);
+    const done = end || run.status === 'finished';
+    // once the quest is over, only Finish quest matters: hide the round's moves and actions
+    document.querySelector('.tbf-turn').hidden = !!done;
+    $('round-weak').hidden = !run.weak || !!done;
+    document.querySelector('.tbf-rests').hidden = !!done;
+    $('round-pay').hidden = !!done || !$('round-pay').textContent;
+    if (end === 'died') { $('round-pay').textContent = '💀 You died: Health reached 0.'; $('round-pay').className = 'kt-text-danger'; }
+    if (end === 'escaped') { $('round-pay').textContent = '🏁 You escaped!'; $('round-pay').className = 'kt-text-success'; }
+    for (const id of ['rest', 'rest-eat', 'long-rest', 'extra-move', 'use-scroll', 'fight-open']) if (end) $(id).disabled = true;
+    $('end-round').hidden = !!done;
+    $('finish').hidden = !done;
+    $('finish').disabled = run.status === 'finished';
+    $('finish').textContent = run.status === 'finished' ? 'Saved ✓' : 'Finish quest';
+
+    const logEl = $('log');
+    logEl.replaceChildren();
+    const entries = run.log.filter((e) => !/^Moved \d+ tiles?\.$/.test(e.text)).reverse();
+    if (!entries.length) logEl.textContent = 'Nothing yet.';
+    for (const e of entries) {
+        const d = document.createElement('div');
+        d.textContent = 'R' + e.round + ' · ' + e.text;
+        logEl.appendChild(d);
+    }
+    fightPreview();
+    $('pen-up').setAttribute('aria-pressed', String(!!run.penUp));
+    $('pen-up').classList.toggle('kt-btn--accent', !!run.penUp);
+}

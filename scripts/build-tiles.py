@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""
+Reads the dungeon grid of a quest image and writes what is on every tile to js/tiles-data.js.
+
+Only quest 101 for now: the reference tiles below are taken from 101 itself. Other quests (other
+books have other wall and shadow art) need their own references and a visual check before they
+are added.
+
+Usage: python3 scripts/build-tiles.py           (writes js/tiles-data.js and a check image)
+"""
+import json
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+QUESTS = [101]
+
+# Reference tiles in quest 101: label -> (col, row)
+REFERENCES = {
+    101: {
+        "wall": [(0, 0), (6, 2), (12, 9)],
+        "floor": [(0, 12), (9, 5)],
+        "shadow": [(14, 5), (0, 17)],
+        "food": [(5, 10)],
+        "torch": [(16, 10)],
+        "chest": [(0, 2)],
+        "key": [(0, 1)],
+        "scroll": [(2, 19)],
+        "door": [(16, 2)],
+        "start": [(9, 19)],
+        "exit": [(17, 0)],
+    }
+}
+
+# What each journal line of the sheet counts (read from its icon): monster | boss | chest
+JOURNAL = {
+    101: ["monster", "chest", "boss"],
+}
+
+# terrain characters used in tiles-data.js
+TERRAIN = {"floor": ".", "wall": "#", "shadow": "s", "door": "D", "start": "S", "exit": "E", "spikes": "^", "hole": "o"}
+ITEMS = {"food", "torch", "scroll", "key", "chest"}
+
+
+def load_quests():
+    src = open(os.path.join(ROOT, "js", "quests-data.js")).read()
+    return {q["n"]: q for q in (json.loads(l.strip().rstrip(",")) for l in src.splitlines() if l.strip().startswith("{"))}
+
+
+def slicer(q):
+    im = np.asarray(Image.open(os.path.join(ROOT, "quests", f"{q['n']}.webp")).convert("RGB"))
+    H, W, _ = im.shape
+    x0, y0, x1, y1 = q["grid"][0] * W, q["grid"][1] * H, q["grid"][2] * W, q["grid"][3] * H
+    cw, ch = (x1 - x0) / q["cols"], (y1 - y0) / q["rows"]
+
+    def tile(c, r):
+        t = im[int(y0 + r * ch + 3):int(y0 + (r + 1) * ch - 3), int(x0 + c * cw + 3):int(x0 + (c + 1) * cw - 3)]
+        return np.asarray(Image.fromarray(t).resize((24, 24), Image.BILINEAR)).astype(float)
+
+    return im, (x0, y0, cw, ch), tile
+
+
+def is_torch(t):
+    # the torch flame is bright yellow; bread is not
+    return ((t[:, :, 0] > 200) & (t[:, :, 1] > 170) & (t[:, :, 2] < 120)).mean() > 0.004
+
+
+def build(q, refs):
+    im, geom, tile = slicer(q)
+    cols, rows = q["cols"], q["rows"]
+    templates = [(label, tile(c, r)) for label, cells in refs.items() for c, r in cells]
+
+    def nearest(t):
+        best = min(((np.abs(t - ref).mean(), label) for label, ref in templates))
+        return best[1], best[0]
+
+    labels = [[None] * cols for _ in range(rows)]
+    dist = [[0.0] * cols for _ in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            labels[r][c], dist[r][c] = nearest(tile(c, r))
+            if labels[r][c] in ("food", "torch"):
+                labels[r][c] = "torch" if is_torch(tile(c, r)) else "food"
+
+    # Monsters: the HP number sits in the monster's tile (a boss: its top-right tile of 2x2).
+    monsters = []
+    for m in q["hp"]:
+        c, r = m["col"], m["row"]
+        # a boss sprite fills the tiles to its left and below, which then match no reference tile
+        boss = c > 0 and r + 1 < rows and dist[r][c - 1] > 25 and dist[r + 1][c - 1] > 25 and dist[r + 1][c] > 25
+        cells = [[c - 1, r], [c, r], [c - 1, r + 1], [c, r + 1]] if boss else [[c, r]]
+        monsters.append({"hp": m["hp"], "boss": bool(boss), "cells": cells})
+    monster_cells = {(c, r) for m in monsters for c, r in m["cells"]}
+
+    terrain, items = [], {}
+    for r in range(rows):
+        row = ""
+        for c in range(cols):
+            lab = labels[r][c]
+            if (c, r) in monster_cells or lab in ITEMS:
+                if lab in ITEMS and (c, r) not in monster_cells:
+                    items[f"{c},{r}"] = lab
+                # what is under a monster or item: shadow if the surroundings are shadow
+                around = [labels[rr][cc] for rr in range(r - 1, r + 2) for cc in range(c - 1, c + 2)
+                          if 0 <= rr < rows and 0 <= cc < cols and (cc, rr) != (c, r)]
+                lab = "shadow" if around.count("shadow") >= 2 else "floor"
+            row += TERRAIN[lab]
+        terrain.append(row)
+    return {"terrain": terrain, "items": items, "monsters": monsters, "journal": JOURNAL[q["n"]]}, im, geom
+
+
+def check_image(q, data, im, geom, path):
+    """Draw the result over the map so it can be checked by eye."""
+    x0, y0, cw, ch = geom
+    img = Image.fromarray(im).convert("RGBA")
+    over = Image.new("RGBA", img.size)
+    d = ImageDraw.Draw(over)
+    colors = {"#": (0, 0, 0, 90), "s": (80, 80, 255, 70), "D": (255, 140, 0, 120), "S": (0, 200, 0, 120), "E": (0, 200, 0, 120)}
+    for r, row in enumerate(data["terrain"]):
+        for c, ch_ in enumerate(row):
+            if ch_ in colors:
+                d.rectangle([x0 + c * cw, y0 + r * ch, x0 + (c + 1) * cw, y0 + (r + 1) * ch], fill=colors[ch_])
+    for key, lab in data["items"].items():
+        c, r = map(int, key.split(","))
+        d.text((x0 + c * cw + 3, y0 + r * ch + 2), lab, fill=(200, 0, 0, 255))
+    for m in data["monsters"]:
+        xs = [c for c, r in m["cells"]]
+        ys = [r for c, r in m["cells"]]
+        d.rectangle([x0 + min(xs) * cw + 2, y0 + min(ys) * ch + 2, x0 + (max(xs) + 1) * cw - 2, y0 + (max(ys) + 1) * ch - 2],
+                    outline=(255, 0, 0, 255), width=3)
+        d.text((x0 + min(xs) * cw + 3, y0 + max(ys) * ch + ch - 14), f"M{m['hp']}{' boss' if m['boss'] else ''}", fill=(255, 0, 0, 255))
+    Image.alpha_composite(img, over).convert("RGB").save(path)
+
+
+def main():
+    quests = load_quests()
+    out = {}
+    for n in QUESTS:
+        data, im, geom = build(quests[n], REFERENCES[n])
+        out[n] = data
+        print(f"#{n}")
+        for row in data["terrain"]:
+            print("  " + row)
+        print("  items:", data["items"])
+        print("  monsters:", [(m["hp"], m["boss"], m["cells"][0]) for m in data["monsters"]])
+        path = os.path.join(ROOT, "scripts", f"tiles-check-{n}.png")
+        check_image(quests[n], data, im, geom, path)
+        print("  check image:", path)
+    with open(os.path.join(ROOT, "js", "tiles-data.js"), "w") as f:
+        f.write("// Generated by scripts/build-tiles.py, do not edit by hand.\n")
+        f.write("// terrain: . floor  # wall  s shadow  D door  S start  E exit  ^ spikes  o hole\n")
+        f.write("window.TILES = " + json.dumps(out, separators=(",", ":")) + ";\n")
+
+
+if __name__ == "__main__":
+    main()
