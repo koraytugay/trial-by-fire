@@ -25,22 +25,6 @@ function counter(label, icon, get, onChange, suffix) {
 
 const updaters = [];
 
-for (const [id, c] of Object.entries(TBF.CLASSES)) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.cls = id;
-    b.textContent = c.name;
-    b.addEventListener('click', () => {
-        if (run.cls === id) return;
-        if (run.cls && !confirm('Switch to ' + c.name + '? Stats and inventory reset to its starting values.')) return;
-        mutate((r) => {
-            TBF.applyClass(r, id);
-            log(r, 'Playing as ' + c.name + '.');
-            if (E && !lastPath(r)) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
-        });
-    });
-    $('classes').appendChild(b);
-}
 
 // Character choice: a pop-up at the start of the quest, then it is gone
 // A fresh start of this quest as `cls`: starting stats, on the start tile
@@ -179,7 +163,6 @@ function killable() {
 }
 
 function useScroll(effect) {
-    closeScrollModal();
     if (run.scroll < 1) { toast('No scroll left', 'danger'); return; }
     const fx = SCROLL_EFFECTS.find((f) => f.id === effect);
     if (fx.target && (E || effect === 'teleport')) {
@@ -271,8 +254,6 @@ function renderScrolls() {
     $('scroll-count').textContent = '· ' + (run.scroll || 0) + ' left';
     for (const b of $('scroll-options').children) b.disabled = !scrollUsable(b.dataset.fx);
 }
-function openScrollModal() { renderScrolls(); } // kept for older callers: the scrolls are always on screen
-function closeScrollModal() { $('scroll-modal').classList.remove('is-open'); }
 $('target-cancel').addEventListener('click', cancelTarget);
 
 // Fight pop-up. On a quest with map rules the monster's HP is known and fixed.
@@ -395,14 +376,14 @@ $('finish').addEventListener('click', () => {
     if (run.status === 'finished') return;
     const end = outcome(run);
     const points = run.exit ? TBF.score(run, quest).total : 0; // only an escape scores
-    const label = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' }[end] || 'Gave up';
+    const label = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' }[end];
     if (!confirm('Finish quest #' + quest.n + ': ' + label + ', ' + points + ' points?')) return;
     const sc = { total: points };
     Store.addResult({
         quest: quest.n,
         cls: run.cls,
         score: points,
-        result: end || 'gaveup',
+        result: end,
         exit: run.exit,
         rounds: Math.min(run.round + 1, rounds.length),
         date: new Date().toISOString(),
@@ -422,14 +403,7 @@ $('restart').addEventListener('click', () => {
 
 // ---------- Panel: update ----------
 function renderPanel() {
-    for (const b of $('classes').querySelectorAll('button')) {
-        const on = b.dataset.cls === run.cls;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-pressed', String(on));
-    }
     updaters.forEach((u) => u());
-    const started = run.round > 0 || steps(run.strokes) > 0;
-    $('classes').hidden = true;
     if (!run.cls) openClassModal();
     $('change-class').disabled = $('restart').disabled = !run.cls;
     $('char-title').textContent = run.cls ? TBF.CLASSES[run.cls].name : 'Choose your character';
@@ -470,8 +444,6 @@ function renderPanel() {
         $('round-pay').textContent = '🔥 ' + parts.join(' · ') + (run.weak ? '. Only 1 Speed and 1 Strength this round.' : '.');
     }
 
-    const moved = movedThisRound();
-    const limit = moveLimit();
     $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit || !!run.resting;
     renderScrolls();
 

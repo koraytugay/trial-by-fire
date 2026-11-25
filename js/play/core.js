@@ -51,7 +51,6 @@ $('next-quest').style.visibility = next ? '' : 'hidden';
 const E = window.Engine ? Engine.forQuest(quest) : null;
 
 document.body.classList.toggle('tbf-auto', !!E);
-if (E) Store.setPref('tool', 'path');
 
 // ---------- State, persistence, undo ----------
 let run = Store.loadRun(quest.n) || TBF.newRun(quest);
@@ -227,11 +226,8 @@ function outcome(r) {
 }
 function currentKind() { return run.round < rounds.length ? rounds[run.round][0] : 'over'; }
 
+// pen & paper quests: the HP number printed near a tile
 function hpAt(c, r) {
-    if (E) {
-        const i = E.livingMonsterAt(run, c, r);
-        return i >= 0 ? E.monsters[i].hp : null;
-    }
     // HP numbers sit in the top-right tile of a monster (bosses are 2x2)
     for (const m of quest.hp) {
         if (m.col === c && m.row === r) return m.hp;
@@ -299,7 +295,6 @@ function torchFirst() {
     return true;
 }
 function openTorch() {
-    const n = run.torchPending;
     $('torch-title').textContent = '🔥 You start in shadow';
     $('torch-why').textContent = 'You start this round in shadow. ' +
         (run.torchNeed.includes('torch box') ? 'The torch box already took 1 Torch. ' : '') +

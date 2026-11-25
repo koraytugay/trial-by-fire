@@ -351,9 +351,10 @@ test('Quests page: "In progress" only after playing, "escaped" counts only escap
 });
 
 test('unknown quest number goes back to the quest list', async (page, h) => {
-    await page.goto(page.url() === 'about:blank' ? 'about:blank' : page.url());
     await h.open(null);
-    await page.goto(page.url().replace(/q=\d+/, 'q=999')); await wait(400);
+    const target = page.url().replace(/q=\d+/, 'q=999');
+    await Promise.all([page.waitForNavigation({ url: /index\.html$/ }).catch(() => {}), page.goto(target).catch(() => {})]);
+    await wait(300);
     assert.match(page.url(), /index\.html$/);
 });
 

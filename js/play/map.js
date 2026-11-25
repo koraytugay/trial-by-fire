@@ -8,8 +8,7 @@ const img = $('map-img');
 img.src = SH ? SH.image : 'quests/' + quest.n + '.webp';
 svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
 
-let tool = Store.getPref('tool', 'path');
-const zoom = 1;
+let tool = 'path'; // drawing tool of pen & paper quests
 let drawing = null; // in-progress pen stroke
 let hover = null;
 
@@ -391,11 +390,10 @@ svg.addEventListener('pointerup', endPen);
 svg.addEventListener('pointercancel', endPen);
 svg.addEventListener('pointerleave', () => { if (hover) { hover = null; renderInk(); } });
 
-// Tools, zoom
+// Drawing tools (pen & paper quests)
 function setTool(t) {
     if (E) t = 'path';
     tool = t;
-    Store.setPref('tool', t);
     map.dataset.tool = t;
     map.classList.toggle('tbf-erasing', t === 'erase');
     for (const b of $('tools').querySelectorAll('button')) {
@@ -421,12 +419,12 @@ function fitMap() {
         document.querySelector('.tbf-play').style.setProperty('--tbf-slot', slot + 'px');
         const scale = Math.min(availH * MAP_SIZE / H, slot / W);
         board.style.width = '';
-        map.style.width = Math.floor(W * scale * zoom) + 'px';
-        scroll.style.flex = zoom === 1 ? '0 0 auto' : '1 1 0';
+        map.style.width = Math.floor(W * scale) + 'px';
+        scroll.style.flex = '0 0 auto';
     } else {
         board.style.width = '';
         scroll.style.flex = '';
-        map.style.width = (zoom * 100) + '%';
+        map.style.width = '100%';
     }
 }
 new ResizeObserver(fitMap).observe($('board'));
