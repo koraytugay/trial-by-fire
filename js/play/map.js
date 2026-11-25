@@ -429,7 +429,7 @@ function setTool(t) {
 // on a small window it fits the width and the page scrolls.
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
 const RAIL_W = 320;       // width of each side rail (as in css/app.css)
-const SLOT_RATIO = 0.72; // width / height of the widest sheet we expect
+const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
 const MAP_SIZE = 0.85;   // share of the height the sheet may use
 function fitMap() {
     const scroll = $('map-scroll');

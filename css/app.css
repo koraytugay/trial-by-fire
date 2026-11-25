@@ -21,7 +21,7 @@ html { scrollbar-gutter: stable; }
     display: grid;
     grid-template-columns: 320px var(--tbf-slot, auto) 320px;
     justify-content: center;
-    gap: var(--kt-space-4);
+    gap: var(--kt-space-2);
     padding: var(--kt-space-3) var(--kt-space-4);
 }
 .tbf-side {
