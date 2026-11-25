@@ -46,7 +46,7 @@ function chooseClass(id) {
 }
 function openClassModal() {
     $('class-close').hidden = !run.cls; // the first choice cannot be skipped
-    for (const b of $('class-choices').children) b.classList.toggle('is-active', b.dataset.cls === run.cls);
+    for (const b of $('class-choices').children) b.setAttribute('aria-pressed', String(b.dataset.cls === run.cls));
     $('class-modal').classList.add('is-open');
 }
 function closeClassModal() { $('class-modal').classList.remove('is-open'); }
@@ -61,7 +61,7 @@ const CLASS_BLURB = {
 for (const [id, c] of Object.entries(TBF.CLASSES)) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'kt-card kt-card--interactive tbf-class';
+    b.className = 'kt-card kt-card--selectable tbf-class';
     b.innerHTML = '<div class="kt-stack" style="--kt-gap: var(--kt-space-1)"><div class="kt-card__title"></div><div class="kt-text-secondary kt-fs-sm tbf-class__blurb"></div></div>' +
         '<div class="tbf-class__stats"></div><div class="tbf-class__items"></div><span class="kt-btn kt-btn--primary kt-btn--block"></span>';
     b.querySelector('.kt-card__title').textContent = c.name;
