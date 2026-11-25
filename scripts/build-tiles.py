@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 121, 122, 123, 124]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -315,6 +315,20 @@ REFERENCES = {
         "start": [(1, 18)],
         "exit": [(16, 1)],
     },
+    120: {
+        "wall": [(2, 0), (5, 0), (10, 5)],
+        "floor": [(1, 0), (3, 2), (12, 13)],
+        "shadow": [(8, 4), (14, 5), (13, 16)],
+        "spikes": [(4, 7), (5, 10)],
+        "hole": [(15, 20)],
+        "food": [(10, 8), (18, 12)],
+        "torch": [(14, 9), (9, 14)],
+        "chest": [(4, 0), (7, 2)],
+        "key": [(0, 0), (11, 0)],
+        "door": [(20, 2), (20, 5)],
+        "start": [(1, 23)],
+        "exit": [(20, 0)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -343,11 +357,13 @@ JOURNAL = {
     123: ["monster","monster","boss","chest"],
     124: ["monster","monster","chest"],
     114: ["monster","monster","chest","food"],
+    120: ["monster","monster","boss","chest","key"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    120: {"2,1": 2, "10,1": 2, "15,6": 1, "8,9": 1, "17,10": 1, "14,11": 1, "2,12": 2, "14,14": 1, "10,16": 1, "20,16": 2, "7,18": 0, "8,19": 0, "11,19": 0, "3,20": 0, "15,22": 2, "4,23": 0},
     114: {"2,3": 1, "4,6": 0, "6,9": 0, "15,9": 0, "2,10": 0, "4,12": 0, "10,14": 0},
     124: {"20,1": 1, "22,1": 1, "21,2": 1, "0,5": 1, "1,5": 1, "2,5": 1, "9,5": 1, "10,5": 1, "10,6": 1, "15,6": 0, "14,7": 0, "15,7": 0, "11,10": 0, "10,11": 0, "3,12": 1, "9,12": 0, "24,12": 0, "25,12": 0, "25,13": 0, "1,13": 1, "2,13": 1, "15,15": 0, "14,16": 0, "16,16": 0, "1,17": 0, "2,17": 0, "3,17": 0, "7,23": 0, "8,24": 0, "8,25": 0, "15,22": 0, "15,23": 0, "15,24": 0, "22,23": 0, "21,24": 0, "22,24": 0, "25,25": 0, "24,26": 0, "25,26": 0},
     123: {"3,1": 0, "2,3": 0, "4,6": 0, "5,7": 0, "21,7": 0, "19,8": 0, "11,11": 0, "12,12": 0, "25,12": 0, "26,13": 0, "17,14": 0, "17,15": 0, "10,16": 0, "11,16": 0, "21,16": 0, "20,19": 0, "21,20": 0, "3,22": 0, "18,22": 0, "7,24": 0, "22,28": 0, "23,29": 0, "4,16": 1, "26,24": 2},
@@ -366,6 +382,12 @@ MONSTER_LINES = {
     106: {"8,10": 0, "3,12": 0, "10,3": 1, "4,5": 1, "10,6": 1, "14,7": 1, "11,8": 1, "10,12": 1, "3,2": 2, "13,5": 2},
     105: {"6,6": 0, "10,6": 0, "8,11": 0, "11,4": 1, "3,9": 1, "8,9": 1},
     102: {"2,0": 0, "10,1": 0, "10,14": 0, "5,3": 1, "1,5": 1, "8,6": 1, "6,10": 1, "10,12": 1, "3,14": 1},
+}
+
+# Bosses the automatic detection misses (a boss sprite tile that happens to look like a reference tile):
+# "col,row" of the HP tile (top-right tile of the 2x2 boss)
+BOSSES = {
+    120: ["2,1", "10,1", "2,12"],
 }
 
 # terrain characters used in tiles-data.js
@@ -425,6 +447,7 @@ def build(q, refs):
         c, r = m["col"], m["row"]
         # a boss sprite fills the tiles to its left and below, which then match no reference tile
         boss = c > 0 and r + 1 < rows and dist[r][c - 1] > 25 and dist[r + 1][c - 1] > 25 and dist[r + 1][c] > 25
+        boss = boss or f"{c},{r}" in BOSSES.get(q["n"], [])
         cells = [[c - 1, r], [c, r], [c - 1, r + 1], [c, r + 1]] if boss else [[c, r]]
         entry = {"hp": m["hp"], "boss": bool(boss), "cells": cells}
         line = MONSTER_LINES.get(q["n"], {}).get(f"{c},{r}")
