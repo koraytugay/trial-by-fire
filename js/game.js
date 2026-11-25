@@ -25,16 +25,6 @@
         { id: 'key', label: 'Key', icon: '🔑' },
     ];
 
-    const ROUND_KINDS = {
-        start: 'Start',
-        blank: 'No action',
-        food: 'Food: eat 1 or lose 1 Health',
-        torch: 'Torch: use 1 or play with 1 Speed / 1 Strength',
-        shaded: 'Marked round (see the quest rule)',
-        mark: 'Marked round (see the quest rule)',
-        end: 'Last round',
-    };
-
     const EXIT_BONUS = 10;
 
     function newRun(quest) {
@@ -70,10 +60,6 @@
         return run;
     }
 
-    function clamp(run, k, v) {
-        return Math.max(0, Math.min(LIMITS[k], v));
-    }
-
     function itemsLeft(run) {
         return run.food + run.torch + run.scroll + run.key;
     }
@@ -103,5 +89,5 @@
         return n;
     }
 
-    window.TBF = { CLASSES, LIMITS, STATS, ITEMS, ROUND_KINDS, EXIT_BONUS, newRun, applyClass, clamp, itemsLeft, score, fight, pathSteps };
+    window.TBF = { CLASSES, LIMITS, STATS, ITEMS, EXIT_BONUS, newRun, applyClass, itemsLeft, score, fight, pathSteps };
 })();

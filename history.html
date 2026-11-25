@@ -63,7 +63,7 @@
                     null,
                     r.cls ? TBF.CLASSES[r.cls].name : '–',
                     r.rounds,
-                    ({ escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds', gaveup: 'Gave up' })[r.result] || (r.exit ? 'Escaped' : 'Lost'),
+                    ({ escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' })[r.result] || (r.exit ? 'Escaped' : 'Lost'),
                     r.score,
                 ];
                 cells.forEach((v, ci) => {

@@ -51,7 +51,6 @@
             write('results', all);
         },
         // best score per quest, counting only escapes (a lost attempt scores 0)
-        // best score per quest, counting only escapes (a lost attempt scores 0)
         bestScores() {
             const best = {};
             for (const r of read('results', [])) {

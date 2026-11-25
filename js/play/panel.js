@@ -374,7 +374,6 @@ $('finish').addEventListener('click', () => {
     const points = run.exit ? TBF.score(run, quest).total : 0; // only an escape scores
     const label = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' }[end];
     if (!confirm('Finish quest #' + quest.n + ': ' + label + ', ' + points + ' points?')) return;
-    const sc = { total: points };
     Store.addResult({
         quest: quest.n,
         cls: run.cls,
@@ -384,11 +383,11 @@ $('finish').addEventListener('click', () => {
         rounds: Math.min(run.round + 1, rounds.length),
         date: new Date().toISOString(),
     });
-    mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + sc.total + ' points.'); });
+    mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + points + ' points.'); });
     // a saved result is final: it cannot be undone (and saved a second time)
     undoStack.length = 0;
     redoStack.length = 0;
-    toast('Saved: ' + sc.total + ' points', 'success');
+    toast('Saved: ' + points + ' points', 'success');
 });
 // Restart keeps your character: back to the start with its starting stats
 $('restart').addEventListener('click', () => {
@@ -462,8 +461,6 @@ function renderPanel() {
     $('round-weak').hidden = !run.weak || !!done;
     $('round-pay').hidden = !!done || !$('round-pay').textContent;
     $('round-status').hidden = $('round-pay').hidden && $('round-weak').hidden;
-    if (end === 'died') { $('round-pay').textContent = '💀 You died: Health reached 0.'; $('round-pay').className = 'kt-text-danger'; }
-    if (end === 'escaped') { $('round-pay').textContent = '🏁 You escaped!'; $('round-pay').className = 'kt-text-success'; }
     for (const id of ['rest', 'rest-eat', 'long-rest', 'extra-move', 'fight-open']) if (end) $(id).disabled = true;
     $('end-round').hidden = !!done;
     $('finish').hidden = !done;
@@ -472,7 +469,7 @@ function renderPanel() {
 
     const logEl = $('log');
     logEl.replaceChildren();
-    const entries = run.log.filter((e) => !/^Moved \d+ tiles?\.$/.test(e.text)).reverse();
+    const entries = run.log.slice().reverse();
     if (!entries.length) logEl.textContent = 'Nothing yet.';
     for (const e of entries) {
         const d = document.createElement('div');
