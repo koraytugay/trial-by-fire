@@ -72,7 +72,7 @@ function renderInk() {
             for (let j = 1; j < s.cells.length; j++) {
                 const a = s.cells[j - 1], b = s.cells[j];
                 walked += E ? E.stepCost(a, b) : 1;
-                const past = walked <= run.moveBase || !!outcome(run) || run.status === 'finished'; // a finished quest is all past
+                const past = walked <= run.moveBase || isOver(); // a finished quest is all past
                 // the same side for both directions: measure against the edge in a fixed order
                 const [lo, hi] = (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) ? [a, b] : [b, a];
                 const id = lo + '|' + hi;
@@ -98,7 +98,7 @@ function renderInk() {
             }
             // 3) draw; where a piece does not start where the last one ended, join them
             // a finished quest is shown a little bolder so the whole route reads well
-            const over = !!outcome(run) || run.status === 'finished';
+            const over = isOver();
             const width = (past) => unit * (over ? 0.08 : past ? 0.06 : 0.10);
             segs.forEach((g, j) => {
                 const cls = g.past ? (over ? 'tbf-ink-locked tbf-ink-done' : 'tbf-ink-locked') : 'tbf-ink-path';
@@ -138,7 +138,7 @@ function renderInk() {
     const lp = lastPath(run);
     if (lp) {
         const [cx, cy] = center(...lp.cells[lp.cells.length - 1]);
-        if (outcome(run) || run.status === 'finished') {
+        if (isOver()) {
             node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
         } else {
             node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here', 'stroke-width': unit * 0.07 });
@@ -180,7 +180,7 @@ function renderSheetMarks() {
     // Speed and Strength show this round: the points you have this round are coloured in
     // (Stamina bought for extra moves or put into a fight adds boxes), and the ones used are
     // crossed out. Both start fresh every round.
-    const over = !!outcome(run) || run.status === 'finished';
+    const over = isOver();
     const round = {
         // resting: the round's moves are used up (all crossed)
         speed: run.resting && !over ? { have: effSpeed(), used: effSpeed() } : { have: moveLimit(), used: over ? 0 : movedThisRound() },
@@ -298,8 +298,9 @@ function walk(target) {
             } else if (it) {
                 r.taken.push(k);
                 set(r, it, r[it] + 1);
-                log(r, 'Picked up 1 ' + it[0].toUpperCase() + it.slice(1) + '.');
-                toast({ food: '🍞', torch: '🔥', scroll: '📜', key: '🔑' }[it] + ' Picked up 1 ' + it[0].toUpperCase() + it.slice(1) + '.', 'success');
+                const item = TBF.ITEMS.find((x) => x.id === it);
+                log(r, 'Picked up 1 ' + item.label + '.');
+                toast(item.icon + ' Picked up 1 ' + item.label + '.', 'success');
             }
             if (E.terrain(c, rr) === 'E') {
                 r.exit = true;
@@ -406,6 +407,7 @@ function setTool(t) {
 // Fit: on a large window the whole sheet fits the height under the header;
 // on a small window it fits the width and the page scrolls.
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
+const RAIL_W = 320;       // width of each side rail (as in css/app.css)
 const SLOT_RATIO = 0.72; // width / height of the widest sheet we expect
 const MAP_SIZE = 0.88;   // share of the height the sheet may use
 function fitMap() {
@@ -415,7 +417,9 @@ function fitMap() {
         // The map gets a slot whose width depends only on the window, not on the quest, so the
         // two rails stay in the same place on every quest; each map is centred in the slot.
         const availH = board.getBoundingClientRect().height - 4;
-        const slot = Math.floor(Math.min(window.innerWidth - 2 * 320 - 4 * 16, availH * MAP_SIZE * SLOT_RATIO));
+        const play = getComputedStyle(document.querySelector('.tbf-play'));
+        const rails = 2 * RAIL_W + 2 * parseFloat(play.columnGap) + parseFloat(play.paddingLeft) + parseFloat(play.paddingRight);
+        const slot = Math.floor(Math.min(window.innerWidth - rails, availH * MAP_SIZE * SLOT_RATIO));
         document.querySelector('.tbf-play').style.setProperty('--tbf-slot', slot + 'px');
         const scale = Math.min(availH * MAP_SIZE / H, slot / W);
         board.style.width = '';

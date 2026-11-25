@@ -128,6 +128,11 @@
             square, squareCells, stepCost,
             monsters: T.monsters,
             journalLine: (type) => T.journal.indexOf(type),
+            // the journal line a monster's kill counts on (its own line if the quest has one per monster type)
+            journalLineOf: (i) => {
+                const m = T.monsters[i];
+                return m.line !== undefined ? m.line : T.journal.indexOf(m.boss ? 'boss' : 'monster');
+            },
             key,
         };
     }

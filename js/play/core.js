@@ -218,6 +218,8 @@ function roundCells(r) {
     return out;
 }
 // How the quest ended, if it did: escaped | died | timeout
+// the quest is over: ended (escaped, died, out of rounds) or saved with Finish quest
+function isOver(r) { r = r || run; return !!outcome(r) || r.status === 'finished'; }
 function outcome(r) {
     if (r.exit) return 'escaped';
     if (r.cls && r.health <= 0) return 'died';

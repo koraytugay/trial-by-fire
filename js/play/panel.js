@@ -139,17 +139,18 @@ $('rest-eat').addEventListener('click', () => rest('eat'));
 $('long-rest').addEventListener('click', () => rest('long'));
 
 // ---------- Scrolls ----------
+// The scroll effects: button text, what it gives, and the full description (log, tooltip)
 const SCROLL_EFFECTS = [
-    { id: 'health', icon: '❤️', label: 'Restore 1 Health' },
-    { id: 'stamina', icon: '⚡', label: 'Restore 2 Stamina' },
-    { id: 'strength', icon: '✊', label: 'Gain 1 Strength' },
-    { id: 'speed', icon: '🥾', label: 'Gain 1 Speed' },
-    { id: 'food', icon: '🍞', label: 'Turn into a Food' },
-    { id: 'torch', icon: '🔥', label: 'Turn into a Torch' },
-    { id: 'key', icon: '🔑', label: 'Turn into a Key' },
-    { id: 'kill', icon: '💀', label: 'Instantly kill a monster (not a boss)', target: true },
-    { id: 'teleport', icon: '✨', label: 'Teleport to a tile you have already been on', target: true },
-    { id: 'phase', icon: '🧱', label: 'Walk through walls this round' },
+    { id: 'health', name: 'Restore Health', gives: '+1 ❤️', label: 'Restore 1 Health' },
+    { id: 'stamina', name: 'Restore Stamina', gives: '+2 ⚡', label: 'Restore 2 Stamina' },
+    { id: 'strength', name: 'Gain Strength', gives: '+1 ✊', label: 'Gain 1 Strength' },
+    { id: 'speed', name: 'Gain Speed', gives: '+1 🥾', label: 'Gain 1 Speed' },
+    { id: 'food', name: 'Turn into Food', gives: '+1 🍞', label: 'Turn into a Food' },
+    { id: 'torch', name: 'Turn into Torch', gives: '+1 🔥', label: 'Turn into a Torch' },
+    { id: 'key', name: 'Turn into Key', gives: '+1 🔑', label: 'Turn into a Key' },
+    { id: 'kill', name: 'Kill a monster', gives: '💀 tap it', label: 'Instantly kill a monster (not a boss)', target: true },
+    { id: 'teleport', name: 'Teleport', gives: '✨ tap a visited tile', label: 'Teleport to a tile you have already been on', target: true },
+    { id: 'phase', name: 'Walk through walls', gives: '🧱 this round', label: 'Walk through walls this round' },
 ];
 let targeting = null; // 'kill' | 'teleport' while waiting for a tap on the map
 
@@ -202,8 +203,7 @@ function applyTarget(cell) {
             rn.scroll--;
             rn.killed.push(i);
             rn.killedThisRound = true;
-            const m = E.monsters[i];
-            const line = m.line !== undefined ? m.line : E.journalLine('monster');
+            const line = E.journalLineOf(i);
             if (line >= 0) rn.journal[line]++;
             log(rn, 'Used a scroll: destroyed a monster (' + E.monsters[i].hp + ' HP).');
         });
@@ -221,12 +221,6 @@ function applyTarget(cell) {
 }
 
 // The scroll effects as buttons in the right rail (each uses 1 scroll)
-const SCROLL_ROWS = {
-    health: ['Restore Health', '+1 ❤️'], stamina: ['Restore Stamina', '+2 ⚡'],
-    strength: ['Gain Strength', '+1 ✊'], speed: ['Gain Speed', '+1 🥾'],
-    food: ['Turn into Food', '+1 🍞'], torch: ['Turn into Torch', '+1 🔥'], key: ['Turn into Key', '+1 🔑'],
-    kill: ['Kill a monster', '💀 tap it'], teleport: ['Teleport', '✨ tap a visited tile'], phase: ['Walk through walls', '🧱 this round'],
-};
 for (const fx of SCROLL_EFFECTS) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -234,8 +228,8 @@ for (const fx of SCROLL_EFFECTS) {
     b.dataset.fx = fx.id;
     b.title = fx.label + ' (uses 1 scroll)';
     b.innerHTML = '<span></span><span></span>';
-    b.children[0].textContent = SCROLL_ROWS[fx.id][0];
-    b.children[1].textContent = SCROLL_ROWS[fx.id][1];
+    b.children[0].textContent = fx.name;
+    b.children[1].textContent = fx.gives;
     b.addEventListener('click', () => useScroll(fx.id));
     $('scroll-options').appendChild(b);
 }
@@ -348,7 +342,7 @@ function doFight(hp, st, auto) {
             const m = E.monsters[mi];
             r.killed.push(mi);
             r.killedThisRound = true;
-            const line = m.line !== undefined ? m.line : E.journalLine(m.boss ? 'boss' : 'monster');
+            const line = E.journalLineOf(mi);
             if (line >= 0) r.journal[line]++;
             log(r, 'Defeated ' + (m.boss ? 'the boss' : 'a monster') + ' (' + m.hp + ' HP)' + how);
         } else {
