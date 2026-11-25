@@ -391,6 +391,7 @@ svg.addEventListener('pointerleave', () => { if (hover) { hover = null; renderIn
 
 // Tools, zoom
 function setTool(t) {
+    if (E) t = 'path';
     tool = t;
     Store.setPref('tool', t);
     map.dataset.tool = t;
@@ -448,8 +449,9 @@ document.addEventListener('keydown', (e) => {
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if (mod || e.altKey) return;
+    // drawing tools exist only on pen & paper quests; with map rules you only walk
     const tools = { 1: 'path', 2: 'cross', 3: 'pen', 4: 'erase' };
-    if (tools[e.key]) setTool(tools[e.key]);
+    if (tools[e.key] && !E) setTool(tools[e.key]);
 });
 
 function render() {

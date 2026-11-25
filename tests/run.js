@@ -248,6 +248,17 @@ test('sheet: Speed and Strength boxes show this round (used crossed, Stamina add
     assert.deepStrictEqual([m.speedFill, m.speedX, m.strX], [5, 0, 0], 'fresh next round');
 });
 
+test('number keys do nothing on a map-rules quest (no hidden tools)', async (page, h) => {
+    await h.open({});
+    await h.tap(9, 17);
+    await page.mouse.click(5, 500);
+    for (const k of ['2', '3', '4']) await page.keyboard.press(k);
+    await h.tap(9, 17); // with Erase this would delete the path
+    const s = await h.state();
+    assert.ok(s.strokes[0].cells.length >= 3, 'path kept');
+    assert.deepStrictEqual(await h.pos(), [9, 17]);
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();
