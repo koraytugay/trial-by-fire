@@ -66,6 +66,32 @@ function helpers(page, base) {
             await wait(150);
         },
         async click(sel) { await page.click(sel); await wait(250); },
+        // any quest with a sheet: start it as `patch` on `cell`
+        async openQuest(n, patch, cell) {
+            await page.goto(base + '/play.html?q=' + n);
+            await page.evaluate((n, patch, cell) => {
+                localStorage.clear();
+                const q = QUESTS.find((x) => x.n === n);
+                const r = Object.assign(TBF.applyClass(TBF.newRun(q), patch.cls || 'barbarian'), patch);
+                r.peak = {}; r.used = { food: 0, torch: 0, scroll: 0, key: 0 };
+                r.strokes = [{ t: 'path', cells: [cell] }];
+                localStorage.setItem('tbf:v2:run:' + n, JSON.stringify(r));
+            }, n, patch, cell);
+            await page.reload({ waitUntil: 'load' });
+            await wait(300);
+        },
+        async tapQuest(n, c, r) {
+            const p = await page.evaluate((n, c, r) => {
+                const sh = SHEETS[n], q = QUESTS.find((x) => x.n === n);
+                const b = document.getElementById('ink').getBoundingClientRect();
+                const [W, H] = sh.size, g = sh.grid;
+                const cw = (g[2] - g[0]) * W / q.cols, ch = (g[3] - g[1]) * H / q.rows;
+                return { x: b.left + (g[0] * W + (c + 0.5) * cw) * b.width / W, y: b.top + (g[1] * H + (r + 0.5) * ch) * b.height / H };
+            }, n, c, r);
+            await page.mouse.click(p.x, p.y);
+            await wait(150);
+        },
+        stateOf: (n) => page.evaluate((n) => JSON.parse(localStorage.getItem('tbf:v2:run:' + n)), n),
         endRound: () => h.click('#end-round'),
     };
     return h;
@@ -298,6 +324,19 @@ test('no teleport or walking through walls away from a monster you stand on', as
     const off = await page.$$eval('#scroll-options button', (bs) => bs.filter((b) => b.disabled).map((b) => b.dataset.fx));
     assert.ok(off.includes('teleport') && off.includes('phase'));
     assert.ok(!off.includes('strength'), 'other scrolls still usable');
+});
+
+test('spikes and holes (#110): leaving a spike is free, a hole hurts once when you stop on it', async (page, h) => {
+    const hits = async (text) => (await h.stateOf(110)).log.filter((l) => l.text.startsWith(text)).length;
+    await h.openQuest(110, { health: 8 }, [8, 15]); // standing on spikes
+    await h.tapQuest(110, 9, 15);
+    await h.endRound();
+    assert.strictEqual(await hits('Passed through spikes'), 0, 'leaving the spike tile is not passing through');
+    await h.openQuest(110, { health: 8 }, [15, 16]); // below the hole ((15,14) above it is a monster)
+    await h.tapQuest(110, 15, 15); // stop on the hole
+    await h.endRound();
+    await h.endRound(); // stay on it (no move)
+    assert.strictEqual(await hits('Stopped on a hole'), 1, 'once, not every round');
 });
 
 test('torch box is automatic, shadow start is a choice', async (page, h) => {

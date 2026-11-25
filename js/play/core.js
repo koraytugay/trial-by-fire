@@ -342,9 +342,11 @@ function closeRound(r) {
     const pos = here(r);
     if (!pos) return;
     collectChest(r, pos[0], pos[1]);
-    const spikes = cells.slice(0, -1).filter(([c, rr]) => E.terrain(c, rr) === '^').length;
+    // cells[0] is where the round started: leaving it is not passing through it
+    const spikes = cells.slice(1, -1).filter(([c, rr]) => E.terrain(c, rr) === '^').length;
     if (spikes) { set(r, 'health', r.health - spikes); log(r, 'Passed through spikes: lost ' + spikes + ' Health.'); }
-    if (E.terrain(pos[0], pos[1]) === 'o') { set(r, 'health', r.health - 1); log(r, 'Stopped on a hole: lost 1 Health.'); }
+    // a hole hurts when you stop on it after moving, not for every round you stay there
+    if (cells.length > 1 && E.terrain(pos[0], pos[1]) === 'o') { set(r, 'health', r.health - 1); log(r, 'Stopped on a hole: lost 1 Health.'); }
     if (!r.killedThisRound && cells.some(([c, rr]) => E.threatenedSquare(r, c, rr))) {
         set(r, 'health', r.health - 1);
         log(r, 'Monster threat: lost 1 Health.');
