@@ -43,16 +43,31 @@ for (const [id, c] of Object.entries(TBF.CLASSES)) {
 }
 
 // Character choice: a pop-up at the start of the quest, then it is gone
-function chooseClass(id) {
-    $('class-modal').classList.remove('is-open');
-    mutate((r) => {
-        TBF.applyClass(r, id);
-        r.used = { food: 0, torch: 0, scroll: 0, key: 0 };
-        r.peak = {};
-        log(r, 'Playing as ' + TBF.CLASSES[id].name + '.');
-        if (E && !lastPath(r)) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
-    });
+// A fresh start of this quest as `cls`: starting stats, on the start tile
+function startOver(r, cls) {
+    const fresh = TBF.newRun(quest);
+    Object.keys(r).forEach((k) => delete r[k]);
+    Object.assign(r, fresh);
+    TBF.applyClass(r, cls);
+    r.used = { food: 0, torch: 0, scroll: 0, key: 0 };
+    r.peak = {};
+    log(r, 'Playing as ' + TBF.CLASSES[cls].name + '.');
+    if (E) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
+    Store.setPref('lastClass', cls); // the next quest starts with this character
 }
+function chooseClass(id) {
+    if (run.cls === id) { closeClassModal(); return; }
+    closeClassModal();
+    mutate((r) => startOver(r, id));
+}
+function openClassModal() {
+    $('class-close').hidden = !run.cls; // the first choice cannot be skipped
+    for (const b of $('class-choices').children) b.classList.toggle('is-active', b.dataset.cls === run.cls);
+    $('class-modal').classList.add('is-open');
+}
+function closeClassModal() { $('class-modal').classList.remove('is-open'); }
+$('change-class').addEventListener('click', openClassModal);
+$('class-close').addEventListener('click', closeClassModal);
 const CLASS_BLURB = {
     barbarian: 'Hits hardest and has the most Stamina, but is slow.',
     thief: 'The fastest, and starts with a scroll.',
@@ -88,6 +103,7 @@ for (const [id, c] of Object.entries(TBF.CLASSES)) {
         items.appendChild(span);
     }
     b.querySelector('.kt-btn').textContent = 'Play as ' + c.name;
+    b.dataset.cls = id;
     b.addEventListener('click', () => chooseClass(id));
     $('class-choices').appendChild(b);
 }
@@ -183,7 +199,10 @@ function useScroll(effect) {
         else if (effect === 'phase') r.phase = true;
         log(r, 'Used a scroll: ' + fx.label.toLowerCase() + (effect === 'kill' ? '. Add it to the journal.' : '.'));
     });
+    afterScroll();
 }
+// After a scroll is used while standing on a monster, the fight comes back (maybe now an easy kill)
+function afterScroll() { if (E && monsterHere() >= 0) engage(); }
 function cancelTarget() {
     targeting = null;
     $('target-bar').hidden = true;
@@ -214,6 +233,7 @@ function applyTarget(cell) {
         });
     }
     cancelTarget();
+    afterScroll();
 }
 
 function openScrollModal() {
@@ -312,19 +332,22 @@ function fightPreview() {
     $('fight-result').textContent = text;
     $('fight-result').className = 'kt-alert kt-alert--' + tone;
     $('fight-go').textContent = (tone === 'danger' ? 'Fight anyway' : 'Fight') + (st ? ' (−' + st + ' ⚡)' : '');
+    $('fight-scroll').hidden = !(run.scroll > 0);
     return { hp, st, f };
 }
 $('fight-st-minus').addEventListener('click', () => { fight.st--; fightPreview(); });
 $('fight-st-plus').addEventListener('click', () => { fight.st++; fightPreview(); });
 $('fight-hp-minus').addEventListener('click', () => { fight.hp = Math.max(0, fight.hp - 1); fightPreview(); });
 $('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview(); });
-$('fight-go').addEventListener('click', () => {
-    const { hp, st, f } = fightPreview();
+// Resolve the fight against the monster you stand on, with `st` extra Stamina
+function doFight(hp, st, auto) {
+    const f = TBF.fight(strengthLeft(), st, hp);
     if (st > run.stamina) { toast('Not enough Stamina', 'danger'); return; }
     const pos = here(run);
     const mi = E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
     if (E && mi < 0) { toast('Stand on a monster’s tile to fight it.', 'danger'); return; }
     mutate((r) => {
+        if (auto) toast('⚔ Defeated a ' + hp + ' HP monster with your Strength, no damage.', 'success');
         r.stamina -= st;
         r.strUsed = (r.strUsed || 0) + Math.min(strengthLeft(), hp);
         set(r, 'health', r.health - f.damage);
@@ -341,7 +364,21 @@ $('fight-go').addEventListener('click', () => {
         }
     });
     closeFight();
-});
+}
+$('fight-go').addEventListener('click', () => doFight(fight.hp, fight.st, false));
+
+// Standing on a monster: if your Strength left this round is enough, it simply dies;
+// otherwise the fight pop-up asks how much Stamina to add.
+function engage() {
+    const mi = monsterHere();
+    if (mi < 0) return;
+    const hp = E.monsters[mi].hp;
+    if (strengthLeft() >= hp) doFight(hp, 0, true);
+    else openFight();
+}
+
+// "Use a scroll first": close the fight, open the scrolls; the fight comes back afterwards
+$('fight-scroll').addEventListener('click', () => { closeFight(); openScrollModal(); });
 
 $('finish').addEventListener('click', () => {
     if (run.status === 'finished') return;
@@ -362,13 +399,11 @@ $('finish').addEventListener('click', () => {
     mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + sc.total + ' points.'); });
     toast('Saved: ' + sc.total + ' points', 'success');
 });
+// Restart keeps your character: back to the start with its starting stats
 $('restart').addEventListener('click', () => {
-    if (!confirm('Start this quest over? The drawing and the panel are cleared.')) return;
-    mutate((r) => {
-        const fresh = TBF.newRun(quest);
-        Object.keys(r).forEach((k) => delete r[k]);
-        Object.assign(r, fresh);
-    });
+    if (!run.cls) return;
+    if (!confirm('Start this quest over as ' + TBF.CLASSES[run.cls].name + '?')) return;
+    mutate((r) => startOver(r, r.cls));
 });
 
 // ---------- Panel: update ----------
@@ -379,9 +414,10 @@ function renderPanel() {
         b.setAttribute('aria-pressed', String(on));
     }
     updaters.forEach((u) => u());
-    const started = run.round > 0 || TBF.pathSteps(run.strokes) > 0;
+    const started = run.round > 0 || steps(run.strokes) > 0;
     $('classes').hidden = true;
-    $('class-modal').classList.toggle('is-open', !run.cls);
+    if (!run.cls) openClassModal();
+    $('change-class').disabled = $('restart').disabled = !run.cls;
     $('scroll-count').textContent = run.scroll ? '×' + run.scroll : '';
     $('char-title').textContent = run.cls ? TBF.CLASSES[run.cls].name : 'Choose your character';
     $('weak-badge').hidden = !run.weak;

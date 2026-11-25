@@ -94,9 +94,12 @@
 
     // Moves walked: every path point after the first of a line is one step to the next square
     // (a 2x2 boss counts as one square, so its tiles are not one tile apart).
-    function pathSteps(strokes) {
+    function pathSteps(strokes, cost) {
         let n = 0;
-        for (const s of strokes) if (s.t === 'path') n += Math.max(0, s.cells.length - 1);
+        for (const s of strokes) {
+            if (s.t !== 'path') continue;
+            for (let i = 1; i < s.cells.length; i++) n += cost ? cost(s.cells[i - 1], s.cells[i]) : 1;
+        }
         return n;
     }
 

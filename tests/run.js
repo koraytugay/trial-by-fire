@@ -126,25 +126,106 @@ test('fight pop-up: opens on the monster, suggests Stamina, kills, journal', asy
     assert.strictEqual(s.stamina, 8);
 });
 
-test('the dragon is one square: 1 step to enter from any side', async (page, h) => {
+test('the dragon is one square: 1 move to enter, free inside, the line goes to the real tile', async (page, h) => {
     for (const [from, tap] of [[[4, 1], [3, 1]], [[2, 3], [2, 2]], [[4, 2], [3, 2]]]) {
         await h.open({}, from);
         await h.tap(...tap);
-        const s = await h.state();
-        assert.deepStrictEqual(await h.pos(), [2, 1], 'boss square named by its top-left tile');
-        assert.strictEqual(s.strokes[0].cells.length - 1, 1, 'one step from ' + from);
+        assert.deepStrictEqual(await h.pos(), tap, 'the path ends on the tile you stepped on');
+        assert.strictEqual(await page.evaluate(() => movedThisRound()), 1, 'one move from ' + from);
     }
+    // tap the far tile of the dragon: enter for 1 move, walk inside for free
+    await h.open({ health: 8, stamina: 20 }, [4, 1]);
+    await h.tap(2, 2);
+    assert.deepStrictEqual(await h.pos(), [2, 2]);
+    assert.strictEqual(await page.evaluate(() => movedThisRound()), 1);
+    await h.click('#fight-go');
+    // the dragon is dead: leaving its square to the left is 1 more move
+    await h.tap(1, 2);
+    assert.deepStrictEqual(await h.pos(), [1, 2]);
+    assert.strictEqual(await page.evaluate(() => movedThisRound()), 2);
 });
 
 test('Strength is a budget per round', async (page, h) => {
     await h.open({ cls: 'thief' }, [5, 4]);
-    await h.tap(4, 4);
-    await h.click('#fight-go'); // goblin 3 HP, Strength 3
+    await h.tap(4, 4); // goblin 3 HP, Strength 3: killed straight away, no pop-up
+    assert.ok(!(await h.isOpen('fight-modal')), 'Strength enough: no pop-up');
+    assert.strictEqual((await h.state()).killed.length, 1, 'auto-kill');
     await h.tap(5, 4);
     await h.tap(6, 3);
     assert.ok(await h.isOpen('fight-modal'));
     assert.strictEqual(await h.text('#fight-attack'), '3', 'second goblin: 0 Strength left + 3 Stamina');
     assert.match(await h.text('#fight-attack-sub'), /Strength 0 \(3 already used this round\)/);
+});
+
+test('use a scroll first: +1 Strength turns a hard fight into an auto-kill', async (page, h) => {
+    await h.open({ cls: 'thief', scroll: 1 }, [5, 4]);
+    await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.strength = 2; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
+    await page.reload(); await wait(300);
+    await h.tap(4, 4); // goblin 3 HP, Strength 2
+    assert.ok(await h.isOpen('fight-modal'));
+    assert.ok(!(await h.hidden('#fight-scroll')), 'scroll button shown');
+    await h.click('#fight-scroll');
+    assert.ok(await h.isOpen('scroll-modal'));
+    for (const b of await page.$$('#scroll-choices .kt-choice')) if ((await b.evaluate((e) => e.textContent)).includes('Gain 1 Strength')) { await b.click(); break; }
+    await wait(300);
+    const s = await h.state();
+    assert.strictEqual(s.killed.length, 1, 'Strength 3 now: the goblin dies without a pop-up');
+    assert.ok(!(await h.isOpen('fight-modal')));
+});
+
+test('pickups are kept and shown with the fight; a tap ending on a chest collects it', async (page, h) => {
+    await h.open({ cls: 'thief' }, [15, 15]);
+    await h.tap(13, 13); // over the food (14,15) onto the skeleton: auto-kill
+    let s = await h.state();
+    assert.strictEqual(s.food, 2);
+    const msg = await h.text('#message');
+    assert.match(msg, /Picked up 1 Food/);
+    assert.match(msg, /Defeated/);
+    await h.open({ cls: 'thief' }, [15, 16]);
+    await h.tap(14, 16); // stop on the chest, then walk on in the same round
+    await h.tap(15, 16);
+    s = await h.state();
+    assert.strictEqual(s.journal[1], 1, 'chest counted although the round did not end on it');
+});
+
+test('Restart keeps the character; Change character starts over as another', async (page, h) => {
+    await h.open({ cls: 'wizard' });
+    await h.tap(9, 17);
+    await h.click('#restart');
+    let s = await h.state();
+    assert.strictEqual(s.cls, 'wizard');
+    assert.deepStrictEqual(await h.pos(), [9, 19]);
+    assert.ok(!(await h.isOpen('class-modal')), 'no character pop-up on Restart');
+    await h.click('#change-class');
+    assert.ok(await h.isOpen('class-modal'));
+    assert.ok(!(await h.hidden('#class-close')), 'can be closed');
+    await page.click('#class-choices [data-cls="dwarf"]'); await wait(300); // no confirmation
+    s = await h.state();
+    assert.strictEqual(s.cls, 'dwarf');
+    assert.strictEqual(s.torch, 2);
+});
+
+test('a new quest starts with the last character, without asking', async (page, h) => {
+    await h.open(null);
+    await page.click('#class-choices [data-cls="dwarf"]'); await wait(300);
+    await page.goto(page.url().replace('q=101', 'q=102')); await wait(400);
+    assert.ok(!(await h.isOpen('class-modal')), 'no pop-up on the next quest');
+    const s = await page.evaluate(() => JSON.parse(localStorage.getItem('tbf:v2:run:102')));
+    assert.strictEqual(s.cls, 'dwarf');
+});
+
+test('ending a round without moving asks first; after moving it does not', async (page, h) => {
+    await h.open({});
+    const asked = [];
+    page.removeAllListeners('dialog');
+    page.on('dialog', (d) => { asked.push(d.message()); d.dismiss(); });
+    await h.endRound();
+    assert.strictEqual(asked.length, 1, 'asked');
+    assert.strictEqual((await h.state()).round, 0, 'dismissed: still round 1');
+    await h.tap(9, 18);
+    await h.endRound();
+    assert.strictEqual(asked.length, 1, 'not asked after moving');
+    assert.strictEqual((await h.state()).round, 1);
 });
 
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
@@ -200,7 +281,6 @@ test('key, chest, door, exit, Finish quest, History', async (page, h) => {
     s = await h.state();
     assert.ok(s.exit);
     assert.ok(!(await h.hidden('#finish')), 'Finish quest shown');
-    page.once('dialog', (d) => d.accept());
     await h.click('#finish');
     await page.goto(page.url().replace(/play\.html.*/, 'history.html'));
     assert.match(await h.text('tbody tr'), /Escaped\s*18/);
@@ -306,6 +386,7 @@ let base_;
         await page.setViewport({ width: 1920, height: 960 });
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
+        page.on('dialog', (d) => d.accept()); // confirmations (end round without moving, restart, finish)
         try {
             await t.fn(page, helpers(page, base));
             if (errors.length) throw new Error('page error: ' + errors.join('; '));

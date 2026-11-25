@@ -22,16 +22,18 @@ G.cw = (G.x1 - G.x0) / quest.cols;
 G.ch = (G.y1 - G.y0) / quest.rows;
 
 document.title = 'Trial by Fire · #' + quest.n;
-$('quest-title').textContent = '#' + quest.n + ' · ' + quest.subtitle;
-$('quest-title').title = 'Book ' + quest.book + ' · ' + quest.cols + '×' + quest.rows + ' tiles · ' + quest.rounds.length + ' rounds';
+$('quest-num').textContent = 'Quest #' + quest.n + ' · Book ' + quest.book;
+$('quest-title').textContent = quest.subtitle;
 // The line under each paper sheet: either a hint or a special rule that changes the game
 {
     const m = quest.rule.match(/^RULE:\s*(.*)$/i);
-    const label = document.createElement('span');
-    label.className = 'kt-badge ' + (m ? 'kt-badge--soft-warning' : 'kt-badge--soft-info');
+    const label = document.createElement('div');
+    label.className = 'kt-fs-sm ' + (m ? 'kt-text-warning' : 'kt-text-muted');
     label.textContent = m ? 'Special rule' : 'Hint';
-    $('quest-rule').append(label, ' ', m ? m[1] : quest.rule);
-    $('quest-rule').className = 'kt-fs-sm ' + (m ? '' : 'kt-text-secondary');
+    const text = document.createElement('div');
+    text.className = m ? '' : 'kt-text-secondary';
+    text.textContent = m ? m[1] : quest.rule;
+    $('quest-rule').append(label, text);
 }
 const prev = QUESTS[qIndex - 1], next = QUESTS[qIndex + 1];
 $('prev-quest').href = prev ? 'play.html?q=' + prev.n : '#';
@@ -51,6 +53,7 @@ for (const k of ['taken', 'opened', 'killed']) run[k] = run[k] || [];
 const undoStack = [];
 const redoStack = [];
 
+let keepMessages = false; // true while one tap leads to several actions (walk, then fight)
 let healthFlash = 0; // when Health was last lost, to flash it on the sheet
 function save() { Store.saveRun(quest.n, run); }
 
@@ -60,7 +63,7 @@ function mutate(fn) {
     const wasAlive = run.cls && run.health > 0 && !run.exit;
     const had = { food: run.food, torch: run.torch, scroll: run.scroll, key: run.key };
     const healthBefore = run.health;
-    messages = [];
+    if (!keepMessages) messages = [];
     inAction = true;
     try { fn(run); } finally { inAction = false; }
     // for the sheet: items used get crossed, stat points lost get crossed
@@ -143,7 +146,9 @@ function moveLimit() { return effSpeed() + (run.extra || 0); }
 function effStrength() { return run.weak ? Math.min(1, run.strength) : run.strength; }
 // Strength is spent per round like Speed: what is left for another fight this round
 function strengthLeft() { return Math.max(0, effStrength() - (run.strUsed || 0)); }
-function movedThisRound() { return TBF.pathSteps(run.strokes) - run.moveBase; }
+// moves walked (free moves inside a boss square do not count)
+function steps(strokes) { return TBF.pathSteps(strokes, E ? E.stepCost : null); }
+function movedThisRound() { return steps(run.strokes) - run.moveBase; }
 function lastPath(r) {
     for (let i = r.strokes.length - 1; i >= 0; i--) if (r.strokes[i].t === 'path') return r.strokes[i];
     return null;
@@ -155,12 +160,12 @@ function here(r) {
 // Tiles touched this round: where the round started, then every tile walked through
 function roundCells(r) {
     const out = [];
-    let steps = 0;
+    let n = 0;
     for (const s of r.strokes) {
         if (s.t !== 'path') continue;
         s.cells.forEach((cell, j) => {
-            if (j > 0) steps++;
-            if (steps >= r.moveBase) out.push(cell);
+            if (j > 0) n += E ? E.stepCost(s.cells[j - 1], cell) : 1;
+            if (n >= r.moveBase) out.push(cell);
         });
     }
     return out;
@@ -276,19 +281,23 @@ $('torch-weak').addEventListener('click', () => {
     });
 });
 
+// Stopping on a chest collects it (counted in the journal)
+function collectChest(r, c, rr) {
+    if (E.itemAt(r, c, rr) !== 'chest') return;
+    r.taken.push(E.key(c, rr));
+    const line = E.journalLine('chest');
+    if (line >= 0) r.journal[line]++;
+    log(r, 'Collected a treasure chest.');
+    toast('🧰 Collected a treasure chest.', 'success');
+}
+
 // End-of-round map effects: chest, spikes, hole, monster threat
 function closeRound(r) {
     if (!E || r.exit) return;
     const cells = roundCells(r);
     const pos = here(r);
     if (!pos) return;
-    const chest = E.itemAt(r, pos[0], pos[1]);
-    if (chest === 'chest') {
-        r.taken.push(E.key(pos[0], pos[1]));
-        const line = E.journalLine('chest');
-        if (line >= 0) r.journal[line]++;
-        log(r, 'Collected a treasure chest.');
-    }
+    collectChest(r, pos[0], pos[1]);
     const spikes = cells.slice(0, -1).filter(([c, rr]) => E.terrain(c, rr) === '^').length;
     if (spikes) { set(r, 'health', r.health - spikes); log(r, 'Passed through spikes: lost ' + spikes + ' Health.'); }
     if (E.terrain(pos[0], pos[1]) === 'o') { set(r, 'health', r.health - 1); log(r, 'Stopped on a hole: lost 1 Health.'); }
@@ -302,15 +311,18 @@ function closeRound(r) {
 function endRound() {
     if (run.round >= rounds.length) return;
     if (torchFirst()) return;
+    // nothing done yet this round: probably a slip, so ask (moving even one tile skips this)
+    if (run.cls && !acted() && !(E && monsterHere() >= 0) &&
+        !confirm('End round ' + (run.round + 1) + ' without moving?')) return;
     const pos = here(run);
-    if (E && pos && E.livingMonsterAt(run, pos[0], pos[1]) >= 0) { openFight(); toast('Fight the monster on your tile first.', 'danger'); return; }
+    if (E && pos && E.livingMonsterAt(run, pos[0], pos[1]) >= 0) { engage(); if (monsterHere() >= 0) toast('Fight the monster on your tile first.', 'danger'); return; }
     mutate((r) => {
-        const moved = TBF.pathSteps(r.strokes) - r.moveBase;
+        const moved = steps(r.strokes) - r.moveBase;
         const p = lastPath(r);
         if (moved > 0 && p) r.strokes.push({ t: 'stop', cell: p.cells[p.cells.length - 1].slice() });
         closeRound(r);
         passRound(r);
-        r.moveBase = TBF.pathSteps(r.strokes);
+        r.moveBase = steps(r.strokes);
         r.extra = 0;
     });
     if (run.torchPending) openTorch();
@@ -343,7 +355,7 @@ function rest(kind) {
             passRound(r);
             if (r.round < rounds.length) { closeRound(r); passRound(r); }
         }
-        r.moveBase = TBF.pathSteps(r.strokes);
+        r.moveBase = steps(r.strokes);
         r.extra = 0;
     });
     if (run.torchPending) openTorch();

@@ -56,55 +56,76 @@
         // Shortest legal route from `from` to `to` in at most maxSteps tiles.
         // Walls block; a living monster can only be the last tile; closed doors need a key each.
         // Among equally short routes, prefer fewer threatened tiles and spikes.
+        // A walk inside one boss square: the tiles between two of its tiles (free moves)
+        function walkInside(a, b) {
+            if (a[0] === b[0] && a[1] === b[1]) return [];
+            if (a[0] !== b[0] && a[1] !== b[1]) return [[b[0], a[1]], b]; // diagonal: via the corner tile
+            return [b];
+        }
+
+        // Shortest legal route from `from` to `to` in at most maxSteps moves, as the tiles walked.
+        // A boss square (2x2) costs one move to enter and moves inside it are free; the line goes
+        // through the real tiles. Walls block; a living monster can only be where you stop; closed
+        // doors need a key each. Among equally short routes, prefer fewer threatened tiles and spikes.
         function route(run, from, to, maxSteps) {
             if (terrain(to[0], to[1]) === '#') return { error: run.phase ? 'You can walk through walls, but not stop inside one.' : 'That is a wall.' };
-            from = square(from[0], from[1]);
-            to = square(to[0], to[1]);
+            const goal = square(to[0], to[1]);
             const keys = run.key;
             const best = new Map();
-            let frontier = [{ c: from[0], r: from[1], steps: 0, pen: 0, keys, path: [] }];
-            best.set(key(from[0], from[1]) + '|' + keys, 0);
+            const s0 = square(from[0], from[1]);
+            let frontier = [{ sq: s0, at: from, steps: 0, pen: 0, keys, path: [] }];
+            best.set(key(...s0) + '|' + keys, 0);
             let found = null;
             while (frontier.length) {
                 frontier.sort((a, b) => a.steps * 1000 + a.pen - (b.steps * 1000 + b.pen));
                 const cur = frontier.shift();
-                if (cur.c === to[0] && cur.r === to[1]) { found = cur; break; }
+                if (cur.sq[0] === goal[0] && cur.sq[1] === goal[1]) { found = cur; break; }
                 if (cur.steps >= maxSteps) continue;
                 // you cannot walk on past a living monster
-                if (cur.path.length && livingMonsterAt(run, cur.c, cur.r) >= 0) continue;
+                if (cur.path.length && livingMonsterAt(run, cur.sq[0], cur.sq[1]) >= 0) continue;
                 // neighbouring squares: next to any tile of the current square (a boss square has 8 of them)
-                const here = squareCells(cur.c, cur.r);
+                const here = squareCells(cur.sq[0], cur.sq[1]);
                 const next = new Map();
                 for (const [x, y] of here) {
                     for (const [dc, dr] of DIRS) {
+                        if (here.some(([p, q]) => p === x + dc && q === y + dr)) continue;
                         const n = square(x + dc, y + dr);
-                        if (!here.some(([p, q]) => p === x + dc && q === y + dr)) next.set(key(...n), [x + dc, y + dr, n]);
+                        // per neighbour square, leave from the tile closest to where you are
+                        const d = Math.abs(x - cur.at[0]) + Math.abs(y - cur.at[1]);
+                        const k = key(...n);
+                        if (!next.has(k) || next.get(k).d > d) next.set(k, { d, from: [x, y], tile: [x + dc, y + dr], sq: n });
                     }
                 }
-                for (const [tx, ty, [c, r]] of next.values()) {
+                for (const nb of next.values()) {
+                    const [tx, ty] = nb.tile;
                     const t = terrain(tx, ty);
                     if (t === '#' && !run.phase) continue; // a scroll can let you walk through walls for a round
                     let k = cur.keys;
-                    if (doorClosed(run, c, r) && !cur.path.some(([pc, pr]) => pc === c && pr === r)) {
+                    if (doorClosed(run, tx, ty) && !cur.path.some(([pc, pr]) => pc === tx && pr === ty)) {
                         if (k < 1) continue;
                         k--;
                     }
-                    const pen = cur.pen + (threatenedSquare(run, c, r) ? 3 : 0) + (t === '^' ? 2 : 0);
-                    const id = key(c, r) + '|' + k;
+                    const pen = cur.pen + (threatenedSquare(run, tx, ty) ? 3 : 0) + (t === '^' ? 2 : 0);
+                    const id = key(...nb.sq) + '|' + k;
                     const cost = (cur.steps + 1) * 1000 + pen;
                     if (best.has(id) && best.get(id) <= cost) continue;
                     best.set(id, cost);
-                    frontier.push({ c, r, steps: cur.steps + 1, pen, keys: k, path: cur.path.concat([[c, r]]) });
+                    const walk = walkInside(cur.at, nb.from).concat([nb.tile]);
+                    frontier.push({ sq: nb.sq, at: nb.tile, steps: cur.steps + 1, pen, keys: k, path: cur.path.concat(walk) });
                 }
             }
             if (!found) return { error: 'No way there within your moves: walls, a door without a key, or a monster in the way.' };
-            return { cells: found.path };
+            // tapped a tile of a boss square other than the one you came in on: walk there for free
+            return { cells: found.path.concat(walkInside(found.at, to)), steps: found.steps };
         }
+
+        // Moves between two tiles one step apart: free inside the same boss square
+        const stepCost = (a, b) => (key(...square(a[0], a[1])) === key(...square(b[0], b[1])) ? 0 : 1);
 
         return {
             data: T, start, exit, cols, rows,
             terrain, isShadow, itemAt, livingMonsterAt, threatened, threatenedSquare, doorClosed, route,
-            square, squareCells,
+            square, squareCells, stepCost,
             monsters: T.monsters,
             journalLine: (type) => T.journal.indexOf(type),
             key,

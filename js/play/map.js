@@ -14,11 +14,11 @@ let drawing = null; // in-progress pen stroke
 let hover = null;
 
 // Middle of a square on screen (a boss square is the middle of its 2x2 tiles)
+// Middle of a tile on screen
 function center(c, r) {
-    const cells = E ? E.squareCells(c, r) : [[c, r]];
-    const xs = cells.map((p) => p[0]), ys = cells.map((p) => p[1]);
-    return [G.x0 + (Math.min(...xs) + Math.max(...xs) + 1) / 2 * G.cw, G.y0 + (Math.min(...ys) + Math.max(...ys) + 1) / 2 * G.ch];
+    return [G.x0 + (c + 0.5) * G.cw, G.y0 + (r + 0.5) * G.ch];
 }
+const sameSquare = (a, b) => (E ? E.stepCost(a, b) === 0 : a[0] === b[0] && a[1] === b[1]);
 
 function node(tag, attrs, parent) {
     const e = document.createElementNS(SVG_NS, tag);
@@ -58,26 +58,58 @@ function renderInk() {
         for (const i of run.killed) for (const [c, r] of E.monsters[i].cells) done(c, r);
     }
 
-    let steps = 0; // path steps drawn so far; the first run.moveBase steps belong to ended rounds
+    let walked = 0; // moves drawn so far; the first run.moveBase moves belong to ended rounds
+    // A stretch walked again is drawn as a new line beside the earlier ones (like with a pen):
+    // count how often each tile-to-tile edge was walked and shift every repeat sideways.
+    const edgeUses = {};
     run.strokes.forEach((s, i) => {
         let e;
         if (s.t === 'path') {
-            const pts = s.cells.map(([c, r]) => center(c, r));
-            let k = 0; // cells[0..k] are locked
-            for (let j = 1; j < s.cells.length; j++) {
-                steps += Math.abs(s.cells[j][0] - s.cells[j - 1][0]) + Math.abs(s.cells[j][1] - s.cells[j - 1][1]);
-                if (steps <= run.moveBase) k = j;
-            }
-            const line = (from, to, cls) => node('polyline', {
-                points: pts.slice(from, to).map((p) => p.join(',')).join(' '), class: cls, 'stroke-width': unit * 0.1,
-            });
             e = node('g', {});
-            e.appendChild(node('circle', { cx: pts[0][0], cy: pts[0][1], r: unit * 0.1, class: 'tbf-ink-dot' }));
-            if (k >= 1) e.appendChild(line(0, k + 1, 'tbf-ink-locked'));
-            if (pts.length - k >= 2) e.appendChild(line(k, pts.length, 'tbf-ink-path'));
+            const p0 = center(...s.cells[0]);
+            e.appendChild(node('circle', { cx: p0[0], cy: p0[1], r: unit * 0.1, class: 'tbf-ink-dot' }));
+            // 1) every piece of the line, shifted sideways when that stretch was walked before
+            const segs = [];
+            for (let j = 1; j < s.cells.length; j++) {
+                const a = s.cells[j - 1], b = s.cells[j];
+                walked += E ? E.stepCost(a, b) : 1;
+                const past = walked <= run.moveBase || !!outcome(run) || run.status === 'finished'; // a finished quest is all past
+                // the same side for both directions: measure against the edge in a fixed order
+                const [lo, hi] = (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) ? [a, b] : [b, a];
+                const id = lo + '|' + hi;
+                const n = edgeUses[id] = (edgeUses[id] || 0) + 1;
+                const shift = n === 1 ? 0 : (n % 2 === 0 ? 1 : -1) * Math.floor(n / 2) * unit * 0.2;
+                const P = center(...lo), Q = center(...hi);
+                const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
+                const ox = -(Q[1] - P[1]) / len * shift, oy = (Q[0] - P[0]) / len * shift;
+                const A = center(...a), B = center(...b);
+                const dir = [(B[0] - A[0]) / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1), (B[1] - A[1]) / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1)];
+                segs.push({ s: [A[0] + ox, A[1] + oy], e: [B[0] + ox, B[1] + oy], off: [ox, oy], dir, past });
+            }
+            // 2) at a turn, let the two shifted pieces meet in one corner point
+            for (let j = 1; j < segs.length; j++) {
+                const p = segs[j - 1], q = segs[j];
+                const turn = Math.abs(p.dir[0] * q.dir[0] + p.dir[1] * q.dir[1]) < 0.01; // a right angle
+                if (turn) {
+                    // two lines at right angles: the corner is the turn point moved by both sideways shifts
+                    const corner = [p.e[0] + q.off[0], p.e[1] + q.off[1]];
+                    p.e = corner;
+                    q.s = corner.slice();
+                }
+            }
+            // 3) draw; where a piece does not start where the last one ended, join them
+            const width = (past) => unit * (past ? 0.06 : 0.10);
+            segs.forEach((g, j) => {
+                const cls = g.past ? 'tbf-ink-locked' : 'tbf-ink-path';
+                const prev = segs[j - 1];
+                if (prev && Math.hypot(prev.e[0] - g.s[0], prev.e[1] - g.s[1]) > 0.5) {
+                    e.appendChild(node('line', { x1: prev.e[0], y1: prev.e[1], x2: g.s[0], y2: g.s[1], class: cls, 'stroke-width': width(g.past) }));
+                }
+                e.appendChild(node('line', { x1: g.s[0], y1: g.s[1], x2: g.e[0], y2: g.e[1], class: cls, 'stroke-width': width(g.past) }));
+            });
         } else if (s.t === 'stop') {
             const [cx, cy] = center(s.cell[0], s.cell[1]);
-            e = node('path', { d: crossPath(cx, cy, unit * 0.22), class: 'tbf-ink-stop', 'stroke-width': unit * 0.1 });
+            e = node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
         } else if (s.t === 'x') {
             const [cx, cy] = center(s.cell[0], s.cell[1]);
             e = node('path', { d: crossPath(cx, cy, unit * 0.4), class: 'tbf-ink-cross', 'stroke-width': unit * 0.08 });
@@ -135,8 +167,8 @@ function renderSheetMarks() {
         node('path', { d: 'M' + (b.x + p) + ' ' + (b.y + p) + 'L' + (b.x + b.w - p) + ' ' + (b.y + b.h - p) + 'M' + (b.x + b.w - p) + ' ' + (b.y + p) + 'L' + (b.x + p) + ' ' + (b.y + b.h - p),
             class: cls || 'tbf-mark-cross', 'stroke-width': Math.max(3, b.w * 0.1) });
     };
-    const text = (pt, str, anchor) => {
-        const t = node('text', { x: pt[0] * W, y: pt[1] * H, class: 'tbf-mark-text', 'font-size': T.size * H * 1.3, 'text-anchor': anchor || 'middle' });
+    const text = (pt, str, anchor, lift) => {
+        const t = node('text', { x: pt[0] * W, y: pt[1] * H - (lift || 0), class: 'tbf-mark-text', 'font-size': T.size * H * 1.3, 'text-anchor': anchor || 'middle' });
         t.textContent = str;
     };
     text(T.cls, TBF.CLASSES[run.cls].name, 'start');
@@ -178,10 +210,11 @@ function renderSheetMarks() {
 
     // Journal and total score, written on the lines
     T.journal.forEach((j, i) => {
-        text(j.count, String(run.journal[i] || 0));
-        text(j.points, String((run.journal[i] || 0) * quest.journal[i]));
+        // written a little above the line, like with a pen
+        text(j.count, String(run.journal[i] || 0), 'middle', H * 0.004);
+        text(j.points, String((run.journal[i] || 0) * quest.journal[i]), 'middle', H * 0.004);
     });
-    text(T.total, String(TBF.score(run, quest).total));
+    text(T.total, String(TBF.score(run, quest).total), 'middle', H * 0.004);
 }
 
 function toImage(e) {
@@ -204,14 +237,15 @@ function planRoute(target) {
     if (!from || outcome(run)) return null;
     if (E.livingMonsterAt(run, from[0], from[1]) >= 0) return { error: 'Fight the monster on your tile first.' };
     const left = moveLimit() - movedThisRound();
-    const to = E.square(target[0], target[1]);
+    const to = target;
     if (to[0] === from[0] && to[1] === from[1]) return null;
+    if (sameSquare(from, to)) return { cells: E.route(run, from, to, 0).cells || [] }; // free move inside a boss square
     if (left <= 0) return { error: 'No moves left this round.', out: true };
     const plan = E.route(run, from, to, left);
     if (plan.error) {
         // explain "too far" with the real walking distance when there is a longer way
         const far = E.route(run, from, to, 99);
-        if (far.cells) return { error: 'That is ' + far.cells.length + ' moves away, you have ' + left + ' left.', out: true };
+        if (far.cells) return { error: 'That is ' + far.steps + ' moves away, you have ' + left + ' left.', out: true };
     }
     return plan;
 }
@@ -219,8 +253,7 @@ function walk(target) {
     if (outcome(run)) { toast('The quest is over. Press Finish quest or Restart.'); return; }
     // tapping the monster you stand on reopens the fight
     const at = here(run);
-    const sq = E.square(target[0], target[1]);
-    if (at && at[0] === sq[0] && at[1] === sq[1] && E.livingMonsterAt(run, at[0], at[1]) >= 0) { openFight(); return; }
+    if (at && sameSquare(at, target) && E.livingMonsterAt(run, at[0], at[1]) >= 0) { engage(); return; }
     if (torchFirst()) return;
     const plan = planRoute(target);
     if (!plan) return;
@@ -228,6 +261,7 @@ function walk(target) {
         toast(plan.error + (plan.out ? (run.stamina > 0 ? ' Use “+1 move” (Stamina) or end the round.' : ' End the round.') : ''), 'danger');
         return;
     }
+    if (!plan.cells || !plan.cells.length) return;
     mutate((r) => {
         const path = lastPath(r);
         for (const [c, rr] of plan.cells) {
@@ -241,6 +275,7 @@ function walk(target) {
                 r.taken.push(k);
                 set(r, it, r[it] + 1);
                 log(r, 'Picked up 1 ' + it[0].toUpperCase() + it.slice(1) + '.');
+                toast({ food: '🍞', torch: '🔥', scroll: '📜', key: '🔑' }[it] + ' Picked up 1 ' + it[0].toUpperCase() + it.slice(1) + '.', 'success');
             }
             if (E.terrain(c, rr) === 'E') {
                 r.exit = true;
@@ -249,9 +284,15 @@ function walk(target) {
                 break;
             }
         }
+        // a tap that ends on a chest means you stop there: the chest is collected
+        const [ec, er] = plan.cells[plan.cells.length - 1];
+        if (!r.exit) collectChest(r, ec, er);
     });
-    const now = here(run), sq2 = E.square(target[0], target[1]);
-    if (E.livingMonsterAt(run, sq2[0], sq2[1]) >= 0 && now[0] === sq2[0] && now[1] === sq2[1]) openFight();
+    const now = here(run);
+    if (E.livingMonsterAt(run, now[0], now[1]) >= 0 && sameSquare(now, target)) {
+        keepMessages = true; // show the pickups of this move together with the fight
+        try { engage(); } finally { keepMessages = false; }
+    }
 }
 
 svg.addEventListener('pointerdown', (e) => {
@@ -260,7 +301,7 @@ svg.addEventListener('pointerdown', (e) => {
     if (targeting) { const cell = cellAt(p); if (cell) applyTarget(cell); return; }
     if (tool === 'erase') {
         const t = e.target.closest('.tbf-stroke');
-        if (t) mutate((r) => { r.strokes.splice(Number(t.dataset.i), 1); r.moveBase = Math.min(r.moveBase, TBF.pathSteps(r.strokes)); });
+        if (t) mutate((r) => { r.strokes.splice(Number(t.dataset.i), 1); r.moveBase = Math.min(r.moveBase, steps(r.strokes)); });
         return;
     }
     if (tool === 'pen') {
@@ -351,7 +392,7 @@ function fitMap() {
         // height left in the centre column under the toolbar; use 90% of it
         // the full sheet is taller: give it more of the height so the map itself keeps its size
         const availH = board.getBoundingClientRect().height - 4;
-        const maxW = window.innerWidth - (SH ? 340 : 680) - 4 * 16 - 8 * 4;
+        const maxW = window.innerWidth - 2 * 320 - 4 * 16 - 8 * 4; // two side rails of 320px
         const scale = Math.min(availH / H, maxW / W);
         board.style.width = Math.floor(W * scale + 2) + 'px';
         map.style.width = Math.floor(W * scale * zoom) + 'px';
@@ -392,6 +433,12 @@ function render() {
     renderPanel();
     renderInk();
     renderMessage();
+}
+
+// A new quest starts with the character you played last; the pop-up only asks the very first time
+if (!run.cls && TBF.CLASSES[Store.getPref('lastClass', '')]) {
+    startOver(run, Store.getPref('lastClass'));
+    save();
 }
 
 setTool(tool);
