@@ -457,6 +457,29 @@ test('pop-ups: the page behind is inert while open, focus comes back when closed
     assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'end-round', 'focus returned');
 });
 
+test('redo with Ctrl/⌘+Shift+Z and Ctrl+Y; Escape closes each pop-up', async (page, h) => {
+    await h.open({});
+    await h.tap(9, 17);
+    const key = async (k, shift, ctrl) => {
+        const mod = ctrl ? 'Control' : 'Meta';
+        await page.keyboard.down(mod); if (shift) await page.keyboard.down('Shift');
+        await page.keyboard.press(k);
+        if (shift) await page.keyboard.up('Shift'); await page.keyboard.up(mod);
+        await wait(150);
+    };
+    await key('z'); assert.deepStrictEqual(await h.pos(), [9, 19], 'undone');
+    await key('z', true); assert.deepStrictEqual(await h.pos(), [9, 17], 'redone with Shift+Z');
+    await key('z'); await key('y', false, true); assert.deepStrictEqual(await h.pos(), [9, 17], 'redone with Ctrl+Y');
+    // Escape: fight, torch, character pop-ups
+    await h.open({ cls: 'wizard', strength: 1 }, [8, 14]);
+    await h.tap(8, 13); assert.ok(await h.isOpen('fight-modal'));
+    await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('fight-modal')), 'fight closed');
+    await h.open({}, [14, 6]); await h.endRound(); assert.ok(await h.isOpen('torch-modal'));
+    await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('torch-modal')), 'torch closed');
+    await h.click('#change-class'); assert.ok(await h.isOpen('class-modal'));
+    await page.keyboard.press('Escape'); await wait(); assert.ok(!(await h.isOpen('class-modal')), 'character closed');
+});
+
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();
