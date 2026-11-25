@@ -303,7 +303,8 @@ REFERENCES = {
     },
 }
 
-# What each journal line of the sheet counts (read from its icon): monster | boss | chest
+# What each journal line of the sheet counts (read from its icon): monster | boss | chest,
+# or an item collected from the map: food | torch | scroll | key
 JOURNAL = {
     101: ["monster", "chest", "boss"],
     102: ["monster","monster","chest"],

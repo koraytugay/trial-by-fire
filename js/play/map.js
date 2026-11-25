@@ -301,6 +301,9 @@ function walk(target) {
                 set(r, it, r[it] + 1);
                 const item = TBF.ITEMS.find((x) => x.id === it);
                 log(r, 'Picked up 1 ' + item.label + '.');
+                // some journals count collected items (e.g. a food or key line)
+                const line = E.journalLine(it);
+                if (line >= 0) r.journal[line]++;
                 toast(item.icon + ' Picked up 1 ' + item.label + '.', 'success');
             }
             if (E.terrain(c, rr) === 'E') {
