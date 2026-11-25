@@ -147,7 +147,9 @@ function renderInk() {
     if (drawing) {
         node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
     }
-    if (hover && (tool === 'path' || tool === 'cross')) {
+    // read-only (quest over, saved, or viewed from History): normal pointer, no highlight
+    map.dataset.tool = isOver() ? '' : tool;
+    if (hover && !isOver() && (tool === 'path' || tool === 'cross')) {
         let bad = false;
         if (E && tool === 'path' && run.cls && !run.penUp) {
             const plan = planRoute(hover);

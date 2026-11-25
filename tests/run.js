@@ -518,6 +518,9 @@ test('History of one quest: View opens the finished game read-only; Restart star
     assert.strictEqual(shown, finished.strokes.length, 'the final map');
     await h.tap(9, 19); // read-only
     assert.strictEqual(await page.evaluate(() => run.strokes.length), shown);
+    const cursor = await page.evaluate(() => getComputedStyle(document.getElementById('ink')).cursor);
+    assert.strictEqual(cursor, 'auto', 'normal pointer');
+    assert.strictEqual(await page.$$eval('#ink .tbf-hover', (e) => e.length), 0, 'no tile highlight');
     let dialogs = 0;
     page.removeAllListeners('dialog'); page.on('dialog', (d) => { dialogs++; d.accept(); });
     await h.click('#restart'); await wait(400);
