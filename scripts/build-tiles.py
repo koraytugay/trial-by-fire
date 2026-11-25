@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -165,6 +165,18 @@ REFERENCES = {
         "start": [(16, 18)],
         "exit": [(1, 1)],
     },
+    113: {
+        "wall": [(3, 0), (7, 1), (0, 3)],
+        "floor": [(1, 0), (4, 2), (10, 2)],
+        "spikes": [(11, 11), (8, 14), (6, 15)],
+        "hole": [(7, 0), (9, 4), (3, 16)],
+        "food": [(16, 14), (12, 17)],
+        "torch": [(15, 9), (5, 17)],
+        "chest": [(16, 3), (1, 8)],
+        "scroll": [(11, 4), (2, 13)],
+        "start": [(16, 18)],
+        "exit": [(1, 1)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest
@@ -181,11 +193,13 @@ JOURNAL = {
     110: ["monster","monster","chest"],
     111: ["monster","monster","chest"],
     112: ["monster","monster","boss","chest"],
+    113: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    113: {"9,8": 0, "6,12": 0, "11,13": 0, "5,2": 1},
     112: {"14,2": 0, "13,6": 0, "6,9": 0, "8,13": 0, "14,13": 0, "12,16": 0, "2,17": 0, "8,1": 1, "6,3": 1, "8,5": 1, "3,12": 1, "4,1": 2},
     111: {"9,5": 0, "4,8": 0, "15,15": 0, "11,16": 0, "15,1": 1, "3,5": 1, "15,5": 1, "15,10": 1, "13,13": 1},
     110: {"4,3": 0, "5,6": 0, "11,9": 0, "13,11": 0, "7,12": 0, "6,15": 0, "12,3": 1, "15,14": 1, "1,16": 1},
