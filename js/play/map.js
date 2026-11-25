@@ -98,9 +98,11 @@ function renderInk() {
                 }
             }
             // 3) draw; where a piece does not start where the last one ended, join them
-            const width = (past) => unit * (past ? 0.06 : 0.10);
+            // a finished quest is shown a little bolder so the whole route reads well
+            const over = !!outcome(run) || run.status === 'finished';
+            const width = (past) => unit * (over ? 0.08 : past ? 0.06 : 0.10);
             segs.forEach((g, j) => {
-                const cls = g.past ? 'tbf-ink-locked' : 'tbf-ink-path';
+                const cls = g.past ? (over ? 'tbf-ink-locked tbf-ink-done' : 'tbf-ink-locked') : 'tbf-ink-path';
                 const prev = segs[j - 1];
                 if (prev && Math.hypot(prev.e[0] - g.s[0], prev.e[1] - g.s[1]) > 0.5) {
                     e.appendChild(node('line', { x1: prev.e[0], y1: prev.e[1], x2: g.s[0], y2: g.s[1], class: cls, 'stroke-width': width(g.past) }));
@@ -133,11 +135,15 @@ function renderInk() {
         }
     }
 
-    // You are here
+    // You are here; once the quest is over, the last square gets the same cross as every stop
     const lp = lastPath(run);
     if (lp) {
         const [cx, cy] = center(...lp.cells[lp.cells.length - 1]);
-        node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here', 'stroke-width': unit * 0.07 });
+        if (outcome(run) || run.status === 'finished') {
+            node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
+        } else {
+            node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here', 'stroke-width': unit * 0.07 });
+        }
     }
 
     if (drawing) {
@@ -172,17 +178,28 @@ function renderSheetMarks() {
         t.textContent = str;
     };
     text(T.cls, TBF.CLASSES[run.cls].name, 'start');
-    // Stats: points you have are coloured in, points you lost or spent are crossed out
+    // Speed and Strength show this round: the points you have this round are coloured in
+    // (Stamina bought for extra moves or put into a fight adds boxes), and the ones used are
+    // crossed out. Both start fresh every round.
+    const over = !!outcome(run) || run.status === 'finished';
+    const round = {
+        speed: { have: moveLimit(), used: over ? 0 : movedThisRound() },
+        strength: { have: effStrength() + (run.fightSt || 0), used: over ? 0 : (run.strUsed || 0) + (run.fightSt || 0) },
+    };
+    // Health and Stamina: points you have are coloured in, points lost or spent are crossed out
     for (const k of ['speed', 'strength', 'health', 'stamina']) {
         const shapes = M[k];
-        const have = Math.min(run[k], shapes.length);
-        const peak = Math.min(Math.max(run.peak && run.peak[k] || 0, run[k]), shapes.length);
+        const rk = round[k];
+        const have = Math.min(rk ? rk.have : run[k], shapes.length);
+        const peak = rk ? 0 : Math.min(Math.max(run.peak && run.peak[k] || 0, run[k]), shapes.length);
+        const usedNow = rk ? Math.min(rk.used, have) : 0;
         shapes.forEach((f, i) => {
             if (i < have) {
                 const b = R(f);
                 if (k === 'health') node('circle', { cx: b.x + b.w / 2, cy: b.y + b.h / 2, r: b.w * 0.38, class: 'tbf-mark-fill' });
                 else if (k === 'stamina') node('path', { d: 'M' + (b.x + b.w / 2) + ' ' + (b.y + b.h * 0.12) + 'L' + (b.x + b.w * 0.88) + ' ' + (b.y + b.h / 2) + 'L' + (b.x + b.w / 2) + ' ' + (b.y + b.h * 0.88) + 'L' + (b.x + b.w * 0.12) + ' ' + (b.y + b.h / 2) + 'Z', class: 'tbf-mark-fill' });
                 else node('rect', { x: b.x + b.w * 0.15, y: b.y + b.h * 0.15, width: b.w * 0.7, height: b.h * 0.7, class: 'tbf-mark-fill' });
+                if (i < usedNow) cross(f);
             } else if (i < peak) cross(f);
         });
     }
@@ -250,12 +267,14 @@ function planRoute(target) {
     return plan;
 }
 function walk(target) {
+    dbg('tap', { target, from: here(run), itemAtTarget: E.data.items[E.key(target[0], target[1])] || null, terrain: E.terrain(target[0], target[1]) });
     if (outcome(run)) { toast('The quest is over. Press Finish quest or Restart.'); return; }
     // tapping the monster you stand on reopens the fight
     const at = here(run);
     if (at && sameSquare(at, target) && E.livingMonsterAt(run, at[0], at[1]) >= 0) { engage(); return; }
     if (torchFirst()) return;
     const plan = planRoute(target);
+    dbg('route', plan);
     if (!plan) return;
     if (plan.error) {
         toast(plan.error + (plan.out ? (run.stamina > 0 ? ' Use “+1 move” (Stamina) or end the round.' : ' End the round.') : ''), 'danger');
@@ -269,9 +288,11 @@ function walk(target) {
             const k = E.key(c, rr);
             if (E.doorClosed(r, c, rr)) { r.key--; r.opened.push(k); log(r, 'Opened a door with a Key.'); }
             const it = E.itemAt(r, c, rr);
-            if (it && it !== 'chest' && r[it] >= TBF.LIMITS[it]) {
+            if (E.data.items[k]) dbg('walk over item', { at: [c, rr], item: E.data.items[k], available: it });
+            if (it === 'chest') collectChest(r, c, rr); // house rule: passing over a chest collects it
+            else if (it && r[it] >= TBF.LIMITS[it]) {
                 toast('Your ' + it + ' slots are full: the ' + it + ' stays on the map.');
-            } else if (it && it !== 'chest') {
+            } else if (it) {
                 r.taken.push(k);
                 set(r, it, r[it] + 1);
                 log(r, 'Picked up 1 ' + it[0].toUpperCase() + it.slice(1) + '.');
@@ -284,9 +305,6 @@ function walk(target) {
                 break;
             }
         }
-        // a tap that ends on a chest means you stop there: the chest is collected
-        const [ec, er] = plan.cells[plan.cells.length - 1];
-        if (!r.exit) collectChest(r, ec, er);
     });
     const now = here(run);
     if (E.livingMonsterAt(run, now[0], now[1]) >= 0 && sameSquare(now, target)) {

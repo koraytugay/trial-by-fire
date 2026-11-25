@@ -118,6 +118,7 @@
 .tbf-ink-path   { fill: none; stroke: var(--kt-accent); stroke-linecap: round; stroke-linejoin: round; }
 /* Path of rounds already ended: same blue ink as everything written on the sheet */
 .tbf-ink-locked { fill: none; stroke: var(--kt-accent); stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; }
+.tbf-ink-locked.tbf-ink-done { opacity: 1; } /* a finished quest: the whole route solid */
 .tbf-ink-dot    { fill: var(--kt-accent); }
 .tbf-here       { fill: none; stroke: var(--kt-accent); pointer-events: none; }
 .tbf-ink-stop   { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
@@ -281,8 +282,8 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
     margin: 0 auto;
     padding: var(--kt-space-2) var(--kt-space-4) 0;
 }
-/* The map sits in the middle of the height left under the title */
-.tbf-board { justify-content: center; }
+/* The map starts at the top, level with the two rails */
+.tbf-board { justify-content: flex-start; }
 
 /* Navigation + Start over: four equal buttons in one row */
 .tbf-side > .tbf-header {
@@ -351,3 +352,9 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
 .tbf-log { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
 .tbf-log .tbf-scroll { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
 .tbf-board { align-items: center; }
+
+/* Right rail: option groups (Move, Rest, Scroll), End round last */
+.tbf-group { display: flex; flex-direction: column; gap: var(--kt-space-1); }
+.tbf-group + .tbf-group { padding-top: var(--kt-space-3); border-top: 1px solid var(--kt-divider); }
+.tbf-group__title { font-size: var(--kt-fs-sm); font-weight: var(--kt-weight-bold); }
+.tbf-turn .tbf-rests { padding-top: 0; border-top: 0; }

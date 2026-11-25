@@ -22,18 +22,22 @@ G.cw = (G.x1 - G.x0) / quest.cols;
 G.ch = (G.y1 - G.y0) / quest.rows;
 
 document.title = 'Trial by Fire · #' + quest.n;
-$('quest-num').textContent = 'Quest #' + quest.n + ' · Book ' + quest.book;
+$('quest-num').textContent = 'Book ' + quest.book + ' · Quest #' + quest.n;
 $('quest-title').textContent = quest.subtitle;
 // The line under each paper sheet: either a hint or a special rule that changes the game
 {
     const m = quest.rule.match(/^RULE:\s*(.*)$/i);
-    const label = document.createElement('div');
-    label.className = 'kt-fs-sm ' + (m ? 'kt-text-warning' : 'kt-text-muted');
-    label.textContent = m ? 'Special rule' : 'Hint';
+    // a hint is just the sentence; a special rule keeps its label because it changes the game
+    if (m) {
+        const label = document.createElement('div');
+        label.className = 'kt-fs-sm kt-text-warning';
+        label.textContent = 'Special rule';
+        $('quest-rule').append(label);
+    }
     const text = document.createElement('div');
     text.className = m ? '' : 'kt-text-secondary';
     text.textContent = m ? m[1] : quest.rule;
-    $('quest-rule').append(label, text);
+    $('quest-rule').append(text);
 }
 const prev = QUESTS[qIndex - 1], next = QUESTS[qIndex + 1];
 $('prev-quest').href = prev ? 'play.html?q=' + prev.n : '#';
@@ -52,6 +56,28 @@ let run = Store.loadRun(quest.n) || TBF.newRun(quest);
 for (const k of ['taken', 'opened', 'killed']) run[k] = run[k] || [];
 const undoStack = [];
 const redoStack = [];
+
+// ---------- Debug log ----------
+// Everything that happens is written to the browser console (prefix [TBF]) and kept in a list.
+// To share it: open the console and run  copy(tbfLog())  then paste.
+const DEBUG = [];
+function snapshot(r) {
+    r = r || run;
+    const p = lastPath(r);
+    return {
+        round: r.round + 1, pos: p ? p.cells[p.cells.length - 1] : null, moved: movedThisRound(), limit: moveLimit(),
+        hp: r.health, st: r.stamina, str: r.strength, strUsed: r.strUsed || 0,
+        food: r.food, torch: r.torch, scroll: r.scroll, key: r.key,
+        journal: (r.journal || []).slice(), taken: (r.taken || []).slice(), killed: (r.killed || []).slice(),
+        weak: !!r.weak, exit: !!r.exit,
+    };
+}
+function dbg(event, data) {
+    const entry = { t: new Date().toISOString().slice(11, 19), quest: quest.n, event, data };
+    DEBUG.push(entry);
+    console.log('[TBF] ' + event, data || '');
+}
+window.tbfLog = () => JSON.stringify({ quest: quest.n, now: snapshot(), events: DEBUG }, null, 1);
 
 let keepMessages = false; // true while one tap leads to several actions (walk, then fight)
 let healthFlash = 0; // when Health was last lost, to flash it on the sheet
@@ -84,6 +110,7 @@ function mutate(fn) {
     redoStack.length = 0;
     save();
     render();
+    dbg('state', snapshot());
 }
 function undo() {
     if (!undoStack.length) return;
@@ -200,6 +227,7 @@ function passRound(r) {
     r.weak = false;
     r.killedThisRound = false;
     r.strUsed = 0;
+    r.fightSt = 0; // Stamina added to fights this round
     r.phase = false;
     r.torchNeed = [];   // why this round needs torches (torch box, shadow start)
     r.torchPending = 0; // torches waiting for the player's choice: use them, or play weak
@@ -283,7 +311,9 @@ $('torch-weak').addEventListener('click', () => {
 
 // Stopping on a chest collects it (counted in the journal)
 function collectChest(r, c, rr) {
-    if (E.itemAt(r, c, rr) !== 'chest') return;
+    const it = E.itemAt(r, c, rr);
+    dbg('chest check', { at: [c, rr], itemHere: E.data.items[E.key(c, rr)] || null, available: it, alreadyTaken: (r.taken || []).includes(E.key(c, rr)) });
+    if (it !== 'chest') return;
     r.taken.push(E.key(c, rr));
     const line = E.journalLine('chest');
     if (line >= 0) r.journal[line]++;
@@ -293,6 +323,7 @@ function collectChest(r, c, rr) {
 
 // End-of-round map effects: chest, spikes, hole, monster threat
 function closeRound(r) {
+    dbg('closing round', { round: r.round + 1, cellsThisRound: roundCells(r), pos: here(r) });
     if (!E || r.exit) return;
     const cells = roundCells(r);
     const pos = here(r);
@@ -309,6 +340,7 @@ function closeRound(r) {
 }
 
 function endRound() {
+    dbg('END ROUND pressed', snapshot());
     if (run.round >= rounds.length) return;
     if (torchFirst()) return;
     // nothing done yet this round: probably a slip, so ask (moving even one tile skips this)

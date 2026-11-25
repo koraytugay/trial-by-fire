@@ -165,15 +165,14 @@ test('use a scroll first: +1 Strength turns a hard fight into an auto-kill', asy
     assert.ok(await h.isOpen('fight-modal'));
     assert.ok(!(await h.hidden('#fight-scroll')), 'scroll button shown');
     await h.click('#fight-scroll');
-    assert.ok(await h.isOpen('scroll-modal'));
-    for (const b of await page.$$('#scroll-choices .kt-choice')) if ((await b.evaluate((e) => e.textContent)).includes('Gain 1 Strength')) { await b.click(); break; }
-    await wait(300);
+    assert.ok(!(await h.isOpen('fight-modal')), 'fight pop-up closed');
+    await h.click('#scroll-options [data-fx="strength"]');
     const s = await h.state();
     assert.strictEqual(s.killed.length, 1, 'Strength 3 now: the goblin dies without a pop-up');
     assert.ok(!(await h.isOpen('fight-modal')));
 });
 
-test('pickups are kept and shown with the fight; a tap ending on a chest collects it', async (page, h) => {
+test('pickups are kept and shown with the fight; walking over a chest collects it', async (page, h) => {
     await h.open({ cls: 'thief' }, [15, 15]);
     await h.tap(13, 13); // over the food (14,15) onto the skeleton: auto-kill
     let s = await h.state();
@@ -181,11 +180,11 @@ test('pickups are kept and shown with the fight; a tap ending on a chest collect
     const msg = await h.text('#message');
     assert.match(msg, /Picked up 1 Food/);
     assert.match(msg, /Defeated/);
-    await h.open({ cls: 'thief' }, [15, 16]);
-    await h.tap(14, 16); // stop on the chest, then walk on in the same round
-    await h.tap(15, 16);
+    await h.open({ cls: 'thief' }, [17, 9]);
+    await h.tap(15, 7); // the route passes over the chest at (15,8) on the way to the goblin
     s = await h.state();
-    assert.strictEqual(s.journal[1], 1, 'chest counted although the round did not end on it');
+    assert.strictEqual(s.journal[1], 1, 'house rule: walking over a chest collects it');
+    assert.ok(s.taken.includes('15,8'));
 });
 
 test('Restart keeps the character; Change character starts over as another', async (page, h) => {
@@ -226,6 +225,27 @@ test('ending a round without moving asks first; after moving it does not', async
     await h.endRound();
     assert.strictEqual(asked.length, 1, 'not asked after moving');
     assert.strictEqual((await h.state()).round, 1);
+});
+
+test('sheet: Speed and Strength boxes show this round (used crossed, Stamina adds, reset next round)', async (page, h) => {
+    await h.open({ cls: 'thief' }, [5, 4]); // Speed 5, Strength 3
+    const marks = () => page.evaluate(() => {
+        const M = SHEETS[101].marks, [W, H] = SHEETS[101].size;
+        const count = (k, cls) => [...document.querySelectorAll('#ink .' + cls)].filter((e) => {
+            const b = e.getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+            return M[k].some((f) => cx > f[0] * W && cx < f[2] * W && cy > f[1] * H && cy < f[3] * H);
+        }).length;
+        return { speedFill: count('speed', 'tbf-mark-fill'), speedX: count('speed', 'tbf-mark-cross'), strX: count('strength', 'tbf-mark-cross') };
+    });
+    await h.tap(4, 4); // 1 move, goblin 3 HP: uses 3 Strength
+    let m = await marks();
+    assert.deepStrictEqual([m.speedFill, m.speedX, m.strX], [5, 1, 3]);
+    await h.click('#extra-move');
+    m = await marks();
+    assert.strictEqual(m.speedFill, 6, '+1 move adds a box');
+    await h.endRound();
+    m = await marks();
+    assert.deepStrictEqual([m.speedFill, m.speedX, m.strX], [5, 0, 0], 'fresh next round');
 });
 
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
@@ -270,7 +290,8 @@ test('key, chest, door, exit, Finish quest, History', async (page, h) => {
     await h.tap(0, 2);
     await h.endRound();
     s = await h.state();
-    assert.strictEqual(s.journal[1], 1, 'chest counted when stopping on it');
+    assert.ok(s.journal[1] >= 1, 'chest counted');
+    const chests = s.journal[1];
     await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.penUp = true; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY);
     await page.reload(); await wait(300);
     await h.tap(16, 3);
@@ -283,7 +304,7 @@ test('key, chest, door, exit, Finish quest, History', async (page, h) => {
     assert.ok(!(await h.hidden('#finish')), 'Finish quest shown');
     await h.click('#finish');
     await page.goto(page.url().replace(/play\.html.*/, 'history.html'));
-    assert.match(await h.text('tbody tr'), /Escaped\s*18/);
+    assert.match(await h.text('tbody tr'), new RegExp('Escaped\\s*' + (13 + 5 * chests)));
 });
 
 test('0 Health: you die, Finish quest records it', async (page, h) => {
@@ -293,24 +314,20 @@ test('0 Health: you die, Finish quest records it', async (page, h) => {
     assert.ok(await h.hidden('#end-round'));
 });
 
-test('scrolls: walk through walls, kill, teleport, caps', async (page, h) => {
+test('scrolls: effects listed in the right rail; walls, kill, caps', async (page, h) => {
     await h.open({ cls: 'wizard', strength: 6 });
-    await h.click('#use-scroll');
-    const off = await page.$$eval('#scroll-choices .kt-choice', (bs) => bs.filter((b) => b.disabled).map((b) => b.textContent));
-    assert.ok(off.some((t) => t.includes('Gain 1 Strength')), 'Strength already full');
-    const pick = async (label) => {
-        for (const b of await page.$$('#scroll-choices .kt-choice')) if ((await b.evaluate((e) => e.textContent)).includes(label)) { await b.click(); await wait(300); return; }
-        throw new Error(label);
-    };
-    await pick('Walk through walls');
+    const off = await page.$$eval('#scroll-options button', (bs) => bs.filter((b) => b.disabled).map((b) => b.dataset.fx));
+    assert.ok(off.includes('strength'), 'Strength already full');
+    assert.ok(!off.includes('health'));
+    await h.click('#scroll-options [data-fx="phase"]');
     await h.tap(6, 19);
     assert.deepStrictEqual(await h.pos(), [6, 19], 'through the wall');
-    await h.click('#use-scroll'); await wait(200);
-    await pick('Instantly kill');
+    await h.click('#scroll-options [data-fx="kill"]');
     await h.tap(2, 1);
     assert.deepStrictEqual((await h.state()).killed, [], 'not the boss');
     await h.tap(2, 18);
     assert.strictEqual((await h.state()).killed.length, 1);
+    assert.ok(await page.$eval('#scroll-options [data-fx="health"]', (b) => b.disabled), 'no scrolls left');
 });
 
 test('full item slots: the item stays on the map', async (page, h) => {

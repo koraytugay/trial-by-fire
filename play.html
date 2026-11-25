@@ -14,13 +14,13 @@
         <aside class="tbf-side tbf-rail">
             <div class="kt-card">
                 <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-3)">
+                    <h1 class="kt-m-0 kt-fs-lg" id="quest-title">Quest</h1>
+                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="quest-rule"></div>
                     <div class="tbf-quest-nav">
                         <a class="kt-btn kt-btn--sm kt-btn--ghost kt-btn--icon" id="prev-quest" href="#" aria-label="Previous quest" title="Previous quest">←</a>
                         <span class="kt-eyebrow" id="quest-num">Quest</span>
                         <a class="kt-btn kt-btn--sm kt-btn--ghost kt-btn--icon" id="next-quest" href="#" aria-label="Next quest" title="Next quest">→</a>
                     </div>
-                    <h1 class="kt-m-0 kt-fs-lg" id="quest-title">Quest</h1>
-                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="quest-rule"></div>
                 </div>
             </div>
             <!-- quest actions, then page navigation -->
@@ -80,31 +80,37 @@
                 <span id="target-text"></span>
                 <button class="kt-btn kt-btn--sm kt-ml-auto" type="button" id="target-cancel">Cancel</button>
             </div>
-            <div class="kt-card">
-                <div class="kt-card__header">
-                    <div class="kt-card__title" id="round-title">Round</div>
-                    <span class="kt-badge kt-badge--soft-danger kt-ml-auto" id="round-weak" hidden title="No Torch: only 1 Speed and 1 Strength this round">Weak round</span>
-                </div>
+            <!-- what happened / what this round costs, then the extra options, End round last -->
+            <div class="kt-card tbf-actions-card">
                 <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-3)">
                     <div class="kt-alert tbf-message" id="message" role="status" aria-live="polite"></div>
-                    <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="finish" hidden>🏁 Finish quest</button>
-                    <div id="round-pay"></div>
-                    <!-- this round's moves and actions -->
+                    <div class="kt-cluster" style="--kt-gap: var(--kt-space-2)" id="round-status">
+                        <span id="round-pay"></span>
+                        <span class="kt-badge kt-badge--soft-danger" id="round-weak" hidden title="No Torch: only 1 Speed and 1 Strength this round">Weak round</span>
+                    </div>
                     <div class="tbf-turn">
-                        <div class="tbf-turn__moves">
-                            <div class="kt-split kt-fs-sm"><span id="turn-title">Moves</span><span class="kt-num" id="round-moves"></span></div>
-                            <div class="kt-progress"><div class="kt-progress__bar" id="moves-fill"></div></div>
+                        <div class="tbf-group">
+                            <div class="tbf-group__title">Move</div>
+                            <div class="tbf-rests">
+                                <button class="kt-btn kt-btn--sm" type="button" id="extra-move" title="Spend 1 Stamina for 1 more tile this round"><span>One more move</span><span>−1 ⚡</span></button>
+                            </div>
+                        </div>
+                        <div class="tbf-group">
+                            <div class="tbf-group__title">Rest <span class="kt-text-muted">· skips the round</span></div>
+                            <div class="tbf-rests">
+                                <button class="kt-btn kt-btn--sm" type="button" id="rest" title="Skip this round: +2 Stamina"><span>Rest</span><span>+2 ⚡</span></button>
+                                <button class="kt-btn kt-btn--sm" type="button" id="rest-eat" title="Skip this round and eat: +2 Stamina, −1 Food, +1 Health"><span>Rest &amp; eat</span><span>+2 ⚡ +1 ❤️ −1 🍞</span></button>
+                                <button class="kt-btn kt-btn--sm" type="button" id="long-rest" title="Skip 2 rounds: +3 Stamina, +1 Health"><span>Rest 2 rounds</span><span>+3 ⚡ +1 ❤️</span></button>
+                            </div>
+                        </div>
+                        <div class="tbf-group">
+                            <div class="tbf-group__title">Scroll <span class="kt-text-muted" id="scroll-count"></span></div>
+                            <div class="tbf-rests" id="scroll-options"></div>
                         </div>
                         <button class="kt-btn kt-btn--block tbf-manual" type="button" id="fight-open" title="Fight the monster you are on">⚔ Fight…</button>
-                        <button class="kt-btn kt-btn--block" type="button" id="extra-move" title="Spend 1 Stamina for 1 more tile this round">+1 move (−1 ⚡)</button>
-                        <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="end-round" title="End round (Space or Enter)">End round</button>
                     </div>
-                    <div class="tbf-rests">
-                        <button class="kt-btn kt-btn--sm" type="button" id="rest" title="Skip this round: +2 Stamina"><span>Rest</span><span>+2 ⚡</span></button>
-                        <button class="kt-btn kt-btn--sm" type="button" id="rest-eat" title="Skip this round and eat: +2 Stamina, −1 Food, +1 Health"><span>Rest &amp; eat</span><span>+2 ⚡ +1 ❤️ −1 🍞</span></button>
-                        <button class="kt-btn kt-btn--sm" type="button" id="long-rest" title="Skip 2 rounds: +3 Stamina, +1 Health"><span>Rest 2 rounds</span><span>+3 ⚡ +1 ❤️</span></button>
-                        <button class="kt-btn kt-btn--sm" type="button" id="use-scroll" title="Use a scroll from your inventory"><span>📜 Use a scroll…</span><span id="scroll-count"></span></button>
-                    </div>
+                    <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="end-round" title="End round (Space or Enter)">End round</button>
+                    <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="finish" hidden>🏁 Finish quest</button>
                 </div>
             </div>
             <div class="kt-card tbf-scorecard">
@@ -125,7 +131,7 @@
                     <div class="kt-text-muted kt-fs-sm tbf-manual" id="score-breakdown"></div>
                 </div>
             </div>
-            <div class="kt-card tbf-log">
+            <div class="kt-card tbf-log" hidden>
                 <div class="kt-card__header"><div class="kt-card__title">Log</div></div>
                 <div class="kt-card__body tbf-scroll"><div class="kt-stack kt-fs-sm" style="--kt-gap: var(--kt-space-1)" id="log"></div></div>
             </div>

@@ -236,34 +236,43 @@ function applyTarget(cell) {
     afterScroll();
 }
 
-function openScrollModal() {
-    if (!run.cls) { toast('Choose a class first', 'danger'); return; }
-    if (run.scroll < 1) { toast('You have no scroll. Pick one up first.', 'danger'); return; }
-    const box = $('scroll-choices');
-    box.replaceChildren();
-    for (const fx of SCROLL_EFFECTS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'kt-choice';
-        b.innerHTML = '<span class="kt-choice__key"></span><span class="kt-choice__label"></span>';
-        b.firstChild.textContent = fx.icon;
-        b.lastChild.textContent = fx.label;
-        // an effect that would go past the boxes on the sheet is not offered
-        const full = { health: run.health >= TBF.LIMITS.health, stamina: run.stamina >= TBF.LIMITS.stamina,
-            strength: run.strength >= TBF.LIMITS.strength, speed: run.speed >= TBF.LIMITS.speed,
-            food: run.food >= TBF.LIMITS.food, torch: run.torch >= TBF.LIMITS.torch, key: run.key >= TBF.LIMITS.key };
-        b.disabled = (fx.id === 'kill' && E && !killable().length) || (fx.id === 'teleport' && !lastPath(run))
-            || (fx.id === 'phase' && run.phase) || run.exit || !!full[fx.id];
-        b.addEventListener('click', () => useScroll(fx.id));
-        box.appendChild(b);
-    }
-    $('scroll-modal').classList.add('is-open');
+// The scroll effects as buttons in the right rail (each uses 1 scroll)
+const SCROLL_ROWS = {
+    health: ['Restore Health', '+1 ❤️'], stamina: ['Restore Stamina', '+2 ⚡'],
+    strength: ['Gain Strength', '+1 ✊'], speed: ['Gain Speed', '+1 🥾'],
+    food: ['Turn into Food', '+1 🍞'], torch: ['Turn into Torch', '+1 🔥'], key: ['Turn into Key', '+1 🔑'],
+    kill: ['Kill a monster', '💀 tap it'], teleport: ['Teleport', '✨ tap a visited tile'], phase: ['Walk through walls', '🧱 this round'],
+};
+for (const fx of SCROLL_EFFECTS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'kt-btn kt-btn--sm';
+    b.dataset.fx = fx.id;
+    b.title = fx.label + ' (uses 1 scroll)';
+    b.innerHTML = '<span></span><span></span>';
+    b.children[0].textContent = SCROLL_ROWS[fx.id][0];
+    b.children[1].textContent = SCROLL_ROWS[fx.id][1];
+    b.addEventListener('click', () => useScroll(fx.id));
+    $('scroll-options').appendChild(b);
 }
+// an effect is offered only when it can do something (and stays within the boxes of the sheet)
+function scrollUsable(id) {
+    if (!run.cls || run.scroll < 1 || outcome(run) || targeting) return false;
+    const full = { health: run.health >= TBF.LIMITS.health, stamina: run.stamina >= TBF.LIMITS.stamina,
+        strength: run.strength >= TBF.LIMITS.strength, speed: run.speed >= TBF.LIMITS.speed,
+        food: run.food >= TBF.LIMITS.food, torch: run.torch >= TBF.LIMITS.torch, key: run.key >= TBF.LIMITS.key };
+    if (full[id]) return false;
+    if (id === 'kill') return !E || killable().length > 0;
+    if (id === 'teleport') return !!lastPath(run);
+    if (id === 'phase') return !run.phase;
+    return true;
+}
+function renderScrolls() {
+    $('scroll-count').textContent = '· ' + (run.scroll || 0) + ' left';
+    for (const b of $('scroll-options').children) b.disabled = !scrollUsable(b.dataset.fx);
+}
+function openScrollModal() { renderScrolls(); } // kept for older callers: the scrolls are always on screen
 function closeScrollModal() { $('scroll-modal').classList.remove('is-open'); }
-$('use-scroll').addEventListener('click', openScrollModal);
-$('scroll-modal').addEventListener('click', (e) => {
-    if (e.target === $('scroll-modal') || e.target.closest('[data-close]')) closeScrollModal();
-});
 $('target-cancel').addEventListener('click', cancelTarget);
 
 // Fight pop-up. On a quest with map rules the monster's HP is known and fixed.
@@ -350,6 +359,7 @@ function doFight(hp, st, auto) {
         if (auto) toast('⚔ Defeated a ' + hp + ' HP monster with your Strength, no damage.', 'success');
         r.stamina -= st;
         r.strUsed = (r.strUsed || 0) + Math.min(strengthLeft(), hp);
+        r.fightSt = (r.fightSt || 0) + st;
         set(r, 'health', r.health - f.damage);
         const how = (st ? ' using ' + st + ' Stamina' : '') + (f.damage ? ': lost ' + f.damage + ' Health.' : ': no damage.');
         if (mi >= 0) {
@@ -378,7 +388,7 @@ function engage() {
 }
 
 // "Use a scroll first": close the fight, open the scrolls; the fight comes back afterwards
-$('fight-scroll').addEventListener('click', () => { closeFight(); openScrollModal(); });
+$('fight-scroll').addEventListener('click', () => { closeFight(); toast('📜 Pick a scroll effect on the right.'); });
 
 $('finish').addEventListener('click', () => {
     if (run.status === 'finished') return;
@@ -418,7 +428,6 @@ function renderPanel() {
     $('classes').hidden = true;
     if (!run.cls) openClassModal();
     $('change-class').disabled = $('restart').disabled = !run.cls;
-    $('scroll-count').textContent = run.scroll ? '×' + run.scroll : '';
     $('char-title').textContent = run.cls ? TBF.CLASSES[run.cls].name : 'Choose your character';
     $('weak-badge').hidden = !run.weak;
     const items = TBF.itemsLeft(run);
@@ -433,8 +442,6 @@ function renderPanel() {
 
     const over = run.round >= rounds.length;
     const kind = currentKind();
-    $('round-title').textContent = over ? 'Out of rounds' : 'Round ' + (run.round + 1) + ' of ' + rounds.length;
-    $('turn-title').textContent = 'Moves';
     $('fight-open').disabled = !run.cls || over || run.exit || (E ? monsterHere() < 0 : false);
     $('fight-open').classList.toggle('kt-btn--danger', E ? monsterHere() >= 0 : false);
     const pay = {
@@ -461,10 +468,8 @@ function renderPanel() {
 
     const moved = movedThisRound();
     const limit = moveLimit();
-    $('round-moves').textContent = moved + ' / ' + limit + (run.extra ? ' (+' + run.extra + ' ⚡)' : '');
-    $('moves-fill').style.width = (limit ? Math.min(100, moved / limit * 100) : 0) + '%';
     $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit;
-    $('use-scroll').disabled = !run.cls || run.scroll < 1 || run.exit || over;
+    renderScrolls();
 
     $('end-round').disabled = over || !run.cls || run.exit;
     for (const id of ['rest', 'rest-eat', 'long-rest']) $(id).disabled = over || !run.cls || run.exit || acted();
@@ -480,11 +485,11 @@ function renderPanel() {
     // once the quest is over, only Finish quest matters: hide the round's moves and actions
     document.querySelector('.tbf-turn').hidden = !!done;
     $('round-weak').hidden = !run.weak || !!done;
-    document.querySelector('.tbf-rests').hidden = !!done;
     $('round-pay').hidden = !!done || !$('round-pay').textContent;
+    $('round-status').hidden = $('round-pay').hidden && $('round-weak').hidden;
     if (end === 'died') { $('round-pay').textContent = '💀 You died: Health reached 0.'; $('round-pay').className = 'kt-text-danger'; }
     if (end === 'escaped') { $('round-pay').textContent = '🏁 You escaped!'; $('round-pay').className = 'kt-text-success'; }
-    for (const id of ['rest', 'rest-eat', 'long-rest', 'extra-move', 'use-scroll', 'fight-open']) if (end) $(id).disabled = true;
+    for (const id of ['rest', 'rest-eat', 'long-rest', 'extra-move', 'fight-open']) if (end) $(id).disabled = true;
     $('end-round').hidden = !!done;
     $('finish').hidden = !done;
     $('finish').disabled = run.status === 'finished';
