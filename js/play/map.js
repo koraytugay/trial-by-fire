@@ -318,6 +318,7 @@ function walk(target) {
 
 svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    if (run.status === 'finished') return; // a saved quest is read-only
     const p = toImage(e);
     if (targeting) { const cell = cellAt(p); if (cell) applyTarget(cell); return; }
     if (tool === 'erase') {

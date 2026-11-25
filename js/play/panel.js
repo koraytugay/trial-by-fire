@@ -401,7 +401,7 @@ function renderPanel() {
     updaters.forEach((u) => u());
     // a saved quest is read-only: the pen & paper counters and fields no longer change it
     const saved = run.status === 'finished';
-    for (const el of document.querySelectorAll('#stats button, #items button, #journal button, #exit, #bonus, #weak')) el.disabled = saved;
+    for (const el of document.querySelectorAll('#stats button, #items button, #journal button, #exit, #bonus, #weak, #pen-up, #tools button')) el.disabled = saved;
     if (!run.cls) openClassModal();
     $('change-class').disabled = $('restart').disabled = !run.cls;
     $('char-title').textContent = run.cls ? TBF.CLASSES[run.cls].name : 'Choose your character';
