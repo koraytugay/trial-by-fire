@@ -9,17 +9,21 @@
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-    <div class="kt-container kt-measure">
+    <div class="kt-container">
         <header class="kt-page-header">
             <h1 class="kt-page-title">Rules</h1>
         </header>
-        <nav class="kt-nav kt-mb-4" aria-label="Pages">
-            <a class="kt-nav__link" href="index.html">Quests</a>
-            <a class="kt-nav__link" href="history.html">History</a>
-            <a class="kt-nav__link" href="rules.html" aria-current="page">Rules</a>
-        </nav>
+        <!-- page links on the left, like the other pages -->
+        <div class="kt-split kt-mb-4">
+            <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
+                <a class="kt-nav__link" href="index.html">Quests</a>
+                <a class="kt-nav__link" href="history.html">History</a>
+                <a class="kt-nav__link" href="rules.html" aria-current="page">Rules</a>
+            </nav>
+        </div>
 
-        <div class="kt-stack" style="--kt-gap: var(--kt-space-5)">
+        <!-- the text keeps a readable width, centred under the full-width header -->
+        <div class="kt-stack kt-measure" style="--kt-gap: var(--kt-space-5); margin-inline: auto">
             <section>
                 <h2 class="kt-section-title">Goal</h2>
                 <p>Lead your character from the checkered start tile to the exit stairs before the round tracker runs out,

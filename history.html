@@ -13,11 +13,15 @@
         <header class="kt-page-header">
             <h1 class="kt-page-title">History</h1>
         </header>
-        <nav class="kt-nav kt-mb-4" aria-label="Pages">
-            <a class="kt-nav__link" href="index.html">Quests</a>
-            <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
-            <a class="kt-nav__link" href="rules.html">Rules</a>
-        </nav>
+        <!-- page links on the left, this page's own control on the right -->
+        <div class="kt-split kt-mb-4">
+            <nav class="kt-nav kt-nav--left kt-m-0 tbf-nav-inline" aria-label="Pages">
+                <a class="kt-nav__link" href="index.html">Quests</a>
+                <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
+                <a class="kt-nav__link" href="rules.html">Rules</a>
+            </nav>
+            <div id="page-actions"></div>
+        </div>
         <div class="kt-stat-row kt-mb-4" id="stats"></div>
         <div id="results"></div>
     </div>
@@ -34,11 +38,10 @@
         if (only && byN[only]) {
             document.querySelector('.kt-page-title').textContent = 'History · #' + only + ' ' + byN[only].subtitle;
             const back = document.createElement('a');
-            back.className = 'kt-btn kt-btn--sm';
+            back.className = 'kt-btn';
             back.href = 'play.html?q=' + only;
             back.textContent = '← Back to quest #' + only;
-            document.getElementById('results').before(back);
-            back.classList.add('kt-mb-3');
+            document.getElementById('page-actions').appendChild(back);
         }
 
         function render() {
