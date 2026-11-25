@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 115, 116, 117]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 115, 116, 117, 118]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -218,6 +218,21 @@ REFERENCES = {
         "start": [(0, 0)],
         "exit": [(20, 24)],
     },
+    118: {
+        "wall": [(0, 0), (7, 1), (3, 4)],
+        "floor": [(19, 0), (14, 5), (9, 14)],
+        "shadow": [(2, 1), (4, 2), (1, 3), (21, 22)],
+        "spikes": [(13, 21), (12, 22)],
+        "hole": [(0, 5), (8, 13), (2, 14)],
+        "food": [(1, 17), (16, 18)],
+        "torch": [(15, 11), (1, 14)],
+        "chest": [(3, 0), (4, 0)],
+        "key": [(20, 25)],
+        "scroll": [(9, 8), (21, 20)],
+        "door": [(18, 2)],
+        "start": [(0, 25)],
+        "exit": [(20, 1)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest
@@ -238,11 +253,13 @@ JOURNAL = {
     115: ["monster","monster","monster","chest"],
     116: ["monster","monster","monster","chest"],
     117: ["monster","monster","boss","chest"],
+    118: ["monster","monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    118: {"2,16": 0, "7,19": 0, "11,19": 0, "10,20": 0, "3,22": 0, "15,23": 0, "15,4": 1, "2,7": 1, "18,8": 1, "5,10": 1, "18,12": 1, "19,13": 1, "12,14": 1, "16,16": 1, "12,6": 2},
     117: {"5,2": 0, "2,4": 0, "5,6": 0, "13,7": 0, "7,8": 0, "11,13": 0, "9,14": 0, "5,18": 1, "15,19": 1, "19,19": 1, "3,20": 1, "10,21": 2},
     116: {"3,2": 0, "16,2": 0, "4,3": 0, "15,3": 0, "9,5": 0, "10,5": 0, "8,8": 0, "11,8": 0, "4,8": 1, "1,11": 1, "4,13": 1, "8,16": 1, "9,18": 1, "2,20": 1, "18,10": 2, "11,12": 2, "15,12": 2, "12,15": 2, "16,20": 2},
     115: {"16,13": 0, "5,19": 0, "1,20": 0, "17,19": 0, "6,20": 0, "11,20": 0, "0,7": 1, "18,7": 1, "10,9": 1, "9,10": 1, "6,13": 1, "15,1": 2, "11,2": 2, "2,3": 2, "12,3": 2},
@@ -280,8 +297,9 @@ def slicer(q):
 
 
 def is_torch(t):
-    # the torch flame is bright yellow; bread is not
-    return ((t[:, :, 0] > 200) & (t[:, :, 1] > 160) & (t[:, :, 2] < 120)).mean() > 0.015
+    # the torch flame is bright yellow; bread is not (its brightest pixels stay below G 165)
+    flame = (t[:, :, 0] > 200) & (t[:, :, 2] < 120)
+    return (flame & (t[:, :, 1] > 168)).mean() > 0.0015 or (flame & (t[:, :, 1] > 160)).mean() > 0.015
 
 
 def build(q, refs):
@@ -290,9 +308,13 @@ def build(q, refs):
     templates = [(label, tile(c, r)) for label, cells in refs.items() for c, r in cells]
 
     x0, y0, cw, ch = geom
-    def striped(c, r, k=10):
-        t = im[int(y0 + r * ch + 4):int(y0 + (r + 1) * ch - 4), int(x0 + c * cw + 4):int(x0 + (c + 1) * cw - 4)].astype(float).mean(axis=2)
-        return min(t[-k:, :k].std(), t[-k:, -k:].std()) > 6
+    def striped(c, r):
+        # share of neutral light-grey pixels (the shadow stripes): ~0.35-0.5 on shadow, < 0.02 on a white tile
+        # with a sprite on it (the sprites are coloured)
+        t = im[int(y0 + r * ch + 6):int(y0 + (r + 1) * ch - 6), int(x0 + c * cw + 6):int(x0 + (c + 1) * cw - 6)].astype(int)
+        g = t.mean(axis=2)
+        neutral = (t.max(axis=2) - t.min(axis=2)) < 14
+        return ((g > 190) & (g < 238) & neutral).mean() > 0.2
 
     def nearest(t):
         best = min(((np.abs(t - ref).mean(), label) for label, ref in templates))
@@ -329,7 +351,6 @@ def build(q, refs):
                 if lab in ITEMS and (c, r) not in monster_cells:
                     items[f"{c},{r}"] = lab
                 # what is under a monster or item: shadow only if the tile itself is striped.
-                # Look at its two bottom corners (the top-right one can hold the HP number).
                 lab = "shadow" if striped(c, r) else "floor"
             row += TERRAIN[lab]
         terrain.append(row)
