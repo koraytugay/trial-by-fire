@@ -172,6 +172,42 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     height: auto;
     pointer-events: none;
 }
+/* right-click menu on the map */
+.tbf-menu {
+    position: absolute;
+    z-index: 3;
+    min-width: 190px;
+    padding: var(--kt-space-1);
+    border: 1px solid var(--kt-border-hover);
+    border-radius: var(--kt-radius-md);
+    background: var(--kt-surface);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+}
+.tbf-menu--page { position: fixed; z-index: 50; }
+.tbf-menu--sub { top: calc(-1 * var(--kt-space-1) - 1px); left: 100%; min-width: 280px; }
+.tbf-menu--sub.tbf-menu--left { left: auto; right: 100%; }
+.tbf-menu__item {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--kt-space-3);
+    width: 100%;
+    padding: var(--kt-space-1) var(--kt-space-2);
+    border: 0;
+    border-radius: var(--kt-radius-sm);
+    background: none;
+    color: var(--kt-text);
+    font: inherit;
+    font-size: var(--kt-fs-base);
+    text-align: left;
+    cursor: pointer;
+}
+.tbf-menu__item + .tbf-menu__item { border-top: 1px solid var(--kt-border); border-radius: 0; }
+.tbf-menu__item:hover:not(:disabled) { background: var(--kt-surface-hover); }
+.tbf-menu__item:disabled { color: var(--kt-text-muted, #9ca3af); cursor: default; }
+.tbf-menu__hint { color: var(--kt-text-secondary); font-size: var(--kt-fs-sm); }
+.tbf-menu__item > span { white-space: nowrap; }
+.tbf-menu__close { margin-top: var(--kt-space-1); border-top: 1px solid var(--kt-border-strong); border-radius: 0 0 var(--kt-radius-sm) var(--kt-radius-sm); color: var(--kt-text-secondary); }
 .tbf-map > svg {
     position: absolute;
     inset: 0;
