@@ -278,7 +278,7 @@ function renderInk() {
             line(cells.slice(split), 'tbf-preview tbf-preview--buy');
             // where you would end up: your dot, solid (red when Stamina pays for the walk; the one you leave fades)
             const [ex, ey] = center(...cells[cells.length - 1]);
-            node('circle', { cx: ex, cy: ey, r: unit * 0.22, class: 'tbf-target' + (plan.bought ? ' tbf-target--buy' : ''), 'stroke-width': unit * 0.07 });
+            node('circle', { cx: ex, cy: ey, r: unit * 0.22, class: 'tbf-aim' + (plan.bought ? ' tbf-aim--buy' : ''), 'stroke-width': unit * 0.07 });
         } else if (plan && plan.error) bad = true;
         const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
             : plan && plan.bought ? null : 'tbf-hover'; // a walk with Stamina: just its route (red part), no tile tint
