@@ -34,7 +34,7 @@
     const DIAGONAL = around(1);
 
     const chests = (r) => (r.taken || []).filter((k) => E.data.items[k] === 'chest').length;
-    const isShadow = (cell) => cell && E.isShadow(cell[0], cell[1]);
+    const isShadow = (r, cell) => cell && E.isShadowNow(r, cell[0], cell[1]); // as it is now in this run
     const living = (r) => E.monsters.filter((m, i) => !(r.killed || []).includes(i)).length;
     const kind = (r) => (r.round < rounds.length ? rounds[r.round][0] : 'over');
     const hurt = (r, n, why) => { set(r, 'health', r.health - n); log(r, why); toast('⚠ ' + why, 'danger'); };
@@ -58,13 +58,13 @@
         },
     });
     const shadowHurtsOn = (when) => ({
-        roundEnd(r, { pos }) { if (when(r) && isShadow(pos)) hurt(r, 1, 'Shadow round: you stood in shadow, −1 Health.'); },
+        roundEnd(r, { pos }) { if (when(r) && isShadow(r, pos)) hurt(r, 1, 'Shadow round: you stood in shadow, −1 Health.'); },
     });
     const notInShadowHurtsOnMarks = {
-        roundEnd(r, { pos }) { if (kind(r) === 'shaded' && !isShadow(pos)) hurt(r, 1, 'Marked round outside the shadow: −1 Health.'); },
+        roundEnd(r, { pos }) { if (kind(r) === 'shaded' && !isShadow(r, pos)) hurt(r, 1, 'Marked round outside the shadow: −1 Health.'); },
     };
     const stopInShadowHurts = {
-        roundEnd(r, { pos, moved }) { if (moved && isShadow(pos)) hurt(r, 1, 'Stopped in shadow: −1 Health.'); },
+        roundEnd(r, { pos, moved }) { if (moved && isShadow(r, pos)) hurt(r, 1, 'Stopped in shadow: −1 Health.'); },
     };
     const strength1 = { start(r) { r.strength = 1; } };
     const trappedChests = { chest(r) { hurt(r, 1, 'The treasure was trapped: −1 Health.'); } };
@@ -107,7 +107,7 @@
             score: (r) => ({ bonus: r.exit && r.bossRound !== undefined && r.bossRound < 10 ? 8 : 0, why: 'boss killed before round 10' }),
         },
         137: { threat: (m) => (m.kind === 'orc' ? straight(2) : null) },
-        138: { teleportTo: (r, cell) => (isShadow(cell) ? null : 'A scroll can only teleport you to a shadow tile.') },
+        138: { teleportTo: (r, cell) => (isShadow(r, cell) ? null : 'A scroll can only teleport you to a shadow tile.') },
         139: { noFightStamina: true },
         140: dragonThreat,
         141: trappedChests,

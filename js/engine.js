@@ -43,6 +43,8 @@
             const t = over || terrain(c, r);
             return run && R.terrainAt ? R.terrainAt(run, c, r, t, X) || t : t;
         }
+        // shadow as it is now in this run (a rule can light it up, #333)
+        const isShadowNow = (run, c, r) => terrainOf(run, c, r) === 's';
 
         function itemAt(run, c, r) {
             const it = T.items[key(c, r)];
@@ -213,7 +215,7 @@
 
         X = {
             data: T, start, exit, cols, rows, R,
-            terrain, terrainOf, isShadow, itemAt, livingMonsterAt, threatened, threatenedSquare, threatTiles, doorClosed, route,
+            terrain, terrainOf, isShadow, isShadowNow, itemAt, livingMonsterAt, threatened, threatenedSquare, threatTiles, doorClosed, route,
             square, squareCells, stepCost, cellsOf, monsterIndexAt, exitClosed, exitRoom, visitedSet,
             monsters: T.monsters,
             journalLine: (type) => T.journal.indexOf(type),

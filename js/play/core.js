@@ -334,7 +334,7 @@ function passRound(r) {
     }
     // Starting in shadow: using a Torch is the player's choice ("if no torch is used, ... 1 Speed and 1 Strength")
     const pos = here(r);
-    if (E && pos && E.isShadow(pos[0], pos[1]) && !r.weak && !r.resting) {
+    if (E && pos && E.isShadowNow(r, pos[0], pos[1]) && !r.weak && !r.resting) {
         r.torchNeed.push('start in shadow');
         if (r.torch > 0) {
             r.torchPending = 1;
