@@ -251,39 +251,18 @@ function renderScrolls() {
 }
 $('target-cancel').addEventListener('click', cancelTarget);
 
-// Fight pop-up. On a quest with map rules the monster's HP is known and fixed.
+// Fights
 function monsterHere() {
     const pos = here(run);
     return E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
 }
-// Fight state while the pop-up is open
+// Fight state while the pen & paper fight pop-up is open
 const fight = { hp: 3, st: 0 };
 
-// Show the monster's own picture, cut out of the map
-function showSprite(mi) {
-    const el = $('fight-sprite');
-    if (mi < 0) { el.setAttribute('style', ''); el.hidden = true; return; }
-    const cells = E.monsters[mi].cells;
-    const xs = cells.map((p) => p[0]), ys = cells.map((p) => p[1]);
-    const x = G.x0 + Math.min(...xs) * G.cw, y = G.y0 + Math.min(...ys) * G.ch;
-    const w = (Math.max(...xs) - Math.min(...xs) + 1) * G.cw, h = (Math.max(...ys) - Math.min(...ys) + 1) * G.ch;
-    const size = 72, k = size / Math.max(w, h);
-    el.hidden = false;
-    el.style.width = Math.round(w * k) + 'px';
-    el.style.height = Math.round(h * k) + 'px';
-    el.style.backgroundImage = 'url(' + $('map-img').getAttribute('src') + ')';
-    el.style.backgroundSize = Math.round(W * k) + 'px ' + Math.round(H * k) + 'px';
-    el.style.backgroundPosition = -Math.round(x * k) + 'px ' + -Math.round(y * k) + 'px';
-}
-
+// (pen & paper quests only: with map rules a fight resolves itself, see engage)
 function openFight() {
-    const mi = monsterHere();
-    if (mi >= 0) fight.hp = E.monsters[mi].hp;
-    const boss = mi >= 0 && E.monsters[mi].boss;
-    $('fight-title').textContent = boss ? '⚔ Boss fight' : '⚔ Fight';
-    $('fight-name').textContent = mi >= 0 ? (boss ? 'Boss' : 'Monster') + ' with ' + fight.hp + ' HP' : 'A monster';
+    $('fight-name').textContent = 'A monster';
     $('fight-sub').textContent = 'It always dies. If your attack is lower than its HP, you lose the difference in Health.';
-    showSprite(mi);
     // suggest exactly the Stamina that avoids damage
     fight.st = Math.max(0, Math.min(run.stamina, fight.hp - strengthLeft()));
     fightPreview();
@@ -325,7 +304,6 @@ $('fight-st-minus').addEventListener('click', () => { fight.st--; fightPreview()
 $('fight-st-plus').addEventListener('click', () => { fight.st++; fightPreview(); });
 $('fight-hp-minus').addEventListener('click', () => { fight.hp = Math.max(0, fight.hp - 1); fightPreview(); });
 $('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview(); });
-// Resolve the fight against the monster you stand on, with `st` extra Stamina
 // What a fight against `hp` would cost now: Strength left first, then only the Stamina needed
 // to take no damage (all of it if that is not enough); the rest is lost as Health.
 // (stamina / health: what you would have when the fight starts, e.g. after a walk that buys moves)
@@ -381,8 +359,7 @@ function doFight(hp, st, auto) {
 }
 $('fight-go').addEventListener('click', () => doFight(fight.hp, fight.st, false));
 
-// Standing on a monster: if your Strength left this round is enough, it simply dies;
-// otherwise the fight pop-up asks how much Stamina to add.
+// Standing on a monster: the fight resolves itself (Strength first, then the Stamina needed)
 function engage() {
     const mi = monsterHere();
     if (mi < 0) return;

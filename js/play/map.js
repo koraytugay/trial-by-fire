@@ -78,7 +78,6 @@ function reachAreas() {
     reachCache = { id, free };
     return reachCache;
 }
-function reachable() { return reachAreas().free; }
 
 function renderInk() {
     svg.replaceChildren();
@@ -86,7 +85,7 @@ function renderInk() {
     const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
     const unit = Math.min(G.cw, G.ch);
 
-    // Round tracker: cross used rounds, outline the current one
+    // Round tracker: cross the rounds that have started
     rounds.forEach((rd, i) => {
         const x0 = rd[1] * W, y0 = rd[2] * H, x1 = rd[3] * W, y1 = rd[4] * H;
         // a round's box is marked when that round starts (round 1 starts when you pick a class)

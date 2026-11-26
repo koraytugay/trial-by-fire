@@ -245,7 +245,6 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-threat     { fill: var(--kt-danger); opacity: 0.12; pointer-events: none; }
 .tbf-done       { fill: var(--kt-success); opacity: 0.22; pointer-events: none; }
 .tbf-target-ok  { fill: var(--kt-accent); opacity: 0.25; pointer-events: none; }
-/* hovering a monster: green = you survive the fight, red = it kills you */
 /* special rules on the map: water / frost rows, the row that goes under next, tiles a rule changed */
 .tbf-rule-water  { fill: #2f7fd8; opacity: 0.45; pointer-events: none; }
 .tbf-rule-frost  { fill: #9fd8f0; opacity: 0.6; pointer-events: none; }
@@ -265,7 +264,6 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-mark-cross { fill: none; stroke: var(--kt-danger); stroke-linecap: round; }
 .tbf-mark-box   { fill: none; stroke: var(--kt-accent); }
 .tbf-mark-text  { fill: var(--kt-accent); font-family: var(--tbf-hand); font-weight: var(--kt-weight-bold); }
-/* Health lost: the Health circles flash red */
 /* "−1 ❤️" rising from the map where Health was lost; hidden until its delay (the walk) is over */
 @keyframes tbf-pop { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 .tbf-pop { opacity: 0; pointer-events: none; transform-box: fill-box; animation: tbf-pop 1.5s ease-out forwards; }
@@ -275,6 +273,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-pop text .tbf-pop__good { fill: var(--kt-success); } /* fight labels: what comes back (Strength) */
 .tbf-pop text .tbf-pop__bad { fill: var(--kt-danger); }  /* what does not (Stamina, Health), death */
 .tbf-pop--still { animation: none; opacity: 1; } /* the labels above a hovered monster stay put */
+/* Health lost: the Health circles on the sheet flash red */
 @keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }
 .tbf-flash { fill: var(--kt-danger); opacity: 0; pointer-events: none; animation: tbf-flash 1.5s ease-out; }
 
@@ -284,14 +283,6 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     display: flex;
     align-items: center;
     gap: var(--kt-space-3);
-}
-.tbf-fight-sprite {
-    flex: none;
-    border: 1px solid var(--kt-border);
-    border-radius: var(--kt-radius-md);
-    background-color: var(--kt-surface);
-    background-repeat: no-repeat;
-    image-rendering: pixelated;
 }
 .tbf-fight-vs {
     display: grid;

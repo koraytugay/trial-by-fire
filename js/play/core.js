@@ -96,7 +96,7 @@ let pops = [];
 let fightPopped = false; // set by a fight that shows its own line of pops
 // a pop on `cell`; while the character is still walking there, it waits until it arrives
 function popAt(cell, text, gain) {
-    const walking = typeof anim !== 'undefined' && anim;
+    const walking = anim; // (map.js)
     pops.push({ cell: cell.slice(), text, gain, t0: walking ? anim.t0 + anim.per * (anim.cells.length - 1) : performance.now() });
 }
 function save() { if (!VIEW) Store.saveRun(quest.n, run); }
@@ -161,7 +161,7 @@ function closeAllPopups() {
         if (m.id === 'class-modal' && !run.cls) continue;
         m.classList.remove('is-open');
     }
-    if (typeof targeting !== 'undefined' && targeting) cancelTarget();
+    if (targeting) cancelTarget();
 }
 function undo() {
     if (!undoStack.length) return;

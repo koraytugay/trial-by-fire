@@ -29,7 +29,6 @@
 
     function newRun(quest) {
         return {
-            v: 1,
             quest: quest.n,
             cls: null,
             speed: 0, strength: 0, health: 0, stamina: 0,
