@@ -84,6 +84,7 @@ function snapshot(r) {
 function dbg(event, data) {
     const entry = { t: new Date().toISOString().slice(11, 19), quest: quest.n, event, data };
     DEBUG.push(entry);
+    if (DEBUG.length > 1000) DEBUG.shift(); // keep the last 1000 events
     console.log('[TBF] ' + event, data || '');
 }
 window.tbfLog = () => JSON.stringify({ quest: quest.n, now: snapshot(), events: DEBUG }, null, 1);

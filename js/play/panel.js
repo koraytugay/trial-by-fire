@@ -526,14 +526,17 @@ function renderPanel() {
     $('finish').disabled = run.status === 'finished';
     $('finish').textContent = run.status === 'finished' ? 'Saved ✓' : 'Finish quest';
 
+    // the log card (hidden for now: only filled when it is shown)
     const logEl = $('log');
-    logEl.replaceChildren();
-    const entries = run.log.slice().reverse();
-    if (!entries.length) logEl.textContent = 'Nothing yet.';
-    for (const e of entries) {
-        const d = document.createElement('div');
-        d.textContent = 'R' + e.round + ' · ' + e.text;
-        logEl.appendChild(d);
+    if (!logEl.closest('[hidden]')) {
+        logEl.replaceChildren();
+        const entries = run.log.slice().reverse();
+        if (!entries.length) logEl.textContent = 'Nothing yet.';
+        for (const e of entries) {
+            const d = document.createElement('div');
+            d.textContent = 'R' + e.round + ' · ' + e.text;
+            logEl.appendChild(d);
+        }
     }
     fightPreview();
     $('pen-up').setAttribute('aria-pressed', String(!!run.penUp));

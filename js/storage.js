@@ -39,10 +39,9 @@
             write('results', all);
             return result.id;
         },
-        deleteResult(index) {
-            const all = read('results', []);
-            all.splice(index, 1);
-            write('results', all);
+        // by id (not by position: the list can change in another tab)
+        deleteResult(id) {
+            write('results', read('results', []).filter((r) => r.id !== id));
         },
         // best score per quest, counting only escapes (a lost attempt scores 0)
         bestScores() {

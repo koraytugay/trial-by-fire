@@ -97,7 +97,7 @@
                 del.type = 'button';
                 del.textContent = 'Delete';
                 del.addEventListener('click', () => {
-                    if (confirm('Delete this attempt?')) { Store.deleteResult(r.i); render(); }
+                    if (confirm('Delete this attempt?')) { Store.deleteResult(r.id); render(); }
                 });
                 td.appendChild(del);
                 tr.appendChild(td);
