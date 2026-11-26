@@ -108,7 +108,7 @@ function renderInk() {
                 if (!inArea.has((c - 1) + ',' + r)) d += 'M' + x0 + ' ' + y0 + 'V' + y1;
                 if (!inArea.has((c + 1) + ',' + r)) d += 'M' + x1 + ' ' + y0 + 'V' + y1;
             }
-            node('path', { d, class: 'tbf-reach-edge', 'stroke-width': Math.min(G.cw, G.ch) * 0.09 });
+            node('path', { d, class: 'tbf-reach-edge', 'stroke-width': Math.min(G.cw, G.ch) * 0.065 });
         }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
