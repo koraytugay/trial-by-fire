@@ -297,7 +297,7 @@ function renderInk() {
 
 // Hovering a monster: a small card next to it saying how the fight would go
 // It shows after the mouse rests on the monster for a moment (TIP_DELAY), not while passing over it.
-const TIP_DELAY = 1000;
+const TIP_DELAY = 750;
 let tipFor = { mi: -1, since: 0, timer: 0 };
 function renderFightTip(mi, f, plan, walkSt) {
     const tip = $('fight-tip');
