@@ -228,6 +228,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-menu__item:disabled { color: var(--kt-text-muted, #9ca3af); cursor: default; }
 .tbf-menu__hint { color: var(--kt-text-secondary); font-size: var(--kt-fs-sm); }
 .tbf-menu__item > span { white-space: nowrap; }
+.tbf-menu__close { margin-top: var(--kt-space-1); border-top: 1px solid var(--kt-border); border-radius: 0 0 var(--kt-radius-sm) var(--kt-radius-sm); color: var(--kt-text-secondary); }
 .tbf-map > svg {
     position: absolute;
     inset: 0;

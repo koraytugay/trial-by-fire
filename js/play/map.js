@@ -701,6 +701,8 @@ function openMenu(x, y) {
     sc.addEventListener('mouseenter', showSub);
     sc.addEventListener('click', (e) => { e.stopPropagation(); showSub(); });
     sc.addEventListener('mouseleave', () => { sub.hidden = true; });
+    // and a way out besides Escape or a click elsewhere
+    menuItem(ctx, 'Close', 'Esc', true, () => {}).classList.add('tbf-menu__close');
     // at the mouse, kept inside the window
     ctx.hidden = false;
     ctx.style.left = Math.min(x, window.innerWidth - ctx.offsetWidth - 8) + 'px';
