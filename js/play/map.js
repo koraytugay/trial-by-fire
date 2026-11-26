@@ -296,7 +296,8 @@ function renderInk() {
             const top = Math.min(...cells.map(([, r]) => r)), bottom = Math.max(...cells.map(([, r]) => r)) + 1;
             const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
             const y = top > 0 ? G.y0 + top * G.ch - unit * 0.25 : G.y0 + bottom * G.ch + unit * 0.65;
-            const t = node('text', { x: cx, y, class: 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), // red when it costs Health 'font-size': unit * 0.5, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
+            // green, or red when it costs Health
+            const t = node('text', { x: cx, y, class: 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), 'font-size': unit * 0.5, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
             t.textContent = fightLabels(hoverMonster, hoverFight);
         }
         for (const [hc, hr] of cells) {
@@ -305,7 +306,6 @@ function renderInk() {
     }
 }
 
-// Hovering a monster: a small card next to it saying how the fight would go
 // What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 🪦 (it dies)
 // or ↺ (it cannot die here and comes back). Shown above a hovered monster, and rising when you fight it.
 function fightLabels(mi, f) {
