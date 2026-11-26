@@ -345,7 +345,7 @@ function doFight(hp, st, auto) {
     const mi = E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
     if (E && mi < 0) { toast('Stand on a monster’s tile to fight it.', 'danger'); return; }
     // what this fight does, rising from the tile ("−3 💪 −2 ⚡ −2 ❤️ 🪦"); it replaces the separate Health pop
-    if (E && mi >= 0) popAt(pos, fightLabels(mi, { str: Math.min(strengthLeft(), hp), st, damage: f.damage }), !f.damage);
+    if (E && mi >= 0) popAt(pos, fightLabels(mi, { str: Math.min(strengthLeft(), hp), st, damage: f.damage, dies: f.damage >= run.health }), !f.damage);
     fightPopped = true;
     mutate((r) => {
         if (auto) {

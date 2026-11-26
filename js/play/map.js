@@ -315,14 +315,16 @@ function label(x, y, text, cls, size) {
     return g;
 }
 
-// What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 🪦 (it dies)
-// or ↺ (it cannot die here and comes back). Shown above a hovered monster, and rising when you fight it.
+// What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 💀 when it
+// would kill you, or ↺ when the monster cannot die here and comes back. Shown above a hovered monster, and
+// rising when you fight it.
 function fightLabels(mi, f) {
     const out = [];
     if (f.str) out.push('−' + f.str + ' 💪');
     if (f.st) out.push('−' + f.st + ' ⚡');
     if (f.damage) out.push('−' + f.damage + ' ❤️');
-    out.push(RULE.immortal && RULE.immortal(run, mi) ? '↺' : '🪦');
+    if (f.dies) out.push('💀');
+    else if (RULE.immortal && RULE.immortal(run, mi)) out.push('↺');
     return out.join('  ');
 }
 
