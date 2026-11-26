@@ -132,10 +132,12 @@
             return Object.assign({}, run, { taken, food, key: keyN, strokes: (run.strokes || []).concat([{ t: 'path', cells: path }]) });
         }
 
+        // With to = null it finds every tile you can walk to instead: { reach: Map 'c,r' -> { steps, st } }.
         function route(run, from, to, maxSteps) {
-            const tt = terrainOf(run, to[0], to[1]);
+            const tt = to ? terrainOf(run, to[0], to[1]) : null;
             if (tt === '#') return { error: run.phase ? 'You can walk through walls, but not stop inside one.' : 'That is a wall.' };
-            const goal = square(to[0], to[1]);
+            const goal = to ? square(to[0], to[1]) : null;
+            const reach = new Map();
             const keys = run.key;
             const visited = R.moveCost ? visitedSet(run) : null;
             const door = R.door || { key: true };
@@ -147,7 +149,10 @@
             let found = null;
             while (frontier.length) {
                 const cur = frontier.shift(); // kept sorted by cost (fewest steps, then the safest)
-                if (cur.sq[0] === goal[0] && cur.sq[1] === goal[1]) { found = cur; break; }
+                if (!goal) {
+                    // the first time a square comes up is its shortest walk (the list is sorted by steps)
+                    if (cur.path.length) for (const [x, y] of squareCells(cur.sq[0], cur.sq[1])) if (!reach.has(key(x, y))) reach.set(key(x, y), { steps: cur.steps, st: cur.st });
+                } else if (cur.sq[0] === goal[0] && cur.sq[1] === goal[1]) { found = cur; break; }
                 if (cur.steps >= maxSteps) continue;
                 // you cannot walk on past a living monster
                 if (cur.path.length && livingMonsterAt(run, cur.sq[0], cur.sq[1]) >= 0) continue;
@@ -202,6 +207,7 @@
                     frontier.splice(lo, 0, item);
                 }
             }
+            if (!goal) return { reach };
             if (!found && tt === 'E' && exitClosed(run)) return { error: exitClosed(run) };
             if (!found) return { error: R.noWayWhy || 'No way there within your moves: walls, a door without a key, or a monster in the way.' };
             // tapped a tile of a boss square other than the one you came in on: walk there for free

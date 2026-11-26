@@ -55,26 +55,29 @@ function animate(cells) {
 
 // The tiles you can walk to with the moves left this round (no Stamina bought). Worked out once per
 // game state: hovering redraws often, and only a change of the run changes the answer.
-let reachCache = { id: null, cells: [] };
-function reachable() {
-    if (!E || !run.cls || isOver() || run.resting || run.penUp || targeting || run.torchPending) return [];
+let reachCache = { id: null, free: [], paid: [] };
+// { free: tiles within your moves, paid: tiles you reach only by buying moves with Stamina }
+function reachAreas() {
+    const none = { free: [], paid: [] };
+    if (!E || !run.cls || isOver() || run.resting || run.penUp || targeting || run.torchPending) return none;
     const from = here(run);
-    const left = moveLimit() - movedThisRound();
-    if (!from || left <= 0 || E.livingMonsterAt(run, from[0], from[1]) >= 0) return [];
+    if (!from || E.livingMonsterAt(run, from[0], from[1]) >= 0) return none;
     const id = JSON.stringify(run);
-    if (reachCache.id === id) return reachCache.cells;
-    const cells = [];
-    for (let r = Math.max(0, from[1] - left); r <= Math.min(E.rows - 1, from[1] + left); r++) {
-        for (let c = Math.max(0, from[0] - left); c <= Math.min(E.cols - 1, from[0] + left); c++) {
-            if (c === from[0] && r === from[1]) continue;
-            if (Math.abs(c - from[0]) + Math.abs(r - from[1]) > left && !(E.R && E.R.diagonal)) continue; // too far on foot
-            const p = E.route(run, from, [c, r], left);
-            if (p.cells && p.cells.length && !(p.stamina > 0)) cells.push([c, r]);
+    if (reachCache.id === id) return reachCache;
+    const left = Math.max(0, moveLimit() - movedThisRound());
+    const canBuy = RULE.noMoveStamina ? 0 : run.stamina;
+    const free = [], paid = [];
+    if (left + canBuy > 0) {
+        for (const [k, v] of E.route(run, from, null, left + canBuy).reach) {
+            const cell = k.split(',').map(Number);
+            if (v.steps <= left && !(v.st > 0)) free.push(cell);
+            else if (Math.max(0, v.steps - left) + (v.st || 0) <= run.stamina) paid.push(cell);
         }
     }
-    reachCache = { id, cells };
-    return cells;
+    reachCache = { id, free, paid };
+    return reachCache;
 }
+function reachable() { return reachAreas().free; }
 
 function renderInk() {
     svg.replaceChildren();
@@ -97,14 +100,13 @@ function renderInk() {
         // tiles you can still reach this round without Stamina stay bright, as if lit by your light;
         // the rest of the map is shaded (one path: the whole grid with the lit tiles cut out)
         // with no moves left only your own tile stays lit (not while a scroll waits for a target: those are highlighted)
-        const reach = reachable();
+        // tiles reached only with Stamina are half lit: a lighter shade
+        const areas = reachAreas();
         if (run.cls && here(run) && !run.penUp && !isOver() && !targeting) {
-            let d = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
-            for (const [c, r] of reach.concat([here(run)])) {
-                const x0 = G.x0 + c * G.cw, y0 = G.y0 + r * G.ch;
-                d += 'M' + x0 + ' ' + y0 + 'h' + G.cw + 'v' + G.ch + 'h' + (-G.cw) + 'Z';
-            }
-            node('path', { d, class: 'tbf-dim', 'fill-rule': 'evenodd' });
+            const cut = (list) => list.map(([c, r]) => 'M' + (G.x0 + c * G.cw) + ' ' + (G.y0 + r * G.ch) + 'h' + G.cw + 'v' + G.ch + 'h' + (-G.cw) + 'Z').join('');
+            const all = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
+            node('path', { d: all + cut(areas.free.concat(areas.paid, [here(run)])), class: 'tbf-dim', 'fill-rule': 'evenodd' });
+            if (areas.paid.length) node('path', { d: cut(areas.paid), class: 'tbf-dim tbf-dim--paid' });
         }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
