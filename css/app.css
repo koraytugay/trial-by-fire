@@ -1,3 +1,6 @@
+/* moving between pages (another quest, a saved game, History…): a short cross-fade instead of a blank flash */
+@view-transition { navigation: auto; }
+
 /* Trial by Fire: layout glue only. Look and feel come from kt-styles (tokens only here). */
 
 /* ---------- Quests page ---------- */

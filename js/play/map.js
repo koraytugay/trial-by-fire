@@ -5,6 +5,9 @@
 const map = $('map');
 const svg = $('ink');
 const img = $('map-img');
+// its size is known from the data: the page keeps the map's place before the picture has loaded (no jump)
+img.width = W;
+img.height = H;
 img.src = SH ? SH.image : 'quests/' + quest.n + '.webp';
 svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
 
