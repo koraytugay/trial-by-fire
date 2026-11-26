@@ -259,13 +259,6 @@ function renderInk() {
     if (drawing) {
         node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
     }
-    // What changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
-    pops = pops.filter((p) => performance.now() - p.t0 < 2600);
-    for (const p of pops) {
-        const [px, py] = center(...p.cell);
-        const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), unit * 0.5);
-        g.style.animationDelay = (p.t0 - performance.now()) + 'ms';
-    }
     // read-only (quest over, saved, or viewed from History): normal pointer, no highlight
     map.dataset.tool = isOver() ? '' : tool;
     if (hover && !isOver() && (tool === 'path' || tool === 'cross')) {
@@ -290,6 +283,9 @@ function renderInk() {
         const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
             : plan && plan.bought ? null : 'tbf-hover'; // a walk with Stamina: just its route (red part), no tile tint
         const cells = hoverFight ? E.cellsOf(run, hoverMonster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
+        for (const [hc, hr] of cells) {
+            if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
+        }
         // a hovered monster: what the fight would do, floating above it (below it on the top row)
         if (hoverFight) {
             const top = Math.min(...cells.map(([, r]) => r)), bottom = Math.max(...cells.map(([, r]) => r)) + 1;
@@ -298,9 +294,13 @@ function renderInk() {
             // green, or red when it costs Health
             label(cx, y, fightLabels(hoverMonster, hoverFight), 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), unit * 0.45);
         }
-        for (const [hc, hr] of cells) {
-            if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
-        }
+    }
+    // last, so they are on top of everything: what changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
+    pops = pops.filter((p) => performance.now() - p.t0 < 2600);
+    for (const p of pops) {
+        const [px, py] = center(...p.cell);
+        const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), unit * 0.5);
+        g.style.animationDelay = (p.t0 - performance.now()) + 'ms';
     }
 }
 
