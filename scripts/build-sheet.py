@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 spec = importlib.util.spec_from_file_location("extract", os.path.join(ROOT, "scripts", "extract-quests.py"))
 X = importlib.util.module_from_spec(spec)
@@ -75,8 +75,12 @@ def build(n, pdf, tmp):
 
     left = [s for s in shapes if s[2] < inv_x0]
     # the icons (boot, fist, heart, lightning) are the left-most shape of each block; marks are the rest
-    sq = [s for s in left if 24 <= s[2] - s[0] <= 32 and 24 <= s[3] - s[1] <= 32]
-    circles = [s for s in left if 32 < s[2] - s[0] <= 42 and 32 < s[3] - s[1] <= 42]
+    # sizes relative to the most common mark (squares and diamonds; circles are ~1.3x): sheets come in
+    # several scales (101: 29 px, 137: 25 px, 138: 36 px)
+    widths = [s[2] - s[0] for s in left if abs((s[2] - s[0]) - (s[3] - s[1])) <= 2]
+    unit = max(set(widths), key=widths.count)
+    sq = [s for s in left if abs(s[2] - s[0] - unit) <= 3 and abs(s[3] - s[1] - unit) <= 3]
+    circles = [s for s in left if 1.15 * unit < s[2] - s[0] <= 1.5 * unit and 1.15 * unit < s[3] - s[1] <= 1.5 * unit]
     mid_x = (min(s[0] for s in sq) + max(s[2] for s in sq)) / 2
     squares_y = sorted({s[1] for s in sq})
     top_sq = [s for s in sq if s[1] < min(c[1] for c in circles)]
@@ -94,12 +98,20 @@ def build(n, pdf, tmp):
     # inventory icons: 4 rows (food, torch, scroll, key), each icon gets the cell around it
     # icons sit under the "Inventory" title, roughly within its width
     icons = [s for s in shapes if (inv["x0"] * S - 90) < (s[0] + s[2]) / 2 < (inv["x1"] * S + 90) and s[1] > inv["y1"] * S + 5]
+    # on large sheets an icon and the box around it are both found: keep one per centre (the larger)
+    dedup = []
+    for s_ in sorted(icons, key=lambda s_: -(s_[2] - s_[0])):
+        c_ = ((s_[0] + s_[2]) / 2, (s_[1] + s_[3]) / 2)
+        if all(abs(c_[0] - (d[0] + d[2]) / 2) > unit / 2 or abs(c_[1] - (d[1] + d[3]) / 2) > unit / 2 for d in dedup):
+            dedup.append(s_)
+    icons = dedup
     rows_y = sorted({round((s[1] + s[3]) / 2 / 30) for s in icons})
     by_row = {}
     for s in icons:
         by_row.setdefault(round((s[1] + s[3]) / 2 / 30), []).append(s)
     item_rows = [sorted(by_row[k], key=lambda s: s[0]) for k in sorted(by_row)]
-    half = 27
+    half = 27 * unit / 29  # the item cell around an icon, scaled like the marks
+    small_icons = False
     if not item_rows:
         # small pale icons in two rows per item (quest 131: 4 + 3 of each): find them by their colour
         x_a, x_b = int(inv["x0"] * S - 90), int(inv["x1"] * S + 90)
@@ -118,11 +130,17 @@ def build(n, pdf, tmp):
         item_rows = [lines[i] + lines[i + 1] for i in range(0, len(lines) - 1, 2)]
         pitch = lines[0][1][0] - lines[0][0][0]
         half = pitch / 2
+        small_icons = True
+    if not small_icons and len(item_rows) == 3:
+        # a whole row too pale to be found (quest 137: the keys): one row pitch below the last
+        pitch = sum((r[0][1] - p_[0][1]) for p_, r in zip(item_rows, item_rows[1:])) / 2
+        y_last = sum(s_[1] for s_ in item_rows[-1]) / len(item_rows[-1])
+        item_rows.append([(s_[0], y_last + pitch, s_[2], y_last + pitch + (s_[3] - s_[1])) for s_ in max(item_rows, key=len)])
     cells = {}
     # a row can miss pale icons (quest 121: only 3 of 6 keys are dark enough): take its columns from the fullest row
     full = max(item_rows, key=len)
     for i, row in enumerate(item_rows):
-        if half == 27 and len(row) < len(full):
+        if not small_icons and len(row) < len(full):
             cy_row = sum((s[1] + s[3]) / 2 for s in row) / len(row)
             item_rows[i] = [(f[0], cy_row - (f[3] - f[1]) / 2, f[2], cy_row + (f[3] - f[1]) / 2) for f in full]
     for name, row in zip(["food", "torch", "scroll", "key"], item_rows):
