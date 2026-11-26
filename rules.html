@@ -112,16 +112,27 @@
 
             <section>
                 <h2 class="kt-section-title">Playing on this site</h2>
-                <p>Quests 101–124, 201–224 and 301–324 (all quests without a special rule) are played on the sheet, with the rules applied for you:</p>
+                <p>Every quest is played on the sheet, with the rules applied for you:</p>
                 <ul class="kt-list">
                     <li><strong>Moving:</strong> tap a tile to walk there; the route goes around walls and takes doors when you have a Key. Taps stop at your Speed; <strong>One more move</strong> buys an extra tile with Stamina.</li>
                     <li><strong>Picking up:</strong> food, torches, scrolls, keys and chests are collected as you pass over them (house rule: on paper you must stop on a chest).</li>
-                    <li><strong>Fighting:</strong> step on a monster to fight it. If your Strength left this round is enough it simply dies; otherwise a pop-up asks how much Stamina to add and shows the outcome. Strength, like Speed, is a budget for the whole round. A boss covering 2×2 tiles is one square: entering it costs one move, moving inside it is free.</li>
+                    <li><strong>Fighting:</strong> step on a monster to fight it: your Strength left this round goes in first, then only the Stamina needed; what is still missing is lost as Health. Hovering a monster shows the cost on the sheet, green if you survive, red if it would kill you. Strength, like Speed, is a budget for the whole round. A boss covering 2×2 tiles is one square: entering it costs one move, moving inside it is free.</li>
                     <li><strong>End round</strong> (Space or Enter) charges monster threat (red tiles), spikes and holes, then marks the next round's box: a food box uses a Food (or 1 Health), a torch box uses a Torch (or the round is weak: 1 Speed, 1 Strength). Starting a round in shadow asks whether to use a Torch.</li>
                     <li><strong>Resting</strong> applies its gains and uses up the round's moves; press End round yourself. <strong>Scrolls</strong>: pick an effect in the right column.</li>
                     <li><strong>The sheet</strong> is filled in for you: class, Speed and Strength for this round (used ones crossed), Health and Stamina, items, journal and total. 0 Health means the quest is lost; only an escape scores.</li>
                     <li>Everything can be undone (Ctrl/⌘+Z) until you Finish the quest, and progress is saved in this browser. A new quest starts with the character you played last.</li>
-                    <li><strong>Quests with a special rule</strong> (125–148, 225–248, 325–348) are still pen and paper: draw your path with <strong>Path</strong> (1), <strong>Cross</strong> (2), <strong>Pen</strong> (3) and <strong>Erase</strong> (4), and keep threat, spikes, holes, doors, pickups and the counters yourself with the − / + buttons.</li>
+                </ul>
+                <p><strong>Special rules</strong> (quests 125–148, 225–248, 325–348) are built in too. Where the text leaves room, this is how they are read:</p>
+                <ul class="kt-list">
+                    <li><strong>Rounds:</strong> “every Nth round” and “after round N” follow the round tracker, counting the start box as round 0; the shaded or marked boxes on the tracker are the rounds the rule means.</li>
+                    <li><strong>Flood and frost</strong> (#125, #337): the bottom row goes under at the end of the first round, then one more row every round. Ending a round in it loses the quest.</li>
+                    <li><strong>Shadow:</strong> “stopping in shadow” means ending a round in shadow after moving.</li>
+                    <li><strong>Doors:</strong> forced with Health or Stamina where the rule says so; #326 uses a Key first, else 2 Stamina.</li>
+                    <li><strong>Treasure</strong> “guarded by monsters” (#144) is a chest on a tile a living monster threatens. In #340 every treasure turns the next 4 columns from the left into walls; in #335 it crosses out the next Torch symbol ahead on the tracker.</li>
+                    <li><strong>The final / exit room</strong> (#239, #246): the tiles you reach from the exit without passing a wall or a door.</li>
+                    <li><strong>Monsters in shadow</strong> (#336) fight as normal but never die: you get past them, and they are back the moment you leave.</li>
+                    <li><strong>The walking boss</strong> (#232) moves one tile right at the end of every round; if it reaches the exit, the quest is lost.</li>
+                    <li><strong>Avoiding all monsters</strong> (#344): no fight and no threat damage.</li>
                 </ul>
             </section>
         </div>
