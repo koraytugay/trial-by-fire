@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -967,6 +967,18 @@ REFERENCES = {
         "exit": [(23, 29)],
         "start": [(14, 0)],
     },
+    125: {
+        "wall": [(0, 0), (6, 1), (13, 13)],
+        "floor": [(4, 0), (1, 2), (11, 8)],
+        "shadow": [(9, 1), (10, 2), (12, 3)],
+        "food": [(3, 4), (3, 7)],
+        "torch": [(3, 0)],
+        "key": [(1, 13), (5, 13)],
+        "scroll": [(5, 4)],
+        "door": [(1, 10), (5, 11)],
+        "start": [(3, 13)],
+        "exit": [(12, 1)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -1044,11 +1056,13 @@ JOURNAL = {
     322: ["monster","monster","monster","boss","chest"],
     323: ["monster","monster","boss","chest"],
     324: ["monster","monster","boss","chest"],
+    125: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    125: {"6,0": 1, "2,3": 1, "8,4": 0, "12,4": 0, "13,7": 0, "1,9": 1, "3,10": 0, "9,10": 0},
     324: {"5,1": 0, "10,1": 0, "18,1": 0, "7,3": 0, "24,3": 0, "24,6": 0, "21,7": 0, "2,9": 0, "25,10": 0, "13,13": 0, "21,15": 1, "2,16": 1, "10,16": 0, "16,16": 0, "13,17": 0, "19,17": 1, "2,21": 2, "9,22": 0, "20,23": 0, "12,24": 0, "24,24": 1, "10,26": 0, "22,26": 1, "7,27": 0, "13,28": 1},
     323: {"24,1": 0, "3,2": 0, "11,2": 0, "1,3": 0, "5,4": 0, "12,7": 0, "14,8": 0, "26,8": 1, "22,10": 1, "4,11": 0, "1,12": 0, "6,14": 0, "18,14": 1, "7,18": 1, "10,20": 1, "21,20": 1, "18,22": 1, "6,23": 2, "23,23": 1, "11,25": 2, "1,27": 2},
     322: {"2,2": 1, "4,3": 1, "13,7": 2, "1,8": 1, "15,10": 1, "8,12": 1, "25,10": 3, "13,12": 1, "6,13": 1, "26,13": 3, "12,15": 1, "19,18": 0, "9,19": 1, "25,20": 0, "21,21": 0, "3,22": 0, "1,25": 0, "14,26": 0, "25,26": 0, "3,27": 0, "16,28": 0},
@@ -1133,6 +1147,11 @@ BOSSES = {
     322: ["25,10", "26,13"],
     323: ["6,23", "11,25", "1,27"],
     324: ["2,21"],
+}
+
+# Quests whose special rule names a monster kind: what each monster is, by its art ("orc", "skeleton",
+# "goblin", "dragon", ...). Key: "col,row" of the monster's HP tile, as in MONSTER_LINES.
+MONSTER_KINDS = {
 }
 
 # Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
@@ -1221,6 +1240,9 @@ def build(q, refs):
         line = MONSTER_LINES.get(q["n"], {}).get(f"{c},{r}")
         if line is not None:
             entry["line"] = line
+        kind = MONSTER_KINDS.get(q["n"], {}).get(f"{c},{r}")
+        if kind is not None:
+            entry["kind"] = kind
         monsters.append(entry)
     monster_cells = {(c, r) for m in monsters for c, r in m["cells"]}
 
