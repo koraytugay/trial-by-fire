@@ -167,6 +167,7 @@ function undo() {
     if (!undoStack.length) return;
     closeAllPopups();
     messages = [{ text: '↶ Undone.', tone: 'info' }];
+    stopAnim(); // no walk on screen that was just taken back
     pops = [];
     redoStack.push(JSON.stringify(run));
     run = JSON.parse(undoStack.pop());
@@ -177,6 +178,7 @@ function redo() {
     if (!redoStack.length) return;
     closeAllPopups();
     messages = [{ text: '↷ Redone.', tone: 'info' }];
+    stopAnim();
     undoStack.push(JSON.stringify(run));
     run = JSON.parse(redoStack.pop());
     save();

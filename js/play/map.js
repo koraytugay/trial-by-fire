@@ -41,7 +41,10 @@ function animPoint() {
     const a = center(...anim.cells[i]), b = center(...anim.cells[i + 1]);
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
+let animFrame = 0;
+function stopAnim() { cancelAnimationFrame(animFrame); anim = null; }
 function animate(cells) {
+    stopAnim(); // one walk at a time
     if (cells.length < 2) return;
     anim = { cells, t0: performance.now(), per: Math.min(90, 600 / (cells.length - 1)) };
     // damage from this walk (a fight at the end) shows when the character gets there
@@ -50,10 +53,10 @@ function animate(cells) {
     for (const p of pops) if (anim.t0 - p.t0 < 50) p.t0 = p.step !== undefined ? anim.t0 + anim.per * p.step : arrive;
     const step = () => {
         renderInk();
-        if (animPoint()) requestAnimationFrame(step);
+        if (animPoint()) animFrame = requestAnimationFrame(step);
         else { anim = null; renderInk(); }
     };
-    requestAnimationFrame(step);
+    animFrame = requestAnimationFrame(step);
 }
 
 // The tiles you can walk to with the moves left this round (no Stamina bought). Worked out once per
@@ -727,6 +730,13 @@ document.addEventListener('pointerdown', (e) => { if (!ctx.hidden && !ctx.contai
 
 $('tools').addEventListener('click', (e) => { const b = e.target.closest('button[data-tool]'); if (b) setTool(b.dataset.tool); });
 $('pen-up').addEventListener('click', () => mutate((r) => { r.penUp = !r.penUp; }));
+
+// a button clicked with the mouse lets go of the focus, so Space / Enter end the round again
+// (and do not press that button a second time); keyboard users keep the focus where it is
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && e.detail > 0 && !b.closest('.kt-modal')) b.blur();
+});
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
