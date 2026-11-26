@@ -1,86 +1,65 @@
-// Saving games in Supabase (tables: supabase/schema.sql). The page keeps working from localStorage
-// (js/storage.js); when you are signed in, every save is copied to Supabase in the background, and
-// games saved on other devices are merged in when a page opens.
-// Signed out, nothing here does anything.
+// Saving games in Supabase (supabase/schema.sql): an account is a username and a password, no email.
+// The page keeps working from localStorage (js/storage.js); when you are signed in, every save is copied
+// to your account in the background, and games saved on other devices are merged in when a page opens.
+// The page can only call the database functions in schema.sql (the tables themselves are closed).
 (function () {
     'use strict';
 
     const URL_ = 'https://uowppppahaisdtwoalyj.supabase.co';
-    const KEY = 'sb_publishable_ijSmteLMoUxbANHx48nXrA_R6UTE9tD'; // public by design: row-level security protects the rows
-    if (!window.supabase || !window.Store) return;
-    const db = window.supabase.createClient(URL_, KEY);
-    let user = null;
+    const KEY = 'sb_publishable_ijSmteLMoUxbANHx48nXrA_R6UTE9tD'; // public by design: it can only call those functions
+    if (!window.Store) return;
+    const raw = Store._raw;
+    let session = raw.read('cloud', null); // { token, name } while signed in on this browser
+
+    async function rpc(fn, args) {
+        const res = await fetch(URL_ + '/rest/v1/rpc/' + fn, {
+            method: 'POST',
+            headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify(args),
+        });
+        const text = await res.text();
+        const body = text ? JSON.parse(text) : null;
+        if (!res.ok) throw new Error((body && body.message) || res.statusText);
+        return body;
+    }
+    const put = (kind, key, data) => rpc('tbf_put', { p_token: session.token, p_kind: kind, p_key: String(key), p_data: data });
 
     // ---------- writing: copies of what Store saves ----------
     const pendingRuns = {}; // quest -> timer: a game in progress is saved on every action, so batch it
     function pushRun(n, run) {
-        if (!user) return;
+        if (!session) return;
         clearTimeout(pendingRuns[n]);
-        pendingRuns[n] = setTimeout(async () => {
-            const { error } = await db.from('runs').upsert({ quest: n, data: run, updated_at: new Date(run.savedAt || Date.now()).toISOString() });
-            if (error) console.warn('[cloud] run', n, error.message);
-        }, 1500);
+        pendingRuns[n] = setTimeout(() => put('run', n, run).catch((e) => console.warn('[cloud] run', e.message)), 1500);
     }
-    async function pushResult(r) {
-        if (!user) return;
-        const { error } = await db.from('results').upsert({ id: r.id, quest: r.quest, data: r });
-        if (error) console.warn('[cloud] result', error.message);
-    }
-    async function deleteResult(id) {
-        if (!user) return;
-        const { error } = await db.from('results').delete().eq('id', id);
-        if (error) console.warn('[cloud] delete', error.message);
-    }
-    async function pushPref(k, v) {
-        if (!user) return;
-        const { error } = await db.from('prefs').upsert({ key: k, value: v });
-        if (error) console.warn('[cloud] pref', error.message);
-    }
+    const pushResult = (r) => session && put('result', r.id, r).catch((e) => console.warn('[cloud] result', e.message));
+    const pushPref = (k, v) => session && put('pref', k, v).catch((e) => console.warn('[cloud] pref', e.message));
+    const deleteResult = (id) => session && rpc('tbf_delete', { p_token: session.token, p_kind: 'result', p_key: id }).catch((e) => console.warn('[cloud] delete', e.message));
 
-    // ---------- reading: merge what the other devices saved ----------
-    // Results: the union (by id). Runs: the newer one wins. Prefs: kept here when set, else taken.
-    // The first sign-in in this browser also uploads everything saved here before.
+    // ---------- reading: merge what was saved elsewhere ----------
+    // Results: the union (by id). Runs: the newer one (savedAt) wins. Prefs: kept here when set, else taken.
+    // Everything this browser has that the account has not is uploaded.
     async function sync() {
-        const raw = Store._raw;
-        const firstHere = !raw.read('cloud:uploaded:' + user.id, false);
+        const rows = await rpc('tbf_get', { p_token: session.token });
+        const remote = { run: {}, result: {}, pref: {} };
+        for (const r of rows) remote[r.kind][r.key] = r.data;
         let changed = false;
 
-        const [runs, results, prefs] = await Promise.all([
-            db.from('runs').select('quest, data'),
-            db.from('results').select('id, data'),
-            db.from('prefs').select('key, value'),
-        ]);
-        if (runs.error || results.error || prefs.error) {
-            console.warn('[cloud] read failed', (runs.error || results.error || prefs.error).message);
-            return;
-        }
+        const results = Store.results();
+        const have = new Set(results.map((r) => r.id));
+        for (const [id, r] of Object.entries(remote.result)) if (!have.has(id)) { results.push(r); changed = true; }
+        if (changed) { results.sort((a, b) => String(a.date).localeCompare(String(b.date))); raw.write('results', results); }
+        for (const r of results) if (!remote.result[r.id]) await put('result', r.id, r);
 
-        // results
-        const local = Store.results();
-        const have = new Set(local.map((r) => r.id));
-        const remoteIds = new Set(results.data.map((r) => r.id));
-        for (const r of results.data) if (!have.has(r.id)) { local.push(r.data); changed = true; }
-        if (changed) { local.sort((a, b) => String(a.date).localeCompare(String(b.date))); raw.write('results', local); }
-        const upload = [];
-        for (const r of local) if (!remoteIds.has(r.id)) upload.push({ id: r.id, quest: r.quest, data: r });
-        if (upload.length) await db.from('results').upsert(upload);
-
-        // runs
-        const remoteRuns = {};
-        for (const r of runs.data) remoteRuns[r.quest] = r.data;
-        for (const q of QUESTS_LIST()) {
-            const mine = Store.loadRun(q), theirs = remoteRuns[q];
+        for (const q of questNumbers()) {
+            const mine = Store.loadRun(q), theirs = remote.run[q];
             if (theirs && (!mine || (theirs.savedAt || 0) > (mine.savedAt || 0))) { raw.write('run:' + q, theirs); changed = true; }
-            else if (mine && (!theirs || (mine.savedAt || 0) > (theirs.savedAt || 0))) {
-                await db.from('runs').upsert({ quest: q, data: mine, updated_at: new Date(mine.savedAt || Date.now()).toISOString() });
-            }
+            else if (mine && (!theirs || (mine.savedAt || 0) > (theirs.savedAt || 0))) await put('run', q, mine);
         }
 
-        // prefs
-        for (const p of prefs.data) if (raw.read('pref:' + p.key, undefined) === undefined) { raw.write('pref:' + p.key, p.value); changed = true; }
-        if (firstHere) {
-            for (const k of ['lastClass', 'lastQuest']) { const v = raw.read('pref:' + k, undefined); if (v !== undefined) await pushPref(k, v); }
-            raw.write('cloud:uploaded:' + user.id, true);
+        for (const k of ['lastClass', 'lastQuest']) {
+            const mine = raw.read('pref:' + k, undefined);
+            if (mine === undefined && remote.pref[k] !== undefined) { raw.write('pref:' + k, remote.pref[k]); changed = true; }
+            else if (mine !== undefined && remote.pref[k] === undefined) await put('pref', k, mine);
         }
 
         // something new came in: show it (once per page load)
@@ -89,21 +68,14 @@
             location.reload();
         }
     }
-    // the quests a run may be saved for: what this page knows, else 101-148, 201-248, 301-348
-    function QUESTS_LIST() {
+    function questNumbers() {
         if (window.QUESTS) return window.QUESTS.map((q) => q.n);
         const out = [];
         for (const b of [100, 200, 300]) for (let i = 1; i <= 48; i++) out.push(b + i);
         return out;
     }
 
-    // ---------- signing in and out: a username and a password ----------
-    // Supabase signs in with an email address, so the username is turned into one that is never mailed
-    // (needs "Confirm email" turned off in Supabase: Authentication -> Sign In / Providers -> Email).
-    const DOMAIN = 'trialbyfire.app';
-    const toEmail = (name) => name.trim().toLowerCase() + '@' + DOMAIN;
-    const nameOf = (u) => (u && u.email ? u.email.replace('@' + DOMAIN, '') : '');
-
+    // ---------- signing in and out ----------
     function accountDialog() {
         let m = document.getElementById('account-modal');
         if (m) return m;
@@ -113,7 +85,7 @@
         m.setAttribute('role', 'dialog');
         m.setAttribute('aria-modal', 'true');
         m.innerHTML =
-            '<div class="kt-modal__dialog"><form class="kt-modal__body kt-stack" style="--kt-gap: var(--kt-space-3)" id="account-form">' +
+            '<div class="kt-modal__dialog"><form class="kt-modal__body kt-stack" style="--kt-gap: var(--kt-space-3)">' +
             '<h2 class="kt-modal__title">Sign in</h2>' +
             '<p class="kt-text-secondary kt-fs-sm kt-m-0">Keep your games in your account, on every device.</p>' +
             '<label class="kt-stack" style="--kt-gap: 4px">Username<input class="kt-input" id="account-name" autocomplete="username" required pattern="[A-Za-z0-9_.\\-]{3,30}" title="3 to 30 letters, digits, . _ -"></label>' +
@@ -128,18 +100,21 @@
         m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('is-open'); });
         m.querySelector('form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const mode = e.submitter ? e.submitter.dataset.mode : 'in';
-            const email = toEmail(m.querySelector('#account-name').value), password = m.querySelector('#account-pass').value;
+            const up = e.submitter && e.submitter.dataset.mode === 'up';
+            const name = m.querySelector('#account-name').value.trim().toLowerCase(), pass = m.querySelector('#account-pass').value;
             const err = m.querySelector('#account-error');
             err.hidden = true;
-            const { error } = mode === 'up' ? await db.auth.signUp({ email, password }) : await db.auth.signInWithPassword({ email, password });
-            if (error) {
-                err.textContent = mode === 'up' && /registered/i.test(error.message) ? 'That username is taken.'
-                    : /invalid login/i.test(error.message) ? 'Wrong username or password.' : error.message;
+            try {
+                const token = await rpc(up ? 'tbf_sign_up' : 'tbf_sign_in', { p_name: name, p_pass: pass });
+                session = { token, name };
+                raw.write('cloud', session);
+                m.classList.remove('is-open');
+                renderAccount();
+                await sync();
+            } catch (x) {
+                err.textContent = x.message;
                 err.hidden = false;
-                return;
             }
-            m.classList.remove('is-open'); // signed in: onAuthStateChange syncs and updates the nav
         });
         return m;
     }
@@ -149,8 +124,10 @@
         setTimeout(() => m.querySelector('#account-name').focus(), 0);
     }
     async function signOut() {
-        await db.auth.signOut();
-        location.reload();
+        try { await rpc('tbf_sign_out', { p_token: session.token }); } catch (e) { /* ends here anyway */ }
+        session = null;
+        localStorage.removeItem('tbf:v2:cloud');
+        renderAccount();
     }
     function renderAccount() {
         const nav = document.querySelector('nav.kt-nav');
@@ -161,24 +138,18 @@
             a.className = 'kt-nav__link';
             a.id = 'account-link';
             a.href = '#';
-            a.addEventListener('click', (e) => { e.preventDefault(); user ? (confirm('Sign out of ' + nameOf(user) + '?') && signOut()) : signIn(); });
+            a.addEventListener('click', (e) => { e.preventDefault(); session ? (confirm('Sign out of ' + session.name + '?') && signOut()) : signIn(); });
             nav.appendChild(a);
         }
-        a.textContent = user ? '☁ ' + nameOf(user) : 'Sign in';
-        a.title = user ? 'Your games are saved to your account. Click to sign out.' : 'Sign in to keep your games on every device';
+        a.textContent = session ? '☁ ' + session.name : 'Sign in';
+        a.title = session ? 'Your games are saved to your account. Click to sign out.' : 'Sign in to keep your games on every device';
     }
 
-    window.Cloud = { pushRun, pushResult, deleteResult, pushPref, signIn, signOut, get user() { return user; } };
+    window.Cloud = { pushRun, pushResult, deleteResult, pushPref, signIn, signOut, get user() { return session; } };
 
-    db.auth.getSession().then(({ data }) => {
-        user = data.session ? data.session.user : null;
-        renderAccount();
-        if (user) sync().catch((e) => console.warn('[cloud] sync', e));
-    });
-    db.auth.onAuthStateChange((event, session) => {
-        const was = user;
-        user = session ? session.user : null;
-        renderAccount();
-        if (user && !was && event === 'SIGNED_IN') sync().catch((e) => console.warn('[cloud] sync', e));
+    renderAccount();
+    if (session) sync().catch((e) => {
+        console.warn('[cloud] sync', e.message);
+        if (/not signed in/i.test(e.message)) { session = null; localStorage.removeItem('tbf:v2:cloud'); renderAccount(); }
     });
 })();
