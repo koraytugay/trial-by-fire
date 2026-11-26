@@ -668,12 +668,63 @@ new ResizeObserver(fitMap).observe($('board'));
 window.addEventListener('resize', fitMap);
 
 
+// ---------- Right-click menu: End round, Use a scroll ▸ (its effects) ----------
+const ctx = $('ctx-menu');
+function closeMenu() { ctx.hidden = true; ctx.replaceChildren(); }
+function menuItem(parent, label, hint, enabled, onPick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tbf-menu__item';
+    b.setAttribute('role', 'menuitem');
+    b.disabled = !enabled;
+    b.innerHTML = '<span></span><span class="tbf-menu__hint"></span>';
+    b.children[0].textContent = label;
+    b.children[1].textContent = hint || '';
+    if (onPick) b.addEventListener('click', (e) => { e.stopPropagation(); closeMenu(); onPick(); });
+    parent.appendChild(b);
+    return b;
+}
+function openMenu(x, y) {
+    closeMenu();
+    const canAct = run.cls && !isOver() && !VIEW;
+    const endBtn = $('end-round');
+    menuItem(ctx, 'End round', 'Space', canAct && !endBtn.disabled && !endBtn.hidden, () => endRound());
+    // Use a scroll ▸: the effects open beside it
+    const usable = SCROLL_EFFECTS.filter((fx) => scrollUsable(fx.id));
+    const sc = menuItem(ctx, 'Use a scroll', (run.scroll || 0) + ' ▸', canAct && usable.length > 0, null);
+    const sub = document.createElement('div');
+    sub.className = 'tbf-menu tbf-menu--sub';
+    sub.hidden = true;
+    for (const fx of SCROLL_EFFECTS) menuItem(sub, fx.name, fx.gives, scrollUsable(fx.id), () => useScroll(fx.id));
+    sc.appendChild(sub);
+    const showSub = () => { if (!sc.disabled) sub.hidden = false; };
+    sc.addEventListener('mouseenter', showSub);
+    sc.addEventListener('click', (e) => { e.stopPropagation(); showSub(); });
+    sc.addEventListener('mouseleave', () => { sub.hidden = true; });
+    // at the mouse, kept inside the window
+    ctx.hidden = false;
+    ctx.style.left = Math.min(x, window.innerWidth - ctx.offsetWidth - 8) + 'px';
+    ctx.style.top = Math.min(y, window.innerHeight - ctx.offsetHeight - 8) + 'px';
+    // the effects open to the left when there is no room on the right, and move up near the bottom
+    sub.classList.toggle('tbf-menu--left', ctx.getBoundingClientRect().right + 240 > window.innerWidth);
+    sub.hidden = false;
+    const below = sc.getBoundingClientRect().top + sub.offsetHeight + 8 - window.innerHeight;
+    sub.style.top = below > 0 ? 'calc(-1 * var(--kt-space-1) - 1px - ' + below + 'px)' : '';
+    sub.hidden = true;
+}
+svg.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!E || !run.cls || VIEW) return;
+    openMenu(e.clientX, e.clientY);
+});
+document.addEventListener('pointerdown', (e) => { if (!ctx.hidden && !ctx.contains(e.target)) closeMenu(); });
+
 $('tools').addEventListener('click', (e) => { const b = e.target.closest('button[data-tool]'); if (b) setTool(b.dataset.tool); });
 $('pen-up').addEventListener('click', () => mutate((r) => { r.penUp = !r.penUp; }));
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-        closeFight(); closeTorch(); if (targeting) cancelTarget();
+        closeMenu(); closeFight(); closeTorch(); if (targeting) cancelTarget();
         if (!$('class-close').hidden) closeClassModal();
         return;
     }
