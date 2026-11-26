@@ -297,7 +297,6 @@ function renderFightTip(mi, f, plan, walkSt) {
     const lines = [];
     const add = (text, cls) => lines.push('<div class="' + (cls || '') + '">' + text + '</div>');
     add('<strong>' + name + '</strong> · ' + m.hp + ' HP', 'tbf-fight-tip__title');
-    if (plan && plan.error && !sameSquare(here(run), E.cellsOf(run, mi)[0])) add('Out of reach: ' + plan.error, 'kt-text-muted');
     if (walkSt > 0) add('🚶 Walk there: ' + walkSt + ' ⚡ Stamina');
     add('⚔ ' + f.str + ' Strength' + (f.st ? ' + ' + f.st + ' ⚡ Stamina' : ''));
     if (f.dies) add('💀 You would die', 'tbf-fight-tip__bad');
