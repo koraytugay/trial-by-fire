@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -979,6 +979,41 @@ REFERENCES = {
         "start": [(3, 13)],
         "exit": [(12, 1)],
     },
+    126: {
+        "wall": [(0, 0), (9, 0), (6, 4)],
+        "floor": [(2, 2), (3, 2), (8, 3), (11, 3)],
+        "shadow": [(4, 2), (10, 1), (2, 3), (6, 9)],
+        "chest": [(10, 0), (2, 7), (13, 13)],
+        "food": [(9, 8)],
+        "torch": [(5, 12)],
+        "start": [(2, 13)],
+        "exit": [(12, 1)],
+    },
+    127: {
+        "wall": [(3, 0), (0, 3), (6, 6)],
+        "floor": [(1, 0), (2, 2), (3, 3), (11, 9)],
+        "shadow": [(8, 3), (9, 4), (11, 3)],
+        "chest": [(0, 0), (7, 0), (7, 11)],
+        "food": [(8, 7)],
+        "torch": [(1, 5), (13, 11)],
+        "key": [(2, 12)],
+        "scroll": [(5, 5)],
+        "door": [(3, 4), (11, 12)],
+        "start": [(2, 13)],
+        "exit": [(13, 0)],
+    },
+    128: {
+        "wall": [(0, 0), (2, 1), (5, 5), (17, 2), (12, 0), (17, 10)],
+        "floor": [(8, 0), (1, 1), (9, 3), (16, 9)],
+        "shadow": [(10, 15), (11, 14), (15, 18), (16, 19)],
+        "spikes": [(7, 9), (15, 8), (9, 16)],
+        "chest": [(17, 0), (0, 1), (17, 19)],
+        "key": [(5, 12)],
+        "scroll": [(15, 17)],
+        "door": [(14, 3), (8, 8)],
+        "start": [(2, 18)],
+        "exit": [(7, 0)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -1057,11 +1092,17 @@ JOURNAL = {
     323: ["monster","monster","boss","chest"],
     324: ["monster","monster","boss","chest"],
     125: ["monster","monster","chest"],
+    126: ["monster","monster","chest"],
+    127: ["monster","monster","chest"],
+    128: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    128: {"15,2": 1, "2,4": 1, "15,6": 1, "3,7": 1, "12,10": 0, "16,12": 0, "5,14": 0, "13,15": 0, "12,18": 1},
+    127: {"1,1": 1, "7,2": 1, "12,5": 1, "12,10": 1, "2,6": 0, "6,8": 0, "7,13": 0},
+    126: {"8,2": 1, "12,4": 1, "2,5": 0, "6,5": 0, "11,8": 0, "11,13": 0},
     125: {"6,0": 1, "2,3": 1, "8,4": 0, "12,4": 0, "13,7": 0, "1,9": 1, "3,10": 0, "9,10": 0},
     324: {"5,1": 0, "10,1": 0, "18,1": 0, "7,3": 0, "24,3": 0, "24,6": 0, "21,7": 0, "2,9": 0, "25,10": 0, "13,13": 0, "21,15": 1, "2,16": 1, "10,16": 0, "16,16": 0, "13,17": 0, "19,17": 1, "2,21": 2, "9,22": 0, "20,23": 0, "12,24": 0, "24,24": 1, "10,26": 0, "22,26": 1, "7,27": 0, "13,28": 1},
     323: {"24,1": 0, "3,2": 0, "11,2": 0, "1,3": 0, "5,4": 0, "12,7": 0, "14,8": 0, "26,8": 1, "22,10": 1, "4,11": 0, "1,12": 0, "6,14": 0, "18,14": 1, "7,18": 1, "10,20": 1, "21,20": 1, "18,22": 1, "6,23": 2, "23,23": 1, "11,25": 2, "1,27": 2},
@@ -1149,6 +1190,11 @@ BOSSES = {
     324: ["2,21"],
 }
 
+# Monsters the sheet shows without an HP number (so the extraction misses them): "col,row" -> HP we give them
+EXTRA_MONSTERS = {
+    127: {"2,6": 3, "6,8": 3, "7,13": 3},
+}
+
 # Quests whose special rule names a monster kind: what each monster is, by its art ("orc", "skeleton",
 # "goblin", "dragon", ...). Key: "col,row" of the monster's HP tile, as in MONSTER_LINES.
 MONSTER_KINDS = {
@@ -1230,7 +1276,8 @@ def build(q, refs):
 
     # Monsters: the HP number sits in the monster's tile (a boss: its top-right tile of 2x2).
     monsters = []
-    for m in q["hp"]:
+    extra = [{"col": int(k.split(",")[0]), "row": int(k.split(",")[1]), "hp": v} for k, v in EXTRA_MONSTERS.get(q["n"], {}).items()]
+    for m in q["hp"] + extra:
         c, r = m["col"], m["row"]
         # a boss sprite fills the tiles to its left and below, which then match no reference tile
         boss = c > 0 and r + 1 < rows and dist[r][c - 1] > 25 and dist[r + 1][c - 1] > 25 and dist[r + 1][c] > 25
