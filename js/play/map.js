@@ -309,11 +309,35 @@ function drawHover(plan, monster, fight) {
     const cells = fight ? E.cellsOf(run, monster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
     if (tint) for (const [c, r] of cells) tileRect(c, r, tint);
     if (fight) {
-        // above the monster (below it on the top row); green, or red when it costs Health
-        const b = cellsBox(cells);
-        const y = b.r0 > 0 ? G.y0 + b.r0 * G.ch - unit * 0.25 : G.y0 + b.r1 * G.ch + unit * 0.65;
-        label(b.cx, y, fightLabels(monster, fight), 'tbf-pop tbf-pop--still' + (fight.damage ? '' : ' tbf-pop--gain'), LABEL * unit);
+        // green, or red when it costs Health; on the side opposite to where you come from, off your route
+        const g = label(0, 0, fightLabels(monster, fight), 'tbf-pop tbf-pop--still' + (fight.damage ? '' : ' tbf-pop--gain'), LABEL * unit);
+        placeBeside(g, cellsBox(cells), approachFrom(plan, cells));
     }
+}
+
+// The tile you step onto the monster from (the route's tile before it, or where you stand)
+function approachFrom(plan, cells) {
+    const inIt = ([c, r]) => cells.some(([x, y]) => x === c && y === r);
+    const path = [here(run)].concat(plan && plan.cells ? plan.cells : []);
+    const k = path.findIndex(inIt);
+    return k > 0 ? path[k - 1] : here(run);
+}
+// Put a label next to a box of tiles, on the side away from `from` (coming from above: below it, …),
+// kept inside the map
+function placeBeside(g, b, from) {
+    const bb = g.getBBox(), gap = unit * 0.15;
+    const dx = from ? from[0] - (b.c0 + b.c1 - 1) / 2 : 0, dy = from ? from[1] - (b.r0 + b.r1 - 1) / 2 : 1;
+    let x, y; // where the label's box goes (its top-left corner)
+    if (Math.abs(dx) > Math.abs(dy)) { // from the left or the right
+        x = dx < 0 ? G.x0 + b.c1 * G.cw + gap : G.x0 + b.c0 * G.cw - gap - bb.width;
+        y = b.cy - bb.height / 2;
+    } else { // from above or below
+        x = b.cx - bb.width / 2;
+        y = dy < 0 ? G.y0 + b.r1 * G.ch + gap : G.y0 + b.r0 * G.ch - gap - bb.height;
+    }
+    x = Math.max(G.x0, Math.min(G.x1 - bb.width, x));
+    y = Math.max(G.y0, Math.min(G.y1 - bb.height, y));
+    g.setAttribute('transform', 'translate(' + (x - bb.x) + ' ' + (y - bb.y) + ')');
 }
 
 // What changed ("−1 ❤️", "+1 🍞", a fight) rises from its tile and fades (the CSS animation runs on, even when redrawn)
