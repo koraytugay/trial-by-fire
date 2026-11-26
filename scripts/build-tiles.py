@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -1438,6 +1438,16 @@ REFERENCES = {
         "start": [(13, 20)],
         "exit": [(9, 1)],
     },
+    241: {
+        "floor": [(7, 1), (7, 2), (2, 3), (1, 5), (10, 11), (11, 16)],
+        "spikes": [(13, 1), (12, 7), (18, 9), (3, 10), (8, 12)],
+        "food": [(15, 1), (3, 4), (13, 11)],
+        "scroll": [(18, 1)],
+        "torch": [(21, 2), (21, 4)],
+        "chest": [(0, 6), (12, 8), (12, 17)],
+        "start": [(21, 3)],
+        "exit": [(1, 12)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -1555,11 +1565,13 @@ JOURNAL = {
     237: ["monster","monster","chest"],
     240: ["monster","monster","boss","chest"],
     239: ["monster","monster","boss","chest"],
+    241: ["monster","monster","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    241: {"11,1": 0, "17,3": 0, "19,5": 0, "2,6": 1, "10,7": 0, "14,7": 0, "4,8": 1, "13,13": 1, "11,15": 1},
     239: {"8,3": 2, "12,4": 2, "1,7": 0, "3,8": 1, "2,10": 1, "12,12": 1, "14,13": 1, "6,14": 0, "4,16": 0, "3,19": 0},
     240: {"9,3": 0, "7,7": 0, "4,12": 1, "15,12": 2, "2,13": 1, "5,17": 1, "13,17": 1},
     237: {"2,4": 1, "4,4": 1, "8,7": 1, "3,8": 0, "14,8": 0, "9,9": 0, "5,12": 0, "2,13": 0, "12,13": 0},
@@ -1698,6 +1710,7 @@ BOSSES = {
 
 # Tiles set by hand after reading ("col,row" -> label), e.g. a start tile missing from the art
 TILE_FIXES = {
+    241: {"21,3": "start", "1,12": "exit"},
     239: {"13,20": "start", "9,1": "exit"},
     240: {"8,1": "start", "14,19": "exit"},
     237: {"15,15": "start", "15,1": "exit", "1,0": "wall", "3,0": "wall"},
@@ -1730,7 +1743,10 @@ MONSTER_KINDS = {
 
 # Quests whose trees come in several tints: a wall is a tile whose corners show the tree's green background
 # (about 219,234,209), the other tiles are then told apart by the reference tiles (wall references are ignored)
-CORNER_WALLS = {222, 223, 224, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240}
+# Forest maps whose tree tints vary more than usual: how far a tree corner may be from that green
+CORNER_TOL = {241: 14}
+
+CORNER_WALLS = {222, 223, 224, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241}
 
 # Book 3 uses the same start (checkered) and exit (stairs) as books 1-2.
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
@@ -1784,7 +1800,7 @@ def build(q, refs):
     def is_tree(c, r):
         xs, ys = int(x0 + c * cw), int(y0 + r * ch)
         pts = [im[ys + 4, xs + 4], im[ys + 4, xs + int(cw) - 5], im[ys + int(ch) - 5, xs + 4], im[ys + int(ch) - 5, xs + int(cw) - 5]]
-        return bool((np.abs(np.mean(pts, axis=0) - np.array([219, 234, 209])) <= 5).all())
+        return bool((np.abs(np.mean(pts, axis=0) - np.array([219, 234, 209])) <= CORNER_TOL.get(q["n"], 5)).all())
 
     def nearest(t):
         best = min(((np.abs(t - ref).mean(), label) for label, ref in templates if not (corner_walls and label == "wall")))
