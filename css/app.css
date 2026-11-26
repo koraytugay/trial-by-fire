@@ -196,7 +196,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 /* tile tints: hover, route preview, threat, done (collected / defeated), scroll targets */
 .tbf-lit-edge   { fill: none; stroke: #000; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; } /* 1 screen pixel around the lit area */
 .tbf-dead       { fill: #fff; opacity: 0.6; pointer-events: none; } /* a defeated monster fades out ... */
-.tbf-tomb       { pointer-events: none; } /* ... and gets a tombstone on a small box */
+.tbf-tomb       { pointer-events: none; } /* ... and is crossed out (❌) */
 .tbf-dim        { fill: #2a2a2a; opacity: 0.34; pointer-events: none; } /* the map outside your reach this round */
 .tbf-hover      { fill: var(--kt-accent); opacity: 0.15; pointer-events: none; }
 .tbf-hover--bad { fill: var(--kt-danger); }
