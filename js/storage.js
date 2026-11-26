@@ -23,10 +23,18 @@
         }
     }
 
+    // signed in: every save is copied to Supabase too (js/cloud.js; it loads after this file)
+    const cloud = (fn) => { if (window.Cloud) fn(window.Cloud); };
+
     window.Store = {
-        // In-progress run of one quest (stats, inventory, round, drawing).
+        // In-progress run of one quest (stats, inventory, round, drawing); savedAt decides which copy is
+        // newer when games from several devices are merged
         loadRun: (n) => read('run:' + n, null),
-        saveRun: (n, run) => write('run:' + n, run),
+        saveRun(n, run) {
+            const saved = Object.assign({}, run, { savedAt: Date.now() });
+            cloud((c) => c.pushRun(n, saved));
+            return write('run:' + n, saved);
+        },
 
         // Finished attempts: { id, quest, cls, score, result, exit, rounds, date, run }
         // (run: the finished game, to look at it again read-only)
@@ -37,11 +45,13 @@
             result.id = result.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
             all.push(result);
             write('results', all);
+            cloud((c) => c.pushResult(result));
             return result.id;
         },
         // by id (not by position: the list can change in another tab)
         deleteResult(id) {
             write('results', read('results', []).filter((r) => r.id !== id));
+            cloud((c) => c.deleteResult(id));
         },
         // best score per quest, counting only escapes (a lost attempt scores 0)
         bestScores() {
@@ -54,6 +64,11 @@
         },
 
         getPref: (k, fallback) => read('pref:' + k, fallback),
-        setPref: (k, v) => write('pref:' + k, v),
+        setPref(k, v) {
+            cloud((c) => c.pushPref(k, v));
+            return write('pref:' + k, v);
+        },
+        // for js/cloud.js: plain reads and writes, without copying them back to the cloud
+        _raw: { read, write },
     };
 })();
