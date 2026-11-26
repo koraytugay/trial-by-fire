@@ -76,6 +76,8 @@ function reachable() { return reachAreas().free; }
 
 function renderInk() {
     svg.replaceChildren();
+    // the walk to the hovered tile (not while a scroll waits for its target: a teleport or a kill is not a walk)
+    const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
     const unit = Math.min(G.cw, G.ch);
 
     // Round tracker: cross used rounds, outline the current one
@@ -100,7 +102,9 @@ function renderInk() {
         if (run.cls && here(run) && !run.penUp && !isOver() && !targeting) {
             const cut = (list) => list.map(([c, r]) => 'M' + (G.x0 + c * G.cw) + ' ' + (G.y0 + r * G.ch) + 'h' + G.cw + 'v' + G.ch + 'h' + (-G.cw) + 'Z').join('');
             const all = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
-            node('path', { d: all + cut(areas.free.concat([here(run)])), class: 'tbf-dim', 'fill-rule': 'evenodd' });
+            // hovering a tile beyond your moves lights up the whole walk there, so it reads clearly
+            const walkLit = hoverPlan && hoverPlan.cells && hoverPlan.bought ? hoverPlan.cells.filter(([c, r]) => !areas.free.some(([x, y]) => x === c && y === r)) : [];
+            node('path', { d: all + cut(areas.free.concat([here(run)], walkLit)), class: 'tbf-dim', 'fill-rule': 'evenodd' });
         }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
@@ -195,8 +199,6 @@ function renderInk() {
 
     // hovering a tile: the walk there (moves bought with Stamina) and, on a monster, the fight;
     // the sheet shows what it all costs (green: you survive, red: it kills you)
-    // (not while a scroll waits for its target: a teleport or a kill is not a walk)
-    const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
     const walkSt = hoverPlan && hoverPlan.cells ? (hoverPlan.bought || 0) + (hoverPlan.stamina || 0) : 0;
     const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
     const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' && !targeting ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
