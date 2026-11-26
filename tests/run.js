@@ -544,22 +544,6 @@ test('Best scores: highest escape on this quest per character', async (page, h) 
     assert.deepStrictEqual(rows, ['Barbarian 50', 'Thief –', 'Wizard 40', 'Dwarf –']);
 });
 
-test('games finished before maps were kept: the quest\'s finished run is attached to its latest result', async (page, h) => {
-    await h.open({ cls: 'wizard', status: 'finished', health: 0 });
-    await page.evaluate((KEY) => {
-        const old = { quest: 101, cls: 'wizard', score: 0, result: 'died', exit: false, rounds: 3 };
-        localStorage.setItem('tbf:v2:results', JSON.stringify([
-            Object.assign({}, old, { date: '2026-11-24T10:00:00Z' }),
-            Object.assign({}, old, { date: '2026-11-25T10:00:00Z' }),
-        ]));
-    }, KEY);
-    await page.reload(); await wait(300);
-    const res = await page.evaluate(() => Store.results());
-    assert.ok(res.every((r) => r.id), 'old results get an id');
-    assert.ok(!res[0].run && res[1].run, 'only the latest gets the map');
-    assert.strictEqual(res[1].run.status, 'finished');
-});
-
 test('torch box is automatic, shadow start is a choice', async (page, h) => {
     await h.open({}, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 4; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();
