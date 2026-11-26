@@ -129,7 +129,15 @@ function renderInk() {
         // collected items, opened doors and defeated monsters are tinted green
         const done = (c, r) => node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-done' });
         for (const k of run.taken.concat(run.opened)) done(...k.split(',').map(Number));
-        for (const i of run.killed) for (const [c, r] of E.cellsOf(run, i)) done(c, r);
+        // defeated monsters: faded out, with a skull on them
+        for (const i of run.killed) {
+            const cells = E.cellsOf(run, i);
+            for (const [c, r] of cells) node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-dead' });
+            const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
+            const cy = G.y0 + (Math.min(...cells.map(([, r]) => r)) + Math.max(...cells.map(([, r]) => r)) + 1) / 2 * G.ch;
+            const t = node('text', { x: cx, y: cy, class: 'tbf-skull', 'font-size': Math.min(G.cw, G.ch) * (cells.length > 1 ? 1.1 : 0.7), 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+            t.textContent = '💀';
+        }
         // tiles a special rule changed: walls, spikes, light (r.over), and the rule's own marks
         const tileCls = { '#': 'tbf-rule-wall', '^': 'tbf-rule-spikes' };
         for (const [k, t] of Object.entries(run.over || {})) {
