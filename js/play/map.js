@@ -94,9 +94,21 @@ function renderInk() {
     });
 
     if (E) {
-        // tiles you can still reach this round without Stamina, lightly tinted
-        for (const [c, r] of reachable()) {
-            node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-reach' });
+        // tiles you can still reach this round without Stamina: a line around the area (your tile included);
+        // a tile edge is drawn where a reachable tile meets one that is not
+        const reach = reachable();
+        if (reach.length) {
+            const inArea = new Set(reach.concat([here(run)]).map(([c, r]) => c + ',' + r));
+            let d = '';
+            for (const k of inArea) {
+                const [c, r] = k.split(',').map(Number);
+                const x0 = G.x0 + c * G.cw, y0 = G.y0 + r * G.ch, x1 = x0 + G.cw, y1 = y0 + G.ch;
+                if (!inArea.has(c + ',' + (r - 1))) d += 'M' + x0 + ' ' + y0 + 'H' + x1;
+                if (!inArea.has(c + ',' + (r + 1))) d += 'M' + x0 + ' ' + y1 + 'H' + x1;
+                if (!inArea.has((c - 1) + ',' + r)) d += 'M' + x0 + ' ' + y0 + 'V' + y1;
+                if (!inArea.has((c + 1) + ',' + r)) d += 'M' + x1 + ' ' + y0 + 'V' + y1;
+            }
+            node('path', { d, class: 'tbf-reach-edge', 'stroke-width': Math.min(G.cw, G.ch) * 0.09 });
         }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
