@@ -55,26 +55,21 @@ function animate(cells) {
 
 // The tiles you can walk to with the moves left this round (no Stamina bought). Worked out once per
 // game state: hovering redraws often, and only a change of the run changes the answer.
-let reachCache = { id: null, free: [], paid: [] };
-// { free: tiles within your moves, paid: tiles you reach only by buying moves with Stamina }
+let reachCache = { id: null, free: [] };
+// { free: the tiles within your moves this round (no Stamina) }
 function reachAreas() {
-    const none = { free: [], paid: [] };
+    const none = { free: [] };
     if (!E || !run.cls || isOver() || run.resting || run.penUp || targeting || run.torchPending) return none;
     const from = here(run);
     if (!from || E.livingMonsterAt(run, from[0], from[1]) >= 0) return none;
     const id = JSON.stringify(run);
     if (reachCache.id === id) return reachCache;
     const left = Math.max(0, moveLimit() - movedThisRound());
-    const canBuy = RULE.noMoveStamina ? 0 : run.stamina;
-    const free = [], paid = [];
-    if (left + canBuy > 0) {
-        for (const [k, v] of E.route(run, from, null, left + canBuy).reach) {
-            const cell = k.split(',').map(Number);
-            if (v.steps <= left && !(v.st > 0)) free.push(cell);
-            else if (Math.max(0, v.steps - left) + (v.st || 0) <= run.stamina) paid.push(cell);
-        }
+    const free = [];
+    if (left > 0) {
+        for (const [k, v] of E.route(run, from, null, left).reach) if (!(v.st > 0)) free.push(k.split(',').map(Number));
     }
-    reachCache = { id, free, paid };
+    reachCache = { id, free };
     return reachCache;
 }
 function reachable() { return reachAreas().free; }
@@ -100,13 +95,12 @@ function renderInk() {
         // tiles you can still reach this round without Stamina stay bright, as if lit by your light;
         // the rest of the map is shaded (one path: the whole grid with the lit tiles cut out)
         // with no moves left only your own tile stays lit (not while a scroll waits for a target: those are highlighted)
-        // tiles reached only with Stamina are half lit: a lighter shade
+        // (tiles you reach only with Stamina stay shaded: hovering one shows its route, the bought part in red)
         const areas = reachAreas();
         if (run.cls && here(run) && !run.penUp && !isOver() && !targeting) {
             const cut = (list) => list.map(([c, r]) => 'M' + (G.x0 + c * G.cw) + ' ' + (G.y0 + r * G.ch) + 'h' + G.cw + 'v' + G.ch + 'h' + (-G.cw) + 'Z').join('');
             const all = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
-            node('path', { d: all + cut(areas.free.concat(areas.paid, [here(run)])), class: 'tbf-dim', 'fill-rule': 'evenodd' });
-            if (areas.paid.length) node('path', { d: cut(areas.paid), class: 'tbf-dim tbf-dim--paid' });
+            node('path', { d: all + cut(areas.free.concat([here(run)])), class: 'tbf-dim', 'fill-rule': 'evenodd' });
         }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
