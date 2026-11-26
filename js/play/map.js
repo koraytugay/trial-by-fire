@@ -341,12 +341,6 @@ function renderFightTip(mi, f, plan, walkSt) {
         '</div>' +
         '<div class="tbf-fight-tip__outcome tbf-fight-tip__' + outcome[0] + '">' + outcome[1] + '</div>';
     tip.hidden = false;
-    // next to the monster: to its right, or to its left near the right edge; kept inside the map
-    const k = map.clientWidth / W;
-    const c0 = Math.min(...cells.map(([c]) => c)), c1 = Math.max(...cells.map(([c]) => c)) + 1, r0 = Math.min(...cells.map(([, r]) => r));
-    const right = (G.x0 + c1 * G.cw) * k + 8, left = (G.x0 + c0 * G.cw) * k - 8 - tip.offsetWidth;
-    tip.style.left = Math.max(4, right + tip.offsetWidth < map.clientWidth ? right : left) + 'px';
-    tip.style.top = Math.max(4, Math.min(map.clientHeight - tip.offsetHeight - 4, (G.y0 + r0 * G.ch) * k)) + 'px';
 }
 
 // The bottom of the paper sheet, filled in like with a pen

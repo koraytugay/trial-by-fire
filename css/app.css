@@ -172,11 +172,15 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     height: auto;
     pointer-events: none;
 }
-/* the card next to a hovered monster: you on the left, the monster on the right, the outcome below */
+/* hovering a monster: you on the left, the monster on the right, the outcome below;
+   laid over the top of the right column (nothing below moves) */
+.tbf-rail--right { position: relative; }
 .tbf-fight-tip {
     position: absolute;
-    z-index: 2;
-    width: 250px;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    right: 0;
     padding: var(--kt-space-3);
     border: 1px solid var(--kt-border);
     border-radius: var(--kt-radius-md);

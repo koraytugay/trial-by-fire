@@ -101,13 +101,14 @@
                 <div class="tbf-map" id="map">
                     <img id="map-img" alt="Quest sheet">
                     <svg id="ink" xmlns="http://www.w3.org/2000/svg"></svg>
-                    <div class="tbf-fight-tip" id="fight-tip" hidden></div>
                 </div>
             </div>
         </section>
 
         <!-- ============ Right rail: the round, then the log ============ -->
-        <aside class="tbf-side tbf-rail">
+        <aside class="tbf-side tbf-rail tbf-rail--right">
+            <!-- hovering a monster: how the fight would go, laid over the top of this column -->
+            <div class="tbf-fight-tip" id="fight-tip" hidden></div>
             <div class="kt-alert kt-alert--warning tbf-target" id="target-bar" hidden>
                 <span id="target-text"></span>
                 <button class="kt-btn kt-btn--sm kt-ml-auto" type="button" id="target-cancel">Cancel</button>
