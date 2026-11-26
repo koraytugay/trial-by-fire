@@ -93,6 +93,7 @@ let healthFlash = 0; // when Health was last lost, to flash it on the sheet
 // what changed, rising from the map where it happened: "−1 ❤️", "+1 🍞" …
 // { cell, text, t0, gain (green), step (the tile of the walk where it happens, to wait for the character) }
 let pops = [];
+let fightPopped = false; // set by a fight that shows its own line of pops
 // a pop on `cell`; while the character is still walking there, it waits until it arrives
 function popAt(cell, text, gain) {
     const walking = typeof anim !== 'undefined' && anim;
@@ -109,6 +110,8 @@ function mutate(fn) {
     if (!keepMessages) messages = [];
     inAction = true;
     try { fn(run); } finally { inAction = false; }
+    const popped = fightPopped; // a fight already showed its Health loss in its own line
+    fightPopped = false;
     // for the sheet: stat points lost get crossed (items are counted where they are spent: useItem)
     run.used = run.used || { food: 0, torch: 0, scroll: 0, key: 0 };
     run.peak = run.peak || {};
@@ -117,7 +120,7 @@ function mutate(fn) {
     if (run.cls && !freshRun && run.health < healthBefore) {
         healthFlash = performance.now();
         const at = here(run);
-        if (at && E) popAt(at, '−' + (healthBefore - run.health) + ' ❤️');
+        if (at && E && !popped) popAt(at, '−' + (healthBefore - run.health) + ' ❤️');
     }
     if (run.cls && !freshRun && run.health > healthBefore && E && here(run)) {
         popAt(here(run), '+' + (run.health - healthBefore) + ' ❤️', true);

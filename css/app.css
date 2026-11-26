@@ -172,71 +172,6 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     height: auto;
     pointer-events: none;
 }
-/* hovering a monster: you on the left, the monster on the right, the outcome below;
-   laid over the top of the right column (nothing below moves) */
-.tbf-rail--right { position: relative; }
-.tbf-fight-tip {
-    position: absolute;
-    z-index: 5;
-    top: 0;
-    left: 0;
-    right: 0;
-    padding: var(--kt-space-3);
-    border: 1px solid var(--kt-border);
-    border-radius: var(--kt-radius-md);
-    background: var(--kt-surface);
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
-    font-size: var(--kt-fs-base);
-    line-height: 1.4;
-    pointer-events: none;
-}
-.tbf-fight-tip__sides { display: grid; grid-template-columns: 1fr auto; gap: var(--kt-space-3); }
-.tbf-fight-tip__foe { padding-left: var(--kt-space-3); border-left: 1px solid var(--kt-border); text-align: center; }
-.tbf-fight-tip__name { margin-bottom: var(--kt-space-1); font-size: var(--kt-fs-sm); font-weight: 600; color: var(--kt-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
-.tbf-fight-tip__row { display: flex; justify-content: space-between; gap: var(--kt-space-2); }
-.tbf-fight-tip__row strong { font-variant-numeric: tabular-nums; }
-.tbf-fight-tip__sub { margin-top: -2px; font-size: var(--kt-fs-sm); color: var(--kt-text-secondary); text-align: right; }
-.tbf-fight-tip__sprite { display: block; margin: 0 auto; background-repeat: no-repeat; border-radius: var(--kt-radius-sm); }
-.tbf-fight-tip__hp { margin-top: var(--kt-space-1); font-weight: 600; }
-.tbf-fight-tip__outcome { margin-top: var(--kt-space-2); padding-top: var(--kt-space-2); border-top: 1px solid var(--kt-border); font-weight: 600; }
-.tbf-fight-tip__good { color: var(--kt-success); }
-.tbf-fight-tip__bad { color: var(--kt-danger); }
-/* right-click menu on the map */
-.tbf-menu {
-    position: absolute;
-    z-index: 3;
-    min-width: 190px;
-    padding: var(--kt-space-1);
-    border: 1px solid var(--kt-border-hover);
-    border-radius: var(--kt-radius-md);
-    background: var(--kt-surface);
-    box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
-}
-.tbf-menu--page { position: fixed; z-index: 50; }
-.tbf-menu--sub { top: calc(-1 * var(--kt-space-1) - 1px); left: 100%; min-width: 280px; }
-.tbf-menu--sub.tbf-menu--left { left: auto; right: 100%; }
-.tbf-menu__item {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    gap: var(--kt-space-3);
-    width: 100%;
-    padding: var(--kt-space-1) var(--kt-space-2);
-    border: 0;
-    border-radius: var(--kt-radius-sm);
-    background: none;
-    color: var(--kt-text);
-    font: inherit;
-    font-size: var(--kt-fs-base);
-    text-align: left;
-    cursor: pointer;
-}
-.tbf-menu__item + .tbf-menu__item { border-top: 1px solid var(--kt-border); border-radius: 0; }
-.tbf-menu__item:hover:not(:disabled) { background: var(--kt-surface-hover); }
-.tbf-menu__item:disabled { color: var(--kt-text-muted, #9ca3af); cursor: default; }
-.tbf-menu__hint { color: var(--kt-text-secondary); font-size: var(--kt-fs-sm); }
-.tbf-menu__item > span { white-space: nowrap; }
-.tbf-menu__close { margin-top: var(--kt-space-1); border-top: 1px solid var(--kt-border-strong); border-radius: 0 0 var(--kt-radius-sm) var(--kt-radius-sm); color: var(--kt-text-secondary); }
 .tbf-map > svg {
     position: absolute;
     inset: 0;
@@ -300,6 +235,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-pop { fill: var(--kt-danger); stroke: #fff; paint-order: stroke; font-weight: 700; opacity: 0; pointer-events: none;
     transform-box: fill-box; animation: tbf-pop 1.5s ease-out forwards; }
 .tbf-pop--gain { fill: var(--kt-success); } /* something picked up or healed */
+.tbf-pop--still { animation: none; opacity: 1; } /* the labels above a hovered monster stay put */
 @keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }
 .tbf-flash { fill: var(--kt-danger); opacity: 0; pointer-events: none; animation: tbf-flash 1.5s ease-out; }
 

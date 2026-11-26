@@ -230,7 +230,6 @@ function renderInk() {
         ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
         : null;
     if (SH && run.cls) renderSheetMarks(cost);
-    renderFightTip(hoverMonster, hoverFight, hoverPlan, walkSt);
 
     // Valid targets of a scroll
     if (targeting === 'kill') {
@@ -292,6 +291,14 @@ function renderInk() {
         const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
             : plan && plan.bought ? null : 'tbf-hover'; // a walk with Stamina: just its route (red part), no tile tint
         const cells = hoverFight ? E.cellsOf(run, hoverMonster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
+        // a hovered monster: what the fight would do, floating above it (below it on the top row)
+        if (hoverFight) {
+            const top = Math.min(...cells.map(([, r]) => r)), bottom = Math.max(...cells.map(([, r]) => r)) + 1;
+            const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
+            const y = top > 0 ? G.y0 + top * G.ch - unit * 0.25 : G.y0 + bottom * G.ch + unit * 0.65;
+            const t = node('text', { x: cx, y, class: 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), // red when it costs Health 'font-size': unit * 0.5, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
+            t.textContent = fightLabels(hoverMonster, hoverFight);
+        }
         for (const [hc, hr] of cells) {
             if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
         }
@@ -299,48 +306,15 @@ function renderInk() {
 }
 
 // Hovering a monster: a small card next to it saying how the fight would go
-// It shows after the mouse rests on the monster for a moment (TIP_DELAY), not while passing over it.
-const TIP_DELAY = 0; // shows at once (it no longer covers the map)
-let tipFor = { mi: -1, since: 0, timer: 0 };
-function renderFightTip(mi, f, plan, walkSt) {
-    const tip = $('fight-tip');
-    if (mi < 0 || !f) { tip.hidden = true; clearTimeout(tipFor.timer); tipFor = { mi: -1, since: 0, timer: 0 }; return; }
-    if (tipFor.mi !== mi) {
-        clearTimeout(tipFor.timer);
-        tipFor = { mi, since: performance.now(), timer: setTimeout(renderInk, TIP_DELAY + 20) };
-    }
-    if (performance.now() - tipFor.since < TIP_DELAY) { tip.hidden = true; return; }
-    const m = E.monsters[mi];
-    const cells = E.cellsOf(run, mi);
-    // the monster's picture, cut from the sheet
-    const xs = cells.map(([c]) => c), ys = cells.map(([, r]) => r);
-    const sx = G.x0 + Math.min(...xs) * G.cw, sy = G.y0 + Math.min(...ys) * G.ch;
-    const sw = (Math.max(...xs) - Math.min(...xs) + 1) * G.cw, sh = (Math.max(...ys) - Math.min(...ys) + 1) * G.ch;
-    const k0 = 48 / Math.max(sw, sh);
-    const sprite = '<span class="tbf-fight-tip__sprite" style="width:' + Math.round(sw * k0) + 'px;height:' + Math.round(sh * k0) +
-        'px;background-image:url(' + img.getAttribute('src') + ');background-size:' + Math.round(W * k0) + 'px ' + Math.round(H * k0) +
-        'px;background-position:' + -Math.round(sx * k0) + 'px ' + -Math.round(sy * k0) + 'px"></span>';
-    const kind = m.kind ? m.kind[0].toUpperCase() + m.kind.slice(1) : m.boss ? 'Boss' : 'Monster';
-    const undying = RULE.immortal && RULE.immortal(run, mi);
-    const st = f.st; // the fight only (not the Stamina a walk there would take)
-    const row = (label, value, sub) => '<div class="tbf-fight-tip__row"><span>' + label + '</span><strong>' + value + '</strong></div>' +
-        (sub ? '<div class="tbf-fight-tip__sub">' + sub + '</div>' : '');
-    const after = Math.max(0, run.health - f.damage);
-    const outcome = f.dies ? ['bad', 'You would die']
-        : undying ? [f.damage ? 'bad' : 'good', 'You get past it' + (f.damage ? ' · you lose ' + f.damage + ' Health' : '') + ' · it comes back']
-        : f.damage ? ['bad', 'It dies · you lose ' + f.damage + ' Health'] : ['good', 'It dies · no damage'];
-    tip.innerHTML =
-        '<div class="tbf-fight-tip__sides">' +
-            '<div class="tbf-fight-tip__you"><div class="tbf-fight-tip__name">You</div>' +
-                row('Strength', f.str + ' / ' + effStrength()) +
-                (st ? row('Stamina', st + ' / ' + run.stamina) : '') +
-                row('Health', after === run.health ? String(run.health) : run.health + ' → ' + after) +
-            '</div>' +
-            '<div class="tbf-fight-tip__foe"><div class="tbf-fight-tip__name">' + kind + '</div>' + sprite +
-                '<div class="tbf-fight-tip__hp">' + m.hp + ' HP</div></div>' +
-        '</div>' +
-        '<div class="tbf-fight-tip__outcome tbf-fight-tip__' + outcome[0] + '">' + outcome[1] + '</div>';
-    tip.hidden = false;
+// What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 🪦 (it dies)
+// or ↺ (it cannot die here and comes back). Shown above a hovered monster, and rising when you fight it.
+function fightLabels(mi, f) {
+    const out = [];
+    if (f.str) out.push('−' + f.str + ' 💪');
+    if (f.st) out.push('−' + f.st + ' ⚡');
+    if (f.damage) out.push('−' + f.damage + ' ❤️');
+    out.push(RULE.immortal && RULE.immortal(run, mi) ? '↺' : '🪦');
+    return out.join('  ');
 }
 
 // The bottom of the paper sheet, filled in like with a pen
