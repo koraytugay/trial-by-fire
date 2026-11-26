@@ -185,7 +185,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-ink-locked.tbf-ink-done { opacity: 1; }
 .tbf-ink-dot    { fill: var(--kt-accent); }
 .tbf-ink-stop   { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
-.tbf-here       { fill: none; stroke: var(--kt-accent); pointer-events: none; }
+.tbf-here       { fill: var(--kt-accent); stroke: #fff; pointer-events: none; } /* you: a filled dot with a white ring, readable on any tile */
 .tbf-round-done { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
 /* pen & paper notes */
 .tbf-ink-cross  { fill: none; stroke: var(--kt-text); stroke-linecap: round; opacity: 0.85; }
