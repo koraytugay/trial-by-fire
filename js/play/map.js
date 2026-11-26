@@ -260,7 +260,7 @@ function renderInk() {
             const line = (list, cls) => { if (list.length > 1) node('polyline', { points: list.map(([c, r]) => center(c, r).join(',')).join(' '), class: cls, 'stroke-width': unit * 0.08 }); };
             line(cells.slice(0, split + 1), 'tbf-preview');
             line(cells.slice(split), 'tbf-preview tbf-preview--buy');
-            // where you would end up: an outline of your dot (red when Stamina pays for the walk)
+            // where you would end up: a paler copy of your dot (red when Stamina pays for the walk)
             const [ex, ey] = center(...cells[cells.length - 1]);
             node('circle', { cx: ex, cy: ey, r: unit * 0.22, class: 'tbf-target' + (plan.bought ? ' tbf-target--buy' : ''), 'stroke-width': unit * 0.07 });
         } else if (plan && plan.error) bad = true;
