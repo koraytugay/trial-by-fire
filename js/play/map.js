@@ -312,7 +312,7 @@ function label(x, y, text, cls, size) {
     if (Array.isArray(text)) {
         text.forEach(([str, c], i) => { const sp = node('tspan', { class: c || '' }, t); sp.textContent = (i ? '  ' : '') + str; });
     } else t.textContent = text;
-    const b = t.getBBox(), pad = size * 0.5, padY = size * 0.3;
+    const b = t.getBBox(), pad = size * 0.5, padY = size * 0.5;
     const box = node('rect', { x: b.x - pad, y: b.y - padY, width: b.width + 2 * pad, height: b.height + 2 * padY, rx: size * 0.35, class: 'tbf-pop__box', 'stroke-width': Math.max(1, size * 0.05) }, g);
     g.insertBefore(box, t);
     return g;
