@@ -321,11 +321,11 @@ function label(x, y, text, cls, size) {
 // What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 💀 when it
 // would kill you, or ↺ when the monster cannot die here and comes back. Shown above a hovered monster, and
 // rising when you fight it.
-// Strength is green (it comes back every round), Stamina orange, Health and death red.
+// Strength is green (it comes back every round); Stamina, Health and death red (they do not).
 function fightLabels(mi, f) {
     const out = [];
     if (f.str) out.push(['−' + f.str + ' 💪', 'tbf-pop__good']);
-    if (f.st) out.push(['−' + f.st + ' ⚡', 'tbf-pop__warn']);
+    if (f.st) out.push(['−' + f.st + ' ⚡', 'tbf-pop__bad']);
     if (f.damage) out.push(['−' + f.damage + ' ❤️', 'tbf-pop__bad']);
     if (f.dies) out.push(['💀', 'tbf-pop__bad']);
     else if (RULE.immortal && RULE.immortal(run, mi)) out.push(['↺', '']);
