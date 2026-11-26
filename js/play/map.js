@@ -692,30 +692,45 @@ function openMenu(x, y) {
     const canAct = run.cls && !isOver() && !VIEW;
     const endBtn = $('end-round');
     menuItem(ctx, 'End round', 'Space', canAct && !endBtn.disabled && !endBtn.hidden, () => endRound());
-    // Use a scroll ▸: the effects open beside it
-    const usable = SCROLL_EFFECTS.filter((fx) => scrollUsable(fx.id));
-    const sc = menuItem(ctx, 'Use a scroll', (run.scroll || 0) + ' ▸', canAct && usable.length > 0, null);
-    const sub = document.createElement('div');
-    sub.className = 'tbf-menu tbf-menu--sub';
-    sub.hidden = true;
-    for (const fx of SCROLL_EFFECTS) menuItem(sub, fx.name, fx.gives, scrollUsable(fx.id), () => useScroll(fx.id));
-    sc.appendChild(sub);
-    const showSub = () => { if (!sc.disabled) sub.hidden = false; };
-    sc.addEventListener('mouseenter', showSub);
-    sc.addEventListener('click', (e) => { e.stopPropagation(); showSub(); });
-    sc.addEventListener('mouseleave', () => { sub.hidden = true; });
+    // a menu item that opens its options beside it (Rest ▸, Use a scroll ▸)
+    const subs = [];
+    const submenu = (label, hint, options) => {
+        const it = menuItem(ctx, label, hint + ' ▸', canAct && options.some((o) => o.enabled), null);
+        const sub = document.createElement('div');
+        sub.className = 'tbf-menu tbf-menu--sub';
+        sub.hidden = true;
+        for (const o of options) menuItem(sub, o.label, o.hint, o.enabled, o.pick);
+        it.appendChild(sub);
+        const show = () => { if (!it.disabled) { subs.forEach((x) => { x.sub.hidden = true; }); sub.hidden = false; } };
+        it.addEventListener('mouseenter', show);
+        it.addEventListener('click', (e) => { e.stopPropagation(); show(); });
+        it.addEventListener('mouseleave', () => { sub.hidden = true; });
+        subs.push({ it, sub });
+    };
+    // Rest ▸: the same three choices as the buttons on the right (only before you act in a round)
+    const restBtn = (id) => !$(id).disabled;
+    submenu('Rest', '', [
+        { label: 'Rest', hint: '+2 ⚡', enabled: restBtn('rest'), pick: () => rest('rest') },
+        { label: 'Rest & eat', hint: '+2 ⚡ +1 ❤️ −1 🍞', enabled: restBtn('rest-eat'), pick: () => rest('eat') },
+        { label: 'Rest 2 rounds', hint: '+3 ⚡ +1 ❤️', enabled: restBtn('long-rest'), pick: () => rest('long') },
+    ]);
+    // Use a scroll ▸: its effects
+    submenu('Use a scroll', String(run.scroll || 0), SCROLL_EFFECTS.map((fx) => ({ label: fx.name, hint: fx.gives, enabled: scrollUsable(fx.id), pick: () => useScroll(fx.id) })));
     // and a way out besides Escape or a click elsewhere
     menuItem(ctx, 'Close', 'Esc', true, () => {}).classList.add('tbf-menu__close');
     // at the mouse, kept inside the window
     ctx.hidden = false;
     ctx.style.left = Math.min(x, window.innerWidth - ctx.offsetWidth - 8) + 'px';
     ctx.style.top = Math.min(y, window.innerHeight - ctx.offsetHeight - 8) + 'px';
-    // the effects open to the left when there is no room on the right, and move up near the bottom
-    sub.classList.toggle('tbf-menu--left', ctx.getBoundingClientRect().right + 240 > window.innerWidth);
-    sub.hidden = false;
-    const below = sc.getBoundingClientRect().top + sub.offsetHeight + 8 - window.innerHeight;
-    sub.style.top = below > 0 ? 'calc(-1 * var(--kt-space-1) - 1px - ' + below + 'px)' : '';
-    sub.hidden = true;
+    // the options open to the left when there is no room on the right, and move up near the bottom
+    const toLeft = ctx.getBoundingClientRect().right + 300 > window.innerWidth;
+    for (const { it, sub } of subs) {
+        sub.classList.toggle('tbf-menu--left', toLeft);
+        sub.hidden = false;
+        const below = it.getBoundingClientRect().top + sub.offsetHeight + 8 - window.innerHeight;
+        sub.style.top = below > 0 ? 'calc(-1 * var(--kt-space-1) - 1px - ' + below + 'px)' : '';
+        sub.hidden = true;
+    }
 }
 svg.addEventListener('contextmenu', (e) => {
     e.preventDefault();
