@@ -313,7 +313,7 @@ function label(x, y, text, cls, size) {
         text.forEach(([str, c], i) => { const sp = node('tspan', { class: c || '' }, t); sp.textContent = (i ? '  ' : '') + str; });
     } else t.textContent = text;
     const b = t.getBBox(), pad = size * 0.5, padY = size * 0.5;
-    const box = node('rect', { x: b.x - pad, y: b.y - padY, width: b.width + 2 * pad, height: b.height + 2 * padY, rx: size * 0.35, class: 'tbf-pop__box', 'stroke-width': Math.max(1, size * 0.05) }, g);
+    const box = node('rect', { x: b.x - pad, y: b.y - padY, width: b.width + 2 * pad, height: b.height + 2 * padY, rx: size * 0.35, class: 'tbf-pop__box' }, g);
     g.insertBefore(box, t);
     return g;
 }
@@ -628,7 +628,7 @@ function setTool(t) {
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
 const RAIL_W = 320;       // width of each side rail (as in css/app.css)
 const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
-const MAP_SIZE = 0.9;    // share of the height the sheet may use
+const MAP_SIZE = 0.94;   // share of the height the sheet may use
 function fitMap() {
     const scroll = $('map-scroll');
     const board = $('board');
