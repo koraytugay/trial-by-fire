@@ -31,7 +31,6 @@ html { scrollbar-gutter: stable; }
     min-width: 0;
 }
 .tbf-rail { min-height: 0; }
-.tbf-round-end { margin-top: auto; position: sticky; bottom: 0; background: var(--kt-bg); }
 .tbf-board {
     display: flex;
     flex-direction: column;
@@ -56,7 +55,6 @@ html { scrollbar-gutter: stable; }
     }
     .tbf-play { flex: 1; min-height: 0; }
     .tbf-side { min-height: 0; overflow-y: auto; }
-    .tbf-side.tbf-rail:last-child { max-height: var(--tbf-sheet-h, none); }
     .tbf-board { min-height: 0; }
     .tbf-map-scroll { flex: 1; min-height: 0; }
 }

@@ -446,8 +446,6 @@ function fitMap() {
         board.style.width = '';
         map.style.width = Math.floor(W * scale) + 'px';
         scroll.style.flex = '0 0 auto';
-        // the right rail ends where the sheet ends, so End round lines up with the sheet's bottom edge
-        document.documentElement.style.setProperty('--tbf-sheet-h', Math.round(scroll.getBoundingClientRect().height) + 'px');
     } else {
         board.style.width = '';
         scroll.style.flex = '';
