@@ -486,6 +486,7 @@ function rest(kind) {
     if (kind === 'eat' && run.food < 1) { toast('No food to eat', 'danger'); return; }
     mutate((r) => {
         r.torchPending = 0; // resting: no torch needed this round
+        r.torchNeed = (r.torchNeed || []).filter((x) => x !== 'start in shadow');
         if (kind === 'rest') {
             set(r, 'stamina', r.stamina + 2);
             log(r, 'Rested: +2 Stamina.');
