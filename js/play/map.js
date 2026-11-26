@@ -297,19 +297,30 @@ function renderFightTip(mi, f, plan, walkSt) {
     const xs = cells.map(([c]) => c), ys = cells.map(([, r]) => r);
     const sx = G.x0 + Math.min(...xs) * G.cw, sy = G.y0 + Math.min(...ys) * G.ch;
     const sw = (Math.max(...xs) - Math.min(...xs) + 1) * G.cw, sh = (Math.max(...ys) - Math.min(...ys) + 1) * G.ch;
-    const k0 = 56 / Math.max(sw, sh);
+    const k0 = 48 / Math.max(sw, sh);
     const sprite = '<span class="tbf-fight-tip__sprite" style="width:' + Math.round(sw * k0) + 'px;height:' + Math.round(sh * k0) +
         'px;background-image:url(' + img.getAttribute('src') + ');background-size:' + Math.round(W * k0) + 'px ' + Math.round(H * k0) +
         'px;background-position:' + -Math.round(sx * k0) + 'px ' + -Math.round(sy * k0) + 'px"></span>';
-    const result = f.dies ? '<span class="tbf-fight-tip__bad">💀</span>'
-        : f.damage ? '<span class="tbf-fight-tip__bad">−' + f.damage + ' ❤️</span>' : '<span class="tbf-fight-tip__good">✓</span>';
+    const kind = m.kind ? m.kind[0].toUpperCase() + m.kind.slice(1) : m.boss ? 'Boss' : 'Monster';
     const undying = RULE.immortal && RULE.immortal(run, mi);
+    const st = walkSt + f.st; // Stamina for the walk there and the fight
+    const row = (label, value, sub) => '<div class="tbf-fight-tip__row"><span>' + label + '</span><strong>' + value + '</strong></div>' +
+        (sub ? '<div class="tbf-fight-tip__sub">' + sub + '</div>' : '');
+    const after = Math.max(0, run.health - f.damage - (plan && plan.health || 0));
+    const outcome = f.dies ? ['bad', 'You would die']
+        : undying ? [f.damage ? 'bad' : 'good', 'You get past it' + (f.damage ? ' · you lose ' + f.damage + ' Health' : '') + ' · it comes back']
+        : f.damage ? ['bad', 'It dies · you lose ' + f.damage + ' Health'] : ['good', 'It dies · no damage'];
     tip.innerHTML =
-        '<div class="tbf-fight-tip__head">' + sprite + '<span class="tbf-fight-tip__hp">' + m.hp + '</span></div>' +
-        (walkSt > 0 ? '<div class="tbf-fight-tip__walk">🚶 ⚡' + walkSt + '</div>' : '') +
-        '<div class="tbf-fight-tip__use">✊' + f.str + (f.st ? ' ⚡' + f.st : '') + '</div>' +
-        '<div class="tbf-fight-tip__result">' + result + '</div>' +
-        (undying ? '<div class="tbf-fight-tip__note">comes back</div>' : '');
+        '<div class="tbf-fight-tip__sides">' +
+            '<div class="tbf-fight-tip__you"><div class="tbf-fight-tip__name">You</div>' +
+                row('Strength', f.str + ' / ' + effStrength()) +
+                (st ? row('Stamina', st + ' / ' + run.stamina, walkSt ? 'incl. ' + walkSt + ' to walk' : '') : '') +
+                row('Health', after === run.health ? String(run.health) : run.health + ' → ' + after) +
+            '</div>' +
+            '<div class="tbf-fight-tip__foe"><div class="tbf-fight-tip__name">' + kind + '</div>' + sprite +
+                '<div class="tbf-fight-tip__hp">' + m.hp + ' HP</div></div>' +
+        '</div>' +
+        '<div class="tbf-fight-tip__outcome tbf-fight-tip__' + outcome[0] + '">' + outcome[1] + '</div>';
     tip.hidden = false;
     // next to the monster: to its right, or to its left near the right edge; kept inside the map
     const k = map.clientWidth / W;
