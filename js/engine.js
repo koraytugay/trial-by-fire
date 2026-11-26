@@ -81,7 +81,8 @@
         // A boss covers 2x2 tiles but is one square for the game: its tiles form one "square",
         // named after its top-left tile. Every other tile is its own square.
         const bossAt = {};
-        T.monsters.forEach((m) => { if (m.boss) m.cells.forEach(([c, r]) => { bossAt[key(c, r)] = m.cells; }); });
+        // (a rule can turn this off: #232's boss walks, so its tiles are four ordinary tiles there)
+        if (R.bossSquare !== false) T.monsters.forEach((m) => { if (m.boss) m.cells.forEach(([c, r]) => { bossAt[key(c, r)] = m.cells; }); });
         const squareCells = (c, r) => bossAt[key(c, r)] || [[c, r]];
         const square = (c, r) => squareCells(c, r)[0];
         // Threatened: a tile of the square touches a living monster outside the square

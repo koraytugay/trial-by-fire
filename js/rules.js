@@ -136,7 +136,9 @@
         230: { score: (r) => ({ bonus: r.exit ? -3 * living(r) : 0, why: living(r) + ' monsters left × −3' }) },
         231: { noFightStamina: true },
         232: {
-            // the boss walks 1 tile right at the end of every round; at the exit, the quest is lost
+            // the boss walks 1 tile right at the end of every round; at the exit, the quest is lost.
+            // It is not one 2x2 square here: its tiles move, so each is an ordinary tile.
+            bossSquare: false,
             roundEnd(r) {
                 const bi = E.monsters.findIndex((m) => m.boss);
                 if (bi < 0 || (r.killed || []).includes(bi)) return;
