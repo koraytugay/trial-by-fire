@@ -197,6 +197,7 @@ function applyTarget(cell) {
         mutate((rn) => {
             useItem(rn, 'scroll');
             rn.killed.push(i);
+            popAt(E.cellsOf(rn, i)[0], '💀');
             rn.killedThisRound = true;
             if (RULE.kill) RULE.kill(rn, i); // e.g. its tile turns to spikes or a wall
             const line = E.journalLineOf(i);
@@ -364,6 +365,7 @@ function doFight(hp, st, auto) {
         } else if (mi >= 0) {
             const m = E.monsters[mi];
             r.killed.push(mi);
+            popAt(pos, '💀');
             if (RULE.kill) RULE.kill(r, mi);
             r.killedThisRound = true;
             const line = E.journalLineOf(mi);

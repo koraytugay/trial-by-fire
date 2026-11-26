@@ -93,6 +93,11 @@ let healthFlash = 0; // when Health was last lost, to flash it on the sheet
 // what changed, rising from the map where it happened: "−1 ❤️", "+1 🍞" …
 // { cell, text, t0, gain (green), step (the tile of the walk where it happens, to wait for the character) }
 let pops = [];
+// a pop on `cell`; while the character is still walking there, it waits until it arrives
+function popAt(cell, text, gain) {
+    const walking = typeof anim !== 'undefined' && anim;
+    pops.push({ cell: cell.slice(), text, gain, t0: walking ? anim.t0 + anim.per * (anim.cells.length - 1) : performance.now() });
+}
 function save() { if (!VIEW) Store.saveRun(quest.n, run); }
 
 // Every change goes through here so it can be undone.
@@ -112,10 +117,10 @@ function mutate(fn) {
     if (run.cls && !freshRun && run.health < healthBefore) {
         healthFlash = performance.now();
         const at = here(run);
-        if (at && E) pops.push({ cell: at.slice(), text: '−' + (healthBefore - run.health) + ' ❤️', t0: performance.now() });
+        if (at && E) popAt(at, '−' + (healthBefore - run.health) + ' ❤️');
     }
     if (run.cls && !freshRun && run.health > healthBefore && E && here(run)) {
-        pops.push({ cell: here(run).slice(), text: '+' + (run.health - healthBefore) + ' ❤️', gain: true, t0: performance.now() });
+        popAt(here(run), '+' + (run.health - healthBefore) + ' ❤️', true);
     }
     if (wasAlive && run.health <= 0 && !run.lost) {
         log(run, 'You died: Health reached 0. The quest is lost.');
