@@ -231,8 +231,8 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-mark-text  { fill: var(--kt-accent); font-family: var(--tbf-hand); font-weight: var(--kt-weight-bold); }
 /* Health lost: the Health circles flash red */
 /* "−1 ❤️" rising from the map where Health was lost; hidden until its delay (the walk) is over */
-@keyframes tbf-pop { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
-.tbf-pop { opacity: 0; pointer-events: none; transform-box: fill-box; animation: tbf-pop 1.5s ease-out forwards; }
+@keyframes tbf-pop { 0% { opacity: 0; transform: translateY(0); } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
+.tbf-pop { opacity: 0; pointer-events: none; transform-box: fill-box; animation: tbf-pop 2.5s ease-out forwards; }
 .tbf-pop text { fill: var(--kt-danger); font-weight: 700; white-space: pre; }
 .tbf-pop--gain text { fill: var(--kt-success); } /* something picked up or healed */
 .tbf-pop__box { fill: #fff; stroke: var(--kt-border-strong); } /* the solid box behind the text */

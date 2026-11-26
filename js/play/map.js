@@ -260,7 +260,7 @@ function renderInk() {
         node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
     }
     // What changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
-    pops = pops.filter((p) => performance.now() - p.t0 < 1600);
+    pops = pops.filter((p) => performance.now() - p.t0 < 2600);
     for (const p of pops) {
         const [px, py] = center(...p.cell);
         const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), unit * 0.5);
@@ -312,8 +312,8 @@ function label(x, y, text, cls, size) {
     if (Array.isArray(text)) {
         text.forEach(([str, c], i) => { const sp = node('tspan', { class: c || '' }, t); sp.textContent = (i ? '  ' : '') + str; });
     } else t.textContent = text;
-    const b = t.getBBox(), pad = size * 0.3;
-    const box = node('rect', { x: b.x - pad, y: b.y - pad * 0.5, width: b.width + 2 * pad, height: b.height + pad, rx: size * 0.35, class: 'tbf-pop__box', 'stroke-width': Math.max(1, size * 0.05) }, g);
+    const b = t.getBBox(), pad = size * 0.5, padY = size * 0.3;
+    const box = node('rect', { x: b.x - pad, y: b.y - padY, width: b.width + 2 * pad, height: b.height + 2 * padY, rx: size * 0.35, class: 'tbf-pop__box', 'stroke-width': Math.max(1, size * 0.05) }, g);
     g.insertBefore(box, t);
     return g;
 }
