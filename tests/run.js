@@ -34,6 +34,15 @@ const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
 function helpers(page, base) {
     const h = {
+        // play quest n on paper: its tile map and sheet are left out of the data files (for this page only)
+        async paper(n) {
+            await page.evaluateOnNewDocument((n) => {
+                for (const g of ['TILES', 'SHEETS']) {
+                    let v;
+                    Object.defineProperty(window, g, { configurable: true, get: () => v, set: (x) => { if (x) delete x[n]; v = x; } });
+                }
+            }, n);
+        },
         async open(patch, cell) {
             await page.goto(base + '/play.html?q=101');
             await page.evaluate((patch, cell, KEY) => {
@@ -373,6 +382,7 @@ test('scroll targets: teleport only to a visited tile', async (page, h) => {
 });
 
 test('pen & paper quest (#125): counters, exit, Finish saves the score', async (page, h) => {
+    await h.paper(125); // keep #125 pen & paper in this test, whatever the data files say
     await h.open(null);
     await page.goto(page.url().split('play.html')[0] + 'play.html?q=125');
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('tbf:v2:pref:lastClass', '"thief"'); });
@@ -426,6 +436,7 @@ test('used items: counted where spent (Restart and Change character start clean;
 });
 
 test('pen & paper quest: correcting a counter with − and + does not use up slots', async (page, h) => {
+    await h.paper(125); // keep #125 pen & paper in this test, whatever the data files say
     await h.open(null);
     await page.goto(page.url().split('play.html')[0] + 'play.html?q=125');
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('tbf:v2:pref:lastClass', '"thief"'); });
@@ -675,9 +686,10 @@ test('Space and Enter end the round', async (page, h) => {
     assert.strictEqual((await h.state()).round, 2);
 });
 
-test('smoke: every converted quest loads, opens the pop-up, places the character on S, fits the window', async (page, h) => {
+test('smoke: every map-rules quest loads, opens the pop-up, places the character on S, fits the window', async (page, h) => {
     await page.goto(base_ + '/play.html?q=101');
-    const ns = await page.evaluate(() => Object.keys(TILES).filter((n) => SHEETS[n]).map(Number));
+    // quests played with map rules (special-rule quests only once their rule is built)
+    const ns = await page.evaluate(() => Object.keys(TILES).filter((n) => SHEETS[n] && Engine.forQuest(QUESTS.find((q) => q.n === Number(n)))).map(Number));
     assert.ok(ns.includes(101));
     for (const n of ns) {
         const errs = [];
