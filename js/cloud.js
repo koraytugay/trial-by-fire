@@ -97,12 +97,56 @@
         return out;
     }
 
-    // ---------- signing in and out (a magic link by email) ----------
-    async function signIn() {
-        const email = prompt('Your email address: a sign-in link will be sent to it.');
-        if (!email) return;
-        const { error } = await db.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin + location.pathname + location.search } });
-        alert(error ? 'Could not send the link: ' + error.message : 'Check your email and open the link to sign in.');
+    // ---------- signing in and out: a username and a password ----------
+    // Supabase signs in with an email address, so the username is turned into one that is never mailed
+    // (needs "Confirm email" turned off in Supabase: Authentication -> Sign In / Providers -> Email).
+    const DOMAIN = 'trialbyfire.app';
+    const toEmail = (name) => name.trim().toLowerCase() + '@' + DOMAIN;
+    const nameOf = (u) => (u && u.email ? u.email.replace('@' + DOMAIN, '') : '');
+
+    function accountDialog() {
+        let m = document.getElementById('account-modal');
+        if (m) return m;
+        m = document.createElement('div');
+        m.className = 'kt-modal kt-modal--sm';
+        m.id = 'account-modal';
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.innerHTML =
+            '<div class="kt-modal__dialog"><form class="kt-modal__body kt-stack" style="--kt-gap: var(--kt-space-3)" id="account-form">' +
+            '<h2 class="kt-modal__title">Sign in</h2>' +
+            '<p class="kt-text-secondary kt-fs-sm kt-m-0">Keep your games in your account, on every device.</p>' +
+            '<label class="kt-stack" style="--kt-gap: 4px">Username<input class="kt-input" id="account-name" autocomplete="username" required pattern="[A-Za-z0-9_.\\-]{3,30}" title="3 to 30 letters, digits, . _ -"></label>' +
+            '<label class="kt-stack" style="--kt-gap: 4px">Password<input class="kt-input" id="account-pass" type="password" autocomplete="current-password" required minlength="6"></label>' +
+            '<div class="kt-text-danger kt-fs-sm" id="account-error" hidden></div>' +
+            '<div class="kt-cluster" style="--kt-gap: var(--kt-space-2)">' +
+            '<button class="kt-btn kt-btn--primary" type="submit" data-mode="in">Sign in</button>' +
+            '<button class="kt-btn" type="submit" data-mode="up">Create account</button>' +
+            '<button class="kt-btn kt-btn--ghost kt-ml-auto" type="button" data-close>Cancel</button></div>' +
+            '</form></div>';
+        document.body.appendChild(m);
+        m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('is-open'); });
+        m.querySelector('form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const mode = e.submitter ? e.submitter.dataset.mode : 'in';
+            const email = toEmail(m.querySelector('#account-name').value), password = m.querySelector('#account-pass').value;
+            const err = m.querySelector('#account-error');
+            err.hidden = true;
+            const { error } = mode === 'up' ? await db.auth.signUp({ email, password }) : await db.auth.signInWithPassword({ email, password });
+            if (error) {
+                err.textContent = mode === 'up' && /registered/i.test(error.message) ? 'That username is taken.'
+                    : /invalid login/i.test(error.message) ? 'Wrong username or password.' : error.message;
+                err.hidden = false;
+                return;
+            }
+            m.classList.remove('is-open'); // signed in: onAuthStateChange syncs and updates the nav
+        });
+        return m;
+    }
+    function signIn() {
+        const m = accountDialog();
+        m.classList.add('is-open');
+        setTimeout(() => m.querySelector('#account-name').focus(), 0);
     }
     async function signOut() {
         await db.auth.signOut();
@@ -117,10 +161,10 @@
             a.className = 'kt-nav__link';
             a.id = 'account-link';
             a.href = '#';
-            a.addEventListener('click', (e) => { e.preventDefault(); user ? (confirm('Sign out of ' + user.email + '?') && signOut()) : signIn(); });
+            a.addEventListener('click', (e) => { e.preventDefault(); user ? (confirm('Sign out of ' + nameOf(user) + '?') && signOut()) : signIn(); });
             nav.appendChild(a);
         }
-        a.textContent = user ? '☁ ' + user.email : 'Sign in';
+        a.textContent = user ? '☁ ' + nameOf(user) : 'Sign in';
         a.title = user ? 'Your games are saved to your account. Click to sign out.' : 'Sign in to keep your games on every device';
     }
 
