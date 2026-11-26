@@ -117,10 +117,24 @@
             return seen;
         }
 
+        // The run as it would be after walking `path`: its chests, Food and Keys picked up, its tiles visited
+        // (so a walk that collects what opens the exit can go on through it)
+        function runAfter(run, path, keys) {
+            const taken = (run.taken || []).slice();
+            let food = run.food, keyN = keys;
+            for (const [c, r] of path) {
+                const it = itemAt({ taken }, c, r);
+                if (!it) continue;
+                taken.push(key(c, r));
+                if (it === 'food') food++;
+                if (it === 'key') keyN++;
+            }
+            return Object.assign({}, run, { taken, food, key: keyN, strokes: (run.strokes || []).concat([{ t: 'path', cells: path }]) });
+        }
+
         function route(run, from, to, maxSteps) {
             const tt = terrainOf(run, to[0], to[1]);
             if (tt === '#') return { error: run.phase ? 'You can walk through walls, but not stop inside one.' : 'That is a wall.' };
-            if (tt === 'E' && exitClosed(run)) return { error: exitClosed(run) };
             if (R.blockTarget) { const why = R.blockTarget(run, to, X); if (why) return { error: why }; }
             const goal = square(to[0], to[1]);
             const keys = run.key;
@@ -160,7 +174,7 @@
                     const [tx, ty] = nb.tile;
                     const t = terrainOf(run, tx, ty);
                     if (t === '#' && !run.phase) continue; // a scroll can let you walk through walls for a round
-                    if (t === 'E' && exitClosed(run)) continue;
+                    if (t === 'E' && R.exitClosed && exitClosed(runAfter(run, cur.path, cur.keys))) continue;
                     let k = cur.keys, st = cur.st + nb.diag, hp = cur.hp;
                     const pay = { st: nb.diag, hp: 0 };
                     if (doorClosed(run, tx, ty) && !cur.path.some(([pc, pr]) => pc === tx && pr === ty)) {
@@ -186,6 +200,7 @@
                     frontier.push({ sq: nb.sq, at: nb.tile, steps: cur.steps + 1, pen, keys: k, st, hp, path: cur.path.concat(walk), pays });
                 }
             }
+            if (!found && tt === 'E' && exitClosed(run)) return { error: exitClosed(run) };
             if (!found) return { error: R.noWayWhy || 'No way there within your moves: walls, a door without a key, or a monster in the way.' };
             // tapped a tile of a boss square other than the one you came in on: walk there for free
             const tail = walkInside(found.at, to);
