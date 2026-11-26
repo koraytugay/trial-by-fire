@@ -28,6 +28,27 @@ function crossPath(cx, cy, s) {
     return 'M' + (cx - s) + ' ' + (cy - s) + 'L' + (cx + s) + ' ' + (cy + s) + 'M' + (cx + s) + ' ' + (cy - s) + 'L' + (cx - s) + ' ' + (cy + s);
 }
 
+// The character walking along the route just tapped: { cells, t0, per } while it moves
+let anim = null;
+function animPoint() {
+    if (!anim) return null;
+    const t = (performance.now() - anim.t0) / anim.per;
+    if (t >= anim.cells.length - 1) return null;
+    const i = Math.floor(t), f = t - i;
+    const a = center(...anim.cells[i]), b = center(...anim.cells[i + 1]);
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+function animate(cells) {
+    if (cells.length < 2) return;
+    anim = { cells, t0: performance.now(), per: Math.min(90, 600 / (cells.length - 1)) };
+    const step = () => {
+        renderInk();
+        if (animPoint()) requestAnimationFrame(step);
+        else { anim = null; renderInk(); }
+    };
+    requestAnimationFrame(step);
+}
+
 // The tiles you can walk to with the moves left this round (no Stamina bought). Worked out once per
 // game state: hovering redraws often, and only a change of the run changes the answer.
 let reachCache = { id: null, cells: [] };
@@ -167,7 +188,7 @@ function renderInk() {
     // hovering a tile: the walk there (moves bought with Stamina) and, on a monster, the fight;
     // the sheet shows what it all costs (green: you survive, red: it kills you)
     // (not while a scroll waits for its target: a teleport or a kill is not a walk)
-    const hoverPlan = E && hover && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
+    const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
     const walkSt = hoverPlan && hoverPlan.cells ? (hoverPlan.bought || 0) + (hoverPlan.stamina || 0) : 0;
     const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
     const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' && !targeting ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
@@ -193,7 +214,7 @@ function renderInk() {
     // You are here; once the quest is over, the last square gets the same cross as every stop
     const lp = lastPath(run);
     if (lp) {
-        const [cx, cy] = center(...lp.cells[lp.cells.length - 1]);
+        const [cx, cy] = animPoint() || center(...lp.cells[lp.cells.length - 1]); // walking: on its way
         if (isOver()) {
             node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
         } else {
@@ -370,6 +391,7 @@ function walk(target) {
         return;
     }
     if (!plan.cells || !plan.cells.length) return;
+    const before = lastPath(run).cells.length; // to animate the tiles this walk adds
     mutate((r) => {
         const path = lastPath(r);
         if (plan.bought) { // moves beyond your Speed: bought with Stamina, 1 each
@@ -417,6 +439,7 @@ function walk(target) {
             }
         }
     });
+    animate(lastPath(run).cells.slice(before - 1));
     const now = here(run);
     if (E.livingMonsterAt(run, now[0], now[1]) >= 0 && sameSquare(now, target)) {
         keepMessages = true; // show the pickups of this move together with the fight
