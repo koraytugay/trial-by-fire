@@ -59,15 +59,21 @@
         function threatOffsets(i) { return (R.threat && R.threat(T.monsters[i], X)) || DIRS; }
         let threatCache = { id: null, map: null };
         function threatTiles(run) {
-            const id = (run.killed || []).join(',') + '|' + JSON.stringify(run.mshift || 0);
+            // (walls can change in a run too: run.over, and #340's walled columns follow the chests taken)
+            const id = (run.killed || []).join(',') + '|' + JSON.stringify(run.mshift || 0) + '|' + JSON.stringify(run.over || 0) + '|' + (run.taken || []).length;
             if (threatCache.id === id) return threatCache.map;
             const out = new Map();
             threatCache = { id, map: out };
             T.monsters.forEach((m, i) => {
                 if ((run.killed || []).includes(i)) return;
                 const own = cellsOf(run, i);
-                for (const [x, y] of own) for (const [dc, dr] of threatOffsets(i)) {
+                const offs = threatOffsets(i);
+                const near = offs.filter(([a, b]) => Math.max(Math.abs(a), Math.abs(b)) === 1); // its one-tile steps
+                for (const [x, y] of own) for (const [dc, dr] of offs) {
                     const t = [x + dc, y + dr];
+                    // 2 tiles away: walls block it; it must reach there through a tile next to it that is not a wall
+                    if (Math.max(Math.abs(dc), Math.abs(dr)) >= 2 && !near.some(([a, b]) =>
+                        near.some(([p, q]) => a + p === dc && b + q === dr) && terrainOf(run, x + a, y + b) !== '#')) continue;
                     if (!own.some(([p, q]) => p === t[0] && q === t[1])) out.set(key(...t), i);
                 }
             });
