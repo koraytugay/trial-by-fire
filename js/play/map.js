@@ -228,7 +228,8 @@ function renderInk() {
         if (isOver()) {
             node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
         } else {
-            node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here', 'stroke-width': unit * 0.07 });
+            const leaving = hoverPlan && hoverPlan.cells && hoverPlan.cells.length; // hovering a walk: this dot fades
+            node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here' + (leaving ? ' tbf-here--leaving' : ''), 'stroke-width': unit * 0.07 });
         }
     }
 
@@ -260,9 +261,9 @@ function renderInk() {
             const line = (list, cls) => { if (list.length > 1) node('polyline', { points: list.map(([c, r]) => center(c, r).join(',')).join(' '), class: cls, 'stroke-width': unit * 0.08 }); };
             line(cells.slice(0, split + 1), 'tbf-preview');
             line(cells.slice(split), 'tbf-preview tbf-preview--buy');
-            // where you would end up: a paler copy of your dot (red when Stamina pays for the walk)
+            // where you would end up: your dot, solid (the one you leave fades)
             const [ex, ey] = center(...cells[cells.length - 1]);
-            node('circle', { cx: ex, cy: ey, r: unit * 0.22, class: 'tbf-target' + (plan.bought ? ' tbf-target--buy' : ''), 'stroke-width': unit * 0.07 });
+            node('circle', { cx: ex, cy: ey, r: unit * 0.22, class: 'tbf-target', 'stroke-width': unit * 0.07 });
         } else if (plan && plan.error) bad = true;
         const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
             : plan && plan.bought ? null : 'tbf-hover'; // a walk with Stamina: just its route (red part), no tile tint

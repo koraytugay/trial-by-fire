@@ -196,8 +196,8 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-hover--bad { fill: var(--kt-danger); }
 .tbf-preview    { fill: none; stroke: var(--kt-accent); stroke-dasharray: 6 6; stroke-linecap: round; opacity: 0.7; pointer-events: none; }
 /* the part of a walk paid with Stamina (moves beyond your Speed), and its target tile */
-.tbf-target     { fill: var(--kt-accent); stroke: #fff; opacity: 0.6; pointer-events: none; } /* where a tap would take you */
-.tbf-target--buy { fill: var(--kt-danger); }
+.tbf-target     { fill: var(--kt-accent); stroke: #fff; pointer-events: none; } /* where a tap would take you */
+.tbf-here--leaving { opacity: 0.4; } /* your dot while you hover a walk: the target is where you will be */
 .tbf-preview--buy { stroke: var(--kt-danger); opacity: 0.9; }
 .tbf-threat     { fill: var(--kt-danger); opacity: 0.12; pointer-events: none; }
 .tbf-done       { fill: var(--kt-success); opacity: 0.22; pointer-events: none; }
