@@ -43,6 +43,13 @@ function helpers(page, base) {
                 }
             }, n);
         },
+        // play #101 with another quest's special rule (or 'immortal': no monster ever dies)
+        async rule(n) {
+            await page.evaluateOnNewDocument((n) => {
+                let v;
+                Object.defineProperty(window, 'RULES', { configurable: true, get: () => v, set: (x) => { v = x; x[101] = n === 'immortal' ? { immortal: () => true } : x[n]; } });
+            }, n);
+        },
         async open(patch, cell) {
             await page.goto(base + '/play.html?q=101');
             await page.evaluate((patch, cell, KEY) => {
@@ -716,6 +723,107 @@ test('smoke: every map-rules quest loads, opens the pop-up, places the character
     }
 });
 
+// ---------- special rules, each tried on the #101 map ----------
+const go = (page, fn, ...args) => page.evaluate(fn, ...args);
+
+test('special rules: flood (#125)', async (page, h) => {
+    await h.rule(125);
+    await h.open({}, [9, 19]); // the bottom row
+    await go(page, () => endRound());
+    assert.ok((await h.state()).lost, 'ended round 1 on the bottom row: drowned');
+    await h.open({}, [9, 18]);
+    await go(page, () => endRound());
+    assert.ok(!(await h.state()).lost, 'row 18 is still dry after round 1');
+    await go(page, () => endRound());
+    assert.ok((await h.state()).lost, 'and under after round 2');
+});
+test('special rules: 1 Strength (#132)', async (page, h) => {
+    await h.rule(132);
+    await h.open({ cls: 'barbarian' });
+    await go(page, () => mutate((r) => startOver(r, 'barbarian')));
+    assert.strictEqual((await h.state()).strength, 1);
+});
+test('special rules: no Stamina in fights (#139); threat costs Stamina (#145)', async (page, h) => {
+    await h.rule(139);
+    await h.open({ cls: 'barbarian' });
+    assert.deepStrictEqual(await go(page, () => { const f = fightPlan(7); return [f.st, f.damage]; }), [0, 2]);
+    await h.rule(145);
+    await h.open({ cls: 'barbarian' }, [3, 3]);
+    await go(page, () => walk([5, 3])); // next to two goblins
+    await go(page, () => endRound());
+    const s = await h.state();
+    assert.strictEqual(s.stamina, 9, 'threat took 1 Stamina');
+    assert.strictEqual(s.health, 3, 'not Health');
+});
+test('special rules: own path (#146 blocked, #237 costs Stamina), diagonals (#338)', async (page, h) => {
+    await h.rule(146);
+    await h.open({ cls: 'thief' }, [9, 19]);
+    await go(page, () => walk([11, 19]));
+    assert.match(await go(page, () => planRoute([10, 19]).error), /cross your own path/);
+    await h.rule(237);
+    await h.open({ cls: 'thief' }, [9, 19]);
+    await go(page, () => walk([11, 19]));
+    assert.strictEqual(await go(page, () => planRoute([9, 19]).stamina), 2, 'two tiles walked before');
+    await h.rule(338);
+    await h.open({ cls: 'thief' }, [9, 18]);
+    const p = await go(page, () => { const x = planRoute([10, 17]); return [x.steps, x.stamina]; });
+    assert.deepStrictEqual(p, [1, 1], 'one diagonal step for 1 Stamina');
+});
+test('special rules: closed exit (#128), doors for Stamina (#227) and Health (#129)', async (page, h) => {
+    await h.rule(128);
+    await h.open({}, [16, 1]);
+    assert.match(await go(page, () => planRoute([17, 0]).error), /treasure/);
+    await h.open({ taken: ['0,2'] }, [16, 1]);
+    assert.ok(await go(page, () => !!planRoute([17, 0]).cells), 'open once a treasure is collected');
+    await h.rule(227);
+    await h.open({ key: 0 }, [16, 3]);
+    await go(page, () => walk([16, 1]));
+    let s = await h.state();
+    assert.deepStrictEqual([s.stamina, s.key, s.opened], [8, 0, ['16,2']], 'door forced for 2 Stamina');
+    await h.rule(129);
+    await h.open({ key: 0 }, [16, 3]);
+    await go(page, () => walk([16, 1]));
+    s = await h.state();
+    assert.deepStrictEqual([s.health, s.opened], [2, ['16,2']], 'door forced for 1 Health');
+});
+test('special rules: allowed scrolls (#328), kept Keys score (#143), food spoils (#142), torch symbols (#335)', async (page, h) => {
+    await h.rule(328);
+    await h.open({ scroll: 1 });
+    assert.deepStrictEqual(await go(page, () => [scrollUsable('health'), scrollUsable('kill')]), [false, true]);
+    await h.rule(143);
+    await h.open({ key: 2, exit: true });
+    assert.strictEqual(await go(page, () => questScore(run).rule), 20);
+    await h.rule(142);
+    await h.open({ food: 2, round: 9 });
+    await go(page, () => endRound());
+    assert.strictEqual((await h.state()).food, 0, 'spoiled at round 10');
+    await h.rule(335);
+    await h.open({});
+    const k = await go(page, () => { mutate((r) => RULE.chest(r, 0, 2)); return [run.noTorch.length, roundKind(run, run.noTorch[0])]; });
+    assert.deepStrictEqual(k, [1, 'blank']);
+});
+test('special rules: a monster that cannot die (#336) is fought again on every visit', async (page, h) => {
+    await h.rule('immortal');
+    await h.open({ cls: 'barbarian' }, [5, 4]);
+    await go(page, () => walk([4, 4])); // goblin 3 HP
+    let s = await h.state();
+    assert.deepStrictEqual([s.killed, s.beaten, s.fights], [[], [3], 1], 'fought, not killed');
+    await go(page, () => walk([5, 4])); // leave
+    await go(page, () => walk([4, 4])); // back: a new fight (2 Strength left + 1 Stamina)
+    s = await h.state();
+    assert.deepStrictEqual([s.killed.length, s.fights, s.stamina], [0, 2, 9]);
+});
+test('special rules: the boss walks right (#232); treasure walls off columns (#340)', async (page, h) => {
+    await h.rule(232);
+    await h.open({}, [9, 19]);
+    await go(page, () => endRound());
+    assert.deepStrictEqual(await go(page, () => [E.livingMonsterAt(run, 2, 1), E.livingMonsterAt(run, 4, 1)]), [-1, 0], 'one tile to the right');
+    await h.rule(340);
+    await h.open({ taken: ['0,2'] }, [5, 12]);
+    assert.strictEqual(await go(page, () => E.terrainOf(run, 2, 12)), '#');
+    assert.match(await go(page, () => planRoute([3, 12]).error), /wall/);
+});
+
 // ---------- runner ----------
 let base_;
 (async () => {
@@ -724,7 +832,9 @@ let base_;
     base_ = base;
     const browser = await puppeteer.launch({ headless: 'new' });
     let failed = 0;
-    for (const t of tests) {
+    // node tests/run.js "special rules": only the tests whose name contains that text
+    const only = process.argv[2];
+    for (const t of tests.filter((x) => !only || x.name.includes(only))) {
         const page = await browser.newPage();
         await page.setViewport({ width: 1920, height: 960 });
         const errors = [];
@@ -742,6 +852,7 @@ let base_;
     }
     await browser.close();
     server.close();
-    console.log('\n' + (tests.length - failed) + ' of ' + tests.length + ' passed');
+    const ran = tests.filter((x) => !only || x.name.includes(only)).length;
+    console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
     process.exit(failed ? 1 : 0);
 })();
