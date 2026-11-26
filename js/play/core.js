@@ -272,7 +272,8 @@ function roundCells(r) {
         if (s.t !== 'path') continue;
         s.cells.forEach((cell, j) => {
             if (j > 0) n += E ? E.stepCost(s.cells[j - 1], cell) : 1;
-            if (n >= r.moveBase) out.push(cell);
+            // (the first tile of a later line is where a teleport landed: you did not walk through it)
+            if (n >= r.moveBase) out.push(j === 0 && out.length ? Object.assign(cell.slice(), { landed: true }) : cell);
         });
     }
     return out;
@@ -430,11 +431,14 @@ function closeRound(r) {
     collectChest(r, pos[0], pos[1]);
     // cells[0] is where the round started: leaving it is not passing through it
     // spikes passed this round; spikes that turned into a wall as you crossed them (#131, #241, #334) still count
-    const spikes = cells.slice(1, -1).filter(([c, rr]) => E.terrainOf(r, c, rr) === '^' || (r.over && r.over[E.key(c, rr)] === '#' && E.terrain(c, rr) === '^')).length;
+    const spikes = cells.slice(1, -1).filter((cell) => !cell.landed).filter(([c, rr]) => E.terrainOf(r, c, rr) === '^' || (r.over && r.over[E.key(c, rr)] === '#' && E.terrain(c, rr) === '^')).length;
     if (spikes) { set(r, 'health', r.health - spikes); log(r, 'Passed through spikes: lost ' + spikes + ' Health.'); }
     // a hole hurts when you stop on it after moving, not for every round you stay there
     if (cells.length > 1 && E.terrainOf(r, pos[0], pos[1]) === 'o') { set(r, 'health', r.health - 1); log(r, 'Stopped on a hole: lost 1 Health.'); }
-    if (!r.killedThisRound && cells.some(([c, rr]) => E.threatenedSquare(r, c, rr))) {
+    // threat: the tiles of this round; the one it started on only if you stayed there (leaving it
+    // is not standing in the threat again: the last round already paid for it)
+    const inRound = cells.length > 1 ? cells.slice(1) : cells;
+    if (!r.killedThisRound && inRound.some(([c, rr]) => E.threatenedSquare(r, c, rr))) {
         r.threatHits = (r.threatHits || 0) + 1;
         if (RULE.threatCost === 'stamina' && r.stamina > 0) {
             r.stamina--;
