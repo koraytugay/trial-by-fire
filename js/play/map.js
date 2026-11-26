@@ -79,90 +79,129 @@ function reachAreas() {
     return reachCache;
 }
 
+// ---------- Drawing the map (the SVG layer over the sheet) ----------
+// Everything is redrawn from the run on each change, in layers: tracker, light and tints, the route,
+// the hover preview, the floating labels (last, so they are on top).
+const POP_MS = 1600; // how long a floating label lives (its CSS animation is 1.5 s)
+let unit = 1;        // a tile's smaller side: the scale of dots, lines and labels
+
+// one tile as a rectangle with a class
+function tileRect(c, r, cls) {
+    return node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: cls });
+}
+// the box around some tiles (a 2x2 boss): first/last column and row, and its centre in image pixels
+function cellsBox(cells) {
+    const xs = cells.map(([c]) => c), ys = cells.map(([, r]) => r);
+    const c0 = Math.min(...xs), c1 = Math.max(...xs) + 1, r0 = Math.min(...ys), r1 = Math.max(...ys) + 1;
+    return { c0, c1, r0, r1, cx: G.x0 + (c0 + c1) / 2 * G.cw, cy: G.y0 + (r0 + r1) / 2 * G.ch };
+}
+
 function renderInk() {
     svg.replaceChildren();
+    unit = Math.min(G.cw, G.ch);
     // the walk to the hovered tile (not while a scroll waits for its target: a teleport or a kill is not a walk)
     const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
-    const unit = Math.min(G.cw, G.ch);
 
-    // Round tracker: cross the rounds that have started
+    drawTracker();
+    if (E) {
+        drawLight(hoverPlan);
+        drawTileTints();
+    }
+    drawStrokes();
+
+    // hovering a tile: the walk there (moves bought with Stamina) and, on a monster, the fight;
+    // the sheet shows what it all costs (green: you survive, red: it kills you)
+    const walkSt = hoverPlan && hoverPlan.cells ? (hoverPlan.bought || 0) + (hoverPlan.stamina || 0) : 0;
+    const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
+    const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' && !targeting ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
+    const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp, run.stamina - walkSt, run.health - walkHp) : null;
+    const cost = hoverFight || walkSt || walkHp
+        ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
+        : null;
+    if (SH && run.cls) renderSheetMarks(cost);
+
+    drawScrollTargets();
+    drawYou(hoverPlan);
+    if (drawing) node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
+    // read-only (quest over, saved, or viewed from History): normal pointer, no highlight
+    map.dataset.tool = isOver() ? '' : tool;
+    if (hover && !isOver() && (tool === 'path' || tool === 'cross')) drawHover(hoverPlan, hoverMonster, hoverFight);
+    drawPops();
+}
+
+// Round tracker: cross the rounds that have started (round 1 starts when you pick a class),
+// and a Torch symbol a rule took away (#335) the other way
+function drawTracker() {
     rounds.forEach((rd, i) => {
         const x0 = rd[1] * W, y0 = rd[2] * H, x1 = rd[3] * W, y1 = rd[4] * H;
-        // a round's box is marked when that round starts (round 1 starts when you pick a class)
         if (run.cls && i <= run.round) {
             node('path', { d: 'M' + (x0 + 6) + ' ' + (y1 - 6) + 'L' + (x1 - 6) + ' ' + (y0 + 6), class: 'tbf-round-done', 'stroke-width': 4 });
         }
-        // a Torch symbol a rule took away (#335): crossed out the other way
         if ((run.noTorch || []).includes(i)) {
             node('path', { d: 'M' + (x0 + 6) + ' ' + (y0 + 6) + 'L' + (x1 - 6) + ' ' + (y1 - 6), class: 'tbf-ink-cross', 'stroke-width': 4 });
         }
     });
+}
 
-    if (E) {
-        // tiles you can still reach this round without Stamina stay bright, as if lit by your light;
-        // the rest of the map is shaded (one path: the whole grid with the lit tiles cut out)
-        // with no moves left only your own tile stays lit (not while a scroll waits for a target: those are highlighted)
-        // (tiles you reach only with Stamina stay shaded: hovering one shows its route, the bought part in red)
-        const areas = reachAreas();
-        if (run.cls && here(run) && !run.penUp && !isOver() && !targeting) {
-            const cut = (list) => list.map(([c, r]) => 'M' + (G.x0 + c * G.cw) + ' ' + (G.y0 + r * G.ch) + 'h' + G.cw + 'v' + G.ch + 'h' + (-G.cw) + 'Z').join('');
-            const all = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
-            // hovering a tile beyond your moves lights up the whole walk there, so it reads clearly
-            const walkLit = hoverPlan && hoverPlan.cells && hoverPlan.bought ? hoverPlan.cells.filter(([c, r]) => !areas.free.some(([x, y]) => x === c && y === r)) : [];
-            node('path', { d: all + cut(areas.free.concat([here(run)], walkLit)), class: 'tbf-dim', 'fill-rule': 'evenodd' });
-            // a thin line around the lit area: a tile edge where a lit tile meets a shaded one
-            const lit = new Set(areas.free.concat([here(run)], walkLit).map(([c, r]) => c + ',' + r));
-            let edge = '';
-            for (const k of lit) {
-                const [c, r] = k.split(',').map(Number);
-                const x0 = G.x0 + c * G.cw, y0 = G.y0 + r * G.ch, x1 = x0 + G.cw, y1 = y0 + G.ch;
-                if (!lit.has(c + ',' + (r - 1))) edge += 'M' + x0 + ' ' + y0 + 'H' + x1;
-                if (!lit.has(c + ',' + (r + 1))) edge += 'M' + x0 + ' ' + y1 + 'H' + x1;
-                if (!lit.has((c - 1) + ',' + r)) edge += 'M' + x0 + ' ' + y0 + 'V' + y1;
-                if (!lit.has((c + 1) + ',' + r)) edge += 'M' + x1 + ' ' + y0 + 'V' + y1;
-            }
-            node('path', { d: edge, class: 'tbf-lit-edge' });
-        }
-        // tiles threatened by living monsters
-        for (let r = 0; r < E.rows; r++) {
-            for (let c = 0; c < E.cols; c++) {
-                if (E.terrainOf(run, c, r) !== '#' && E.threatened(run, c, r)) {
-                    node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-threat' });
-                }
-            }
-        }
-        // collected items, opened doors and defeated monsters are tinted green
-        const done = (c, r) => node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-done' });
-        for (const k of run.taken.concat(run.opened)) done(...k.split(',').map(Number));
-        // defeated monsters: faded out and crossed out in red
-        for (const i of run.killed) {
-            const cells = E.cellsOf(run, i);
-            for (const [c, r] of cells) node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-dead' });
-            const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
-            const cy = G.y0 + (Math.min(...cells.map(([, r]) => r)) + Math.max(...cells.map(([, r]) => r)) + 1) / 2 * G.ch;
-            const t = node('text', { x: cx, y: cy, class: 'tbf-tomb', 'font-size': Math.min(G.cw, G.ch) * (cells.length > 1 ? 0.7 : 0.45), 'text-anchor': 'middle', 'dominant-baseline': 'central' });
-            t.textContent = '❌';
-        }
-        // tiles a special rule changed: walls, spikes, light (r.over), and the rule's own marks
-        const tileCls = { '#': 'tbf-rule-wall', '^': 'tbf-rule-spikes' };
-        for (const [k, t] of Object.entries(run.over || {})) {
-            const [c, r] = k.split(',').map(Number);
-            if (tileCls[t]) node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: tileCls[t] });
-        }
-        if (RULE.draw) RULE.draw(run, {
-            cells: (list, cls) => { for (const [c, r] of list) node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: cls }); },
-            box: (list, cls) => {
-                const xs = list.map(([c]) => c), ys = list.map(([, r]) => r);
-                const c0 = Math.min(...xs), r0 = Math.min(...ys);
-                node('rect', { x: G.x0 + c0 * G.cw, y: G.y0 + r0 * G.ch, width: (Math.max(...xs) - c0 + 1) * G.cw, height: (Math.max(...ys) - r0 + 1) * G.ch, rx: 6, class: cls, 'stroke-width': Math.min(G.cw, G.ch) * 0.1 });
-            },
-        });
+// Light around you: the tiles you can still reach this round without Stamina stay bright, the rest of
+// the map is shaded (one path: the whole grid with the lit tiles cut out), with a thin line around the
+// lit area. With no moves left only your own tile is lit; not while a scroll waits for a target (those
+// are highlighted). Tiles you reach only with Stamina stay shaded, except along a hovered walk there.
+function drawLight(hoverPlan) {
+    if (!(run.cls && here(run) && !run.penUp && !isOver() && !targeting)) return;
+    const free = reachAreas().free;
+    const walkLit = hoverPlan && hoverPlan.cells && hoverPlan.bought ? hoverPlan.cells.filter(([c, r]) => !free.some(([x, y]) => x === c && y === r)) : [];
+    const litCells = free.concat([here(run)], walkLit);
+    const cut = (list) => list.map(([c, r]) => 'M' + (G.x0 + c * G.cw) + ' ' + (G.y0 + r * G.ch) + 'h' + G.cw + 'v' + G.ch + 'h' + (-G.cw) + 'Z').join('');
+    const all = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
+    node('path', { d: all + cut(litCells), class: 'tbf-dim', 'fill-rule': 'evenodd' });
+    // the line: a tile edge where a lit tile meets a shaded one
+    const lit = new Set(litCells.map(([c, r]) => c + ',' + r));
+    let edge = '';
+    for (const k of lit) {
+        const [c, r] = k.split(',').map(Number);
+        const x0 = G.x0 + c * G.cw, y0 = G.y0 + r * G.ch, x1 = x0 + G.cw, y1 = y0 + G.ch;
+        if (!lit.has(c + ',' + (r - 1))) edge += 'M' + x0 + ' ' + y0 + 'H' + x1;
+        if (!lit.has(c + ',' + (r + 1))) edge += 'M' + x0 + ' ' + y1 + 'H' + x1;
+        if (!lit.has((c - 1) + ',' + r)) edge += 'M' + x0 + ' ' + y0 + 'V' + y1;
+        if (!lit.has((c + 1) + ',' + r)) edge += 'M' + x1 + ' ' + y0 + 'V' + y1;
     }
+    node('path', { d: edge, class: 'tbf-lit-edge' });
+}
 
-    let walked = 0; // moves drawn so far; the first run.moveBase moves belong to ended rounds
-    // A stretch walked again is drawn as a new line beside the earlier ones (like with a pen):
-    // count how often each tile-to-tile edge was walked and shift every repeat sideways.
+// Threat, collected / opened tiles, defeated monsters, and tiles a special rule changed
+function drawTileTints() {
+    for (let r = 0; r < E.rows; r++) {
+        for (let c = 0; c < E.cols; c++) if (E.terrainOf(run, c, r) !== '#' && E.threatened(run, c, r)) tileRect(c, r, 'tbf-threat');
+    }
+    for (const k of run.taken.concat(run.opened)) tileRect(...k.split(',').map(Number), 'tbf-done');
+    // defeated monsters: faded out and crossed out in red
+    for (const i of run.killed) {
+        const cells = E.cellsOf(run, i);
+        for (const [c, r] of cells) tileRect(c, r, 'tbf-dead');
+        const b = cellsBox(cells);
+        const t = node('text', { x: b.cx, y: b.cy, class: 'tbf-tomb', 'font-size': unit * (cells.length > 1 ? 0.7 : 0.45), 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+        t.textContent = '❌';
+    }
+    // walls, spikes, light a rule made (run.over), and the rule's own marks
+    const overCls = { '#': 'tbf-rule-wall', '^': 'tbf-rule-spikes' };
+    for (const [k, t] of Object.entries(run.over || {})) if (overCls[t]) tileRect(...k.split(',').map(Number), overCls[t]);
+    if (RULE.draw) RULE.draw(run, {
+        cells: (list, cls) => { for (const [c, r] of list) tileRect(c, r, cls); },
+        box: (list, cls) => {
+            const b = cellsBox(list);
+            node('rect', { x: G.x0 + b.c0 * G.cw, y: G.y0 + b.r0 * G.ch, width: (b.c1 - b.c0) * G.cw, height: (b.r1 - b.r0) * G.ch, rx: 6, class: cls, 'stroke-width': unit * 0.1 });
+        },
+    });
+}
+
+// The route walked so far (and pen & paper marks). A stretch walked again is drawn as a new line beside
+// the earlier ones, like with a pen: count how often each tile-to-tile edge was walked and shift every
+// repeat sideways. The first run.moveBase moves belong to ended rounds (drawn thinner).
+function drawStrokes() {
+    let walked = 0;
     const edgeUses = {};
+    const over = isOver(); // a finished quest is all past, a little bolder so the whole route reads well
     run.strokes.forEach((s, i) => {
         let e;
         if (s.t === 'path') {
@@ -174,7 +213,7 @@ function renderInk() {
             for (let j = 1; j < s.cells.length; j++) {
                 const a = s.cells[j - 1], b = s.cells[j];
                 walked += E ? E.stepCost(a, b) : 1;
-                const past = walked <= run.moveBase || isOver(); // a finished quest is all past
+                const past = walked <= run.moveBase || over;
                 // the same side for both directions: measure against the edge in a fixed order
                 const [lo, hi] = (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) ? [a, b] : [b, a];
                 const id = lo + '|' + hi;
@@ -184,23 +223,19 @@ function renderInk() {
                 const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
                 const ox = -(Q[1] - P[1]) / len * shift, oy = (Q[0] - P[0]) / len * shift;
                 const A = center(...a), B = center(...b);
-                const dir = [(B[0] - A[0]) / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1), (B[1] - A[1]) / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1)];
-                segs.push({ s: [A[0] + ox, A[1] + oy], e: [B[0] + ox, B[1] + oy], off: [ox, oy], dir, past });
+                const ab = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+                segs.push({ s: [A[0] + ox, A[1] + oy], e: [B[0] + ox, B[1] + oy], off: [ox, oy], dir: [(B[0] - A[0]) / ab, (B[1] - A[1]) / ab], past });
             }
-            // 2) at a turn, let the two shifted pieces meet in one corner point
+            // 2) at a right-angle turn the two shifted pieces meet in one corner: the turn point moved by both shifts
             for (let j = 1; j < segs.length; j++) {
                 const p = segs[j - 1], q = segs[j];
-                const turn = Math.abs(p.dir[0] * q.dir[0] + p.dir[1] * q.dir[1]) < 0.01; // a right angle
-                if (turn) {
-                    // two lines at right angles: the corner is the turn point moved by both sideways shifts
+                if (Math.abs(p.dir[0] * q.dir[0] + p.dir[1] * q.dir[1]) < 0.01) {
                     const corner = [p.e[0] + q.off[0], p.e[1] + q.off[1]];
                     p.e = corner;
                     q.s = corner.slice();
                 }
             }
             // 3) draw; where a piece does not start where the last one ended, join them
-            // a finished quest is shown a little bolder so the whole route reads well
-            const over = isOver();
             const width = (past) => unit * (over ? 0.08 : past ? 0.06 : 0.10);
             segs.forEach((g, j) => {
                 const cls = g.past ? (over ? 'tbf-ink-locked tbf-ink-done' : 'tbf-ink-locked') : 'tbf-ink-path';
@@ -221,84 +256,69 @@ function renderInk() {
         }
         if (e) { e.classList.add('tbf-stroke'); e.dataset.i = i; }
     });
+}
 
-    // hovering a tile: the walk there (moves bought with Stamina) and, on a monster, the fight;
-    // the sheet shows what it all costs (green: you survive, red: it kills you)
-    const walkSt = hoverPlan && hoverPlan.cells ? (hoverPlan.bought || 0) + (hoverPlan.stamina || 0) : 0;
-    const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
-    const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' && !targeting ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
-    const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp, run.stamina - walkSt, run.health - walkHp) : null;
-    const cost = hoverFight || walkSt || walkHp
-        ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
-        : null;
-    if (SH && run.cls) renderSheetMarks(cost);
-
-    // Valid targets of a scroll
+// The tiles a scroll waiting for its target may be used on
+function drawScrollTargets() {
     if (targeting === 'kill') {
-        for (const i of killable()) for (const [c, r] of E.cellsOf(run, i)) {
-            node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-target-ok' });
-        }
+        for (const i of killable()) for (const [c, r] of E.cellsOf(run, i)) tileRect(c, r, 'tbf-target-ok');
     } else if (targeting === 'teleport') {
         for (const k of visitedCells()) {
-            const [c, r] = k.split(',').map(Number);
-            if (RULE.teleportTo && RULE.teleportTo(run, [c, r])) continue; // the rule allows only some tiles (#138)
-            node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-target-ok' });
+            const cell = k.split(',').map(Number);
+            if (RULE.teleportTo && RULE.teleportTo(run, cell)) continue; // the rule allows only some tiles (#138)
+            tileRect(...cell, 'tbf-target-ok');
         }
     }
+}
 
-    // You are here; once the quest is over, the last square gets the same cross as every stop
+// You: your dot (on its way while walking; faded while you hover a walk); once the quest is over,
+// the last square gets the same cross as every stop
+const DOT = 0.22; // the dot's radius, as a share of a tile
+function drawYou(hoverPlan) {
     const lp = lastPath(run);
-    if (lp) {
-        const [cx, cy] = animPoint() || center(...lp.cells[lp.cells.length - 1]); // walking: on its way
-        if (isOver()) {
-            node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
-        } else {
-            const leaving = hoverPlan && hoverPlan.cells && hoverPlan.cells.length; // hovering a walk: this dot fades
-            node('circle', { cx, cy, r: unit * 0.22, class: 'tbf-here' + (leaving ? ' tbf-here--leaving' : ''), 'stroke-width': unit * 0.07 });
-        }
+    if (!lp) return;
+    const [cx, cy] = animPoint() || center(...lp.cells[lp.cells.length - 1]);
+    if (isOver()) {
+        node('path', { d: crossPath(cx, cy, unit * 0.09), class: 'tbf-ink-stop', 'stroke-width': unit * 0.05 });
+        return;
     }
+    const leaving = hoverPlan && hoverPlan.cells && hoverPlan.cells.length;
+    node('circle', { cx, cy, r: unit * DOT, class: 'tbf-here' + (leaving ? ' tbf-here--leaving' : ''), 'stroke-width': unit * 0.07 });
+}
 
-    if (drawing) {
-        node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
-    }
-    // read-only (quest over, saved, or viewed from History): normal pointer, no highlight
-    map.dataset.tool = isOver() ? '' : tool;
-    if (hover && !isOver() && (tool === 'path' || tool === 'cross')) {
-        let bad = false;
-        const plan = hoverPlan;
-        if (plan && plan.cells) {
-            // the moves you have in blue, the ones bought with Stamina in red
-            const free = Math.max(0, moveLimit() - movedThisRound());
-            const cells = [here(run)].concat(plan.cells);
-            let n = 0, split = cells.length - 1;
-            for (let i = 1; i < cells.length; i++) {
-                n += E.stepCost(cells[i - 1], cells[i]);
-                if (n > free) { split = i - 1; break; }
-            }
-            const line = (list, cls) => { if (list.length > 1) node('polyline', { points: list.map(([c, r]) => center(c, r).join(',')).join(' '), class: cls, 'stroke-width': unit * 0.08 }); };
-            line(cells.slice(0, split + 1), 'tbf-preview');
-            line(cells.slice(split), 'tbf-preview tbf-preview--buy');
-            // where you would end up: your dot, solid (red when Stamina pays for the walk; the one you leave fades)
-            const [ex, ey] = center(...cells[cells.length - 1]);
-            node('circle', { cx: ex, cy: ey, r: unit * 0.22, class: 'tbf-aim' + (plan.bought ? ' tbf-aim--buy' : ''), 'stroke-width': unit * 0.07 });
-        } else if (plan && plan.error) bad = true;
-        const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
-            : plan && plan.bought ? null : 'tbf-hover'; // a walk with Stamina: just its route (red part), no tile tint
-        const cells = hoverFight ? E.cellsOf(run, hoverMonster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
-        for (const [hc, hr] of cells) {
-            if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
+// The hovered tile: the route there (the moves you have in blue, the ones bought with Stamina in red)
+// ending in your dot, the tile's tint, and on a monster what the fight would do, floating above it
+function drawHover(plan, monster, fight) {
+    let bad = false;
+    if (plan && plan.cells) {
+        const free = Math.max(0, moveLimit() - movedThisRound());
+        const cells = [here(run)].concat(plan.cells);
+        let n = 0, split = cells.length - 1;
+        for (let i = 1; i < cells.length; i++) {
+            n += E.stepCost(cells[i - 1], cells[i]);
+            if (n > free) { split = i - 1; break; }
         }
-        // a hovered monster: what the fight would do, floating above it (below it on the top row)
-        if (hoverFight) {
-            const top = Math.min(...cells.map(([, r]) => r)), bottom = Math.max(...cells.map(([, r]) => r)) + 1;
-            const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
-            const y = top > 0 ? G.y0 + top * G.ch - unit * 0.25 : G.y0 + bottom * G.ch + unit * 0.65;
-            // green, or red when it costs Health
-            label(cx, y, fightLabels(hoverMonster, hoverFight), 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), LABEL * unit);
-        }
+        const line = (list, cls) => { if (list.length > 1) node('polyline', { points: list.map(([c, r]) => center(c, r).join(',')).join(' '), class: cls, 'stroke-width': unit * 0.08 }); };
+        line(cells.slice(0, split + 1), 'tbf-preview');
+        line(cells.slice(split), 'tbf-preview tbf-preview--buy');
+        const [ex, ey] = center(...cells[cells.length - 1]);
+        node('circle', { cx: ex, cy: ey, r: unit * DOT, class: 'tbf-aim' + (plan.bought ? ' tbf-aim--buy' : ''), 'stroke-width': unit * 0.07 });
+    } else if (plan && plan.error) bad = true;
+    // a monster: green if you survive, red if it kills you; a walk paid with Stamina: no tint, just its route
+    const tint = fight ? (fight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : plan && plan.bought ? null : 'tbf-hover';
+    const cells = fight ? E.cellsOf(run, monster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
+    if (tint) for (const [c, r] of cells) tileRect(c, r, tint);
+    if (fight) {
+        // above the monster (below it on the top row); green, or red when it costs Health
+        const b = cellsBox(cells);
+        const y = b.r0 > 0 ? G.y0 + b.r0 * G.ch - unit * 0.25 : G.y0 + b.r1 * G.ch + unit * 0.65;
+        label(b.cx, y, fightLabels(monster, fight), 'tbf-pop tbf-pop--still' + (fight.damage ? '' : ' tbf-pop--gain'), LABEL * unit);
     }
-    // last, so they are on top of everything: what changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
-    pops = pops.filter((p) => performance.now() - p.t0 < 1600);
+}
+
+// What changed ("−1 ❤️", "+1 🍞", a fight) rises from its tile and fades (the CSS animation runs on, even when redrawn)
+function drawPops() {
+    pops = pops.filter((p) => performance.now() - p.t0 < POP_MS);
     for (const p of pops) {
         const [px, py] = center(...p.cell);
         const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), LABEL * unit);
