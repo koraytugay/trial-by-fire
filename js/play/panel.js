@@ -39,6 +39,7 @@ function startOver(r, cls) {
     r.peak = {};
     log(r, 'Playing as ' + TBF.CLASSES[cls].name + '.');
     if (E) r.strokes.push({ t: 'path', cells: [E.start.slice()] });
+    if (RULE.start) RULE.start(r); // e.g. "only 1 Strength in this quest"
     Store.setPref('lastClass', cls); // the next quest starts with this character
 }
 function chooseClass(id) {
@@ -129,9 +130,10 @@ $('bonus').addEventListener('change', (e) => mutate((r) => { r.bonus = Number(e.
 $('end-round').addEventListener('click', endRound);
 $('extra-move').addEventListener('click', () => {
     if (run.stamina < 1) { toast('No Stamina left', 'danger'); return; }
+    if (RULE.noMoveStamina) { toast('In this quest Stamina is only for fighting.', 'danger'); return; }
     if (torchFirst()) return;
     mutate((r) => {
-        r.stamina--;
+        spendStamina(r, 1);
         r.extra = (r.extra || 0) + 1;
         log(r, 'Spent 1 Stamina for 1 extra move.');
     });
@@ -162,7 +164,7 @@ function visitedCells() {
     return seen;
 }
 function killable() {
-    return E ? E.monsters.map((m, i) => i).filter((i) => !E.monsters[i].boss && !run.killed.includes(i)) : [];
+    return E ? E.monsters.map((m, i) => i).filter((i) => !E.monsters[i].boss && !run.killed.includes(i) && !(RULE.immortal && RULE.immortal(run, i))) : [];
 }
 
 function useScroll(effect) {
@@ -217,6 +219,8 @@ function applyTarget(cell) {
         }
     } else if (targeting === 'teleport') {
         if (!visitedCells().has(c + ',' + r)) { toast('You can only teleport to a tile you have been on.', 'danger'); return; }
+        const why = RULE.teleportTo && RULE.teleportTo(run, cell);
+        if (why) { toast(why, 'danger'); return; }
         mutate((rn) => {
             useItem(rn, 'scroll');
             rn.strokes.push({ t: 'path', cells: [[c, r]] });
@@ -244,6 +248,7 @@ for (const fx of SCROLL_EFFECTS) {
 // an effect is offered only when it can do something (and stays within the boxes of the sheet)
 function scrollUsable(id) {
     if (!run.cls || run.scroll < 1 || outcome(run) || targeting) return false;
+    if (RULE.scrolls && !RULE.scrolls.includes(id)) return false; // this quest allows only some effects
     if (['health', 'stamina', 'strength', 'speed', 'food', 'torch', 'key'].includes(id) && full(run, id)) return false;
     if (id === 'kill') return !E || killable().length > 0;
     // on a monster you have to fight it: no teleporting or walking through walls away from it
@@ -337,7 +342,7 @@ $('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview();
 // to take no damage (all of it if that is not enough); the rest is lost as Health.
 function fightPlan(hp) {
     const str = strengthLeft();
-    const st = Math.min(run.stamina, Math.max(0, hp - str));
+    const st = RULE.noFightStamina ? 0 : Math.min(run.stamina, Math.max(0, hp - str)); // some quests: no Stamina in fights
     const damage = Math.max(0, hp - str - st);
     return { hp, str: Math.min(str, hp), st, damage, win: damage === 0, dies: damage >= run.health };
 }
@@ -351,17 +356,25 @@ function doFight(hp, st, auto) {
     mutate((r) => {
         if (auto) {
             const used = Math.min(strengthLeft(), hp) + ' Strength' + (st ? ' + ' + st + ' Stamina' : '');
-            toast('⚔ Defeated a ' + hp + ' HP monster (' + used + ')' + (f.damage ? ': lost ' + f.damage + ' Health.' : ', no damage.'),
+            const verb = mi >= 0 && RULE.immortal && RULE.immortal(r, mi) ? 'Fought off' : 'Defeated';
+            toast('⚔ ' + verb + ' a ' + hp + ' HP monster (' + used + ')' + (f.damage ? ': lost ' + f.damage + ' Health.' : ', no damage.'),
                 f.damage ? 'danger' : 'success');
         }
-        r.stamina -= st;
+        spendStamina(r, st);
+        r.fights = (r.fights || 0) + 1;
         r.strUsed = (r.strUsed || 0) + Math.min(strengthLeft(), hp);
         r.fightSt = (r.fightSt || 0) + st;
         set(r, 'health', r.health - f.damage);
         const how = (st ? ' using ' + st + ' Stamina' : '') + (f.damage ? ': lost ' + f.damage + ' Health.' : ': no damage.');
-        if (mi >= 0) {
+        if (mi >= 0 && RULE.immortal && RULE.immortal(r, mi)) {
+            // it cannot die: you get past it this time, and it is there again when you come back
+            r.beaten = (r.beaten || []).concat(mi);
+            r.killedThisRound = true;
+            log(r, 'Fought a monster that cannot die (' + E.monsters[mi].hp + ' HP)' + how);
+        } else if (mi >= 0) {
             const m = E.monsters[mi];
             r.killed.push(mi);
+            if (RULE.kill) RULE.kill(r, mi);
             r.killedThisRound = true;
             const line = E.journalLineOf(mi);
             if (line >= 0) r.journal[line]++;
@@ -390,7 +403,7 @@ $('fight-scroll').addEventListener('click', () => { closeFight(); toast('📜 Pi
 $('finish').addEventListener('click', () => {
     if (run.status === 'finished') return;
     const end = outcome(run);
-    const points = run.exit ? TBF.score(run, quest).total : 0; // only an escape scores
+    const points = run.exit ? questScore(run).total : 0; // only an escape scores
     mutate((r) => { r.status = 'finished'; log(r, 'Quest finished with ' + points + ' points.'); });
     Store.addResult({
         quest: quest.n,
@@ -482,7 +495,7 @@ function renderPanel() {
     $('exit-pts').textContent = (run.exit ? TBF.EXIT_BONUS : 0) + ' pts';
     $('items-status').textContent = items;
     $('items-pts').textContent = items + ' pts';
-    $('total-pts').textContent = TBF.score(run, quest).total + ' pts';
+    $('total-pts').textContent = questScore(run).total + ' pts';
     $('weak').checked = run.weak;
     $('exit').checked = run.exit;
     $('bonus').value = run.bonus;
@@ -513,17 +526,17 @@ function renderPanel() {
         $('round-pay').textContent = '🔥 ' + parts.join(' · ') + (run.weak ? '. Only 1 Speed and 1 Strength this round.' : '.');
     }
 
-    $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit || !!run.resting;
+    $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit || !!run.resting || !!RULE.noMoveStamina;
     renderScrolls();
 
     $('end-round').disabled = over || !run.cls || run.exit;
     for (const id of ['rest', 'rest-eat', 'long-rest']) $(id).disabled = over || !run.cls || run.exit || acted();
     $('rest-eat').disabled = $('rest-eat').disabled || run.food < 1;
 
-    const sc = TBF.score(run, quest);
+    const sc = questScore(run);
     $('score-total').textContent = sc.total + ' pts';
     $('score-breakdown').textContent = 'Journal ' + sc.journal + ' + exit ' + sc.exit + ' + items left ' + sc.items +
-        (sc.bonus ? ' + rule ' + sc.bonus : '') + ' = ' + sc.total;
+        (sc.bonus ? ' + rule ' + sc.bonus : '') + (sc.rule ? ' + rule ' + sc.rule : '') + ' = ' + sc.total;
     // When the quest is over, Finish quest takes the place of End round
     const end = outcome(run);
     const done = end || run.status === 'finished';

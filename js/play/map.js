@@ -39,13 +39,17 @@ function renderInk() {
         if (run.cls && i <= run.round) {
             node('path', { d: 'M' + (x0 + 6) + ' ' + (y1 - 6) + 'L' + (x1 - 6) + ' ' + (y0 + 6), class: 'tbf-round-done', 'stroke-width': 4 });
         }
+        // a Torch symbol a rule took away (#335): crossed out the other way
+        if ((run.noTorch || []).includes(i)) {
+            node('path', { d: 'M' + (x0 + 6) + ' ' + (y0 + 6) + 'L' + (x1 - 6) + ' ' + (y1 - 6), class: 'tbf-ink-cross', 'stroke-width': 4 });
+        }
     });
 
     if (E) {
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
             for (let c = 0; c < E.cols; c++) {
-                if (E.terrain(c, r) !== '#' && E.threatened(run, c, r)) {
+                if (E.terrainOf(run, c, r) !== '#' && E.threatened(run, c, r)) {
                     node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-threat' });
                 }
             }
@@ -53,7 +57,21 @@ function renderInk() {
         // collected items, opened doors and defeated monsters are tinted green
         const done = (c, r) => node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-done' });
         for (const k of run.taken.concat(run.opened)) done(...k.split(',').map(Number));
-        for (const i of run.killed) for (const [c, r] of E.monsters[i].cells) done(c, r);
+        for (const i of run.killed) for (const [c, r] of E.cellsOf(run, i)) done(c, r);
+        // tiles a special rule changed: walls, spikes, light (r.over), and the rule's own marks
+        const tileCls = { '#': 'tbf-rule-wall', '^': 'tbf-rule-spikes' };
+        for (const [k, t] of Object.entries(run.over || {})) {
+            const [c, r] = k.split(',').map(Number);
+            if (tileCls[t]) node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: tileCls[t] });
+        }
+        if (RULE.draw) RULE.draw(run, {
+            cells: (list, cls) => { for (const [c, r] of list) node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: cls }); },
+            box: (list, cls) => {
+                const xs = list.map(([c]) => c), ys = list.map(([, r]) => r);
+                const c0 = Math.min(...xs), r0 = Math.min(...ys);
+                node('rect', { x: G.x0 + c0 * G.cw, y: G.y0 + r0 * G.ch, width: (Math.max(...xs) - c0 + 1) * G.cw, height: (Math.max(...ys) - r0 + 1) * G.ch, rx: 6, class: cls, 'stroke-width': Math.min(G.cw, G.ch) * 0.1 });
+            },
+        });
     }
 
     let walked = 0; // moves drawn so far; the first run.moveBase moves belong to ended rounds
@@ -126,7 +144,7 @@ function renderInk() {
 
     // Valid targets of a scroll
     if (targeting === 'kill') {
-        for (const i of killable()) for (const [c, r] of E.monsters[i].cells) {
+        for (const i of killable()) for (const [c, r] of E.cellsOf(run, i)) {
             node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-target-ok' });
         }
     } else if (targeting === 'teleport') {
@@ -162,7 +180,7 @@ function renderInk() {
             } else if (plan && plan.error) bad = true;
         }
         const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover';
-        const cells = hoverFight ? E.monsters[hoverMonster].cells : E ? E.squareCells(hover[0], hover[1]) : [hover];
+        const cells = hoverFight ? E.cellsOf(run, hoverMonster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
         for (const [hc, hr] of cells) {
             node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
         }
@@ -250,7 +268,7 @@ function renderSheetMarks(preview) {
     });
     // only an escape scores: the total stays 0 until you are out (and after dying or running out of rounds)
     const end = outcome(run);
-    text(T.total, String(end === 'escaped' ? TBF.score(run, quest).total : 0), 'middle', H * 0.004);
+    text(T.total, String(end === 'escaped' ? questScore(run).total : 0), 'middle', H * 0.004);
 }
 
 function toImage(e) {
@@ -303,10 +321,21 @@ function walk(target) {
     if (!plan.cells || !plan.cells.length) return;
     mutate((r) => {
         const path = lastPath(r);
-        for (const [c, rr] of plan.cells) {
+        r.beaten = []; // a monster that cannot die is there again once you leave it
+        for (let i = 0; i < plan.cells.length; i++) {
+            const [c, rr] = plan.cells[i];
+            const pay = (plan.pays && plan.pays[i]) || {};
             path.cells.push([c, rr]);
             const k = E.key(c, rr);
-            if (E.doorClosed(r, c, rr)) { useItem(r, 'key'); r.opened.push(k); log(r, 'Opened a door with a Key.'); }
+            if (E.doorClosed(r, c, rr)) {
+                r.opened.push(k);
+                if (!pay.door || pay.door === 'key') { useItem(r, 'key'); log(r, 'Opened a door with a Key.'); }
+                else log(r, 'Forced a door open: −' + (pay.door === 'stamina' ? (RULE.door.stamina + ' Stamina') : (RULE.door.health + ' Health')) + '.');
+            }
+            // what the rule makes this step cost (doors, crossing your path, shadow, diagonals …)
+            if (pay.st) spendStamina(r, pay.st);
+            if (pay.hp) set(r, 'health', r.health - pay.hp);
+            if (RULE.step) RULE.step(r, [c, rr]);
             const it = E.itemAt(r, c, rr);
             if (E.data.items[k]) dbg('walk over item', { at: [c, rr], item: E.data.items[k], available: it });
             if (it === 'chest') collectChest(r, c, rr); // house rule: passing over a chest collects it
@@ -323,6 +352,8 @@ function walk(target) {
                 toast(item.icon + ' Picked up 1 ' + item.label + '.', 'success');
             }
             if (E.terrain(c, rr) === 'E') {
+                if (RULE.exit) RULE.exit(r);
+                if (r.health <= 0 || r.lost) break;
                 r.exit = true;
                 log(r, 'Reached the exit!');
                 toast('You escaped! Press Finish quest to save your score.', 'success');
