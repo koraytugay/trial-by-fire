@@ -322,10 +322,10 @@ function renderFightTip(mi, f, plan, walkSt) {
         'px;background-position:' + -Math.round(sx * k0) + 'px ' + -Math.round(sy * k0) + 'px"></span>';
     const kind = m.kind ? m.kind[0].toUpperCase() + m.kind.slice(1) : m.boss ? 'Boss' : 'Monster';
     const undying = RULE.immortal && RULE.immortal(run, mi);
-    const st = walkSt + f.st; // Stamina for the walk there and the fight
+    const st = f.st; // the fight only (not the Stamina a walk there would take)
     const row = (label, value, sub) => '<div class="tbf-fight-tip__row"><span>' + label + '</span><strong>' + value + '</strong></div>' +
         (sub ? '<div class="tbf-fight-tip__sub">' + sub + '</div>' : '');
-    const after = Math.max(0, run.health - f.damage - (plan && plan.health || 0));
+    const after = Math.max(0, run.health - f.damage);
     const outcome = f.dies ? ['bad', 'You would die']
         : undying ? [f.damage ? 'bad' : 'good', 'You get past it' + (f.damage ? ' · you lose ' + f.damage + ' Health' : '') + ' · it comes back']
         : f.damage ? ['bad', 'It dies · you lose ' + f.damage + ' Health'] : ['good', 'It dies · no damage'];
@@ -333,7 +333,7 @@ function renderFightTip(mi, f, plan, walkSt) {
         '<div class="tbf-fight-tip__sides">' +
             '<div class="tbf-fight-tip__you"><div class="tbf-fight-tip__name">You</div>' +
                 row('Strength', f.str + ' / ' + effStrength()) +
-                (st ? row('Stamina', st + ' / ' + run.stamina, walkSt ? 'incl. ' + walkSt + ' to walk' : '') : '') +
+                (st ? row('Stamina', st + ' / ' + run.stamina) : '') +
                 row('Health', after === run.health ? String(run.health) : run.health + ' → ' + after) +
             '</div>' +
             '<div class="tbf-fight-tip__foe"><div class="tbf-fight-tip__name">' + kind + '</div>' + sprite +
