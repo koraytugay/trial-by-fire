@@ -263,9 +263,8 @@ function renderInk() {
     pops = pops.filter((p) => performance.now() - p.t0 < 1600);
     for (const p of pops) {
         const [px, py] = center(...p.cell);
-        const t = node('text', { x: px, y: py - unit * 0.3, class: 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), 'font-size': unit * 0.55, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
-        t.textContent = p.text;
-        t.style.animationDelay = (p.t0 - performance.now()) + 'ms';
+        const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), unit * 0.5);
+        g.style.animationDelay = (p.t0 - performance.now()) + 'ms';
     }
     // read-only (quest over, saved, or viewed from History): normal pointer, no highlight
     map.dataset.tool = isOver() ? '' : tool;
@@ -297,13 +296,23 @@ function renderInk() {
             const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
             const y = top > 0 ? G.y0 + top * G.ch - unit * 0.25 : G.y0 + bottom * G.ch + unit * 0.65;
             // green, or red when it costs Health
-            const t = node('text', { x: cx, y, class: 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), 'font-size': unit * 0.5, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
-            t.textContent = fightLabels(hoverMonster, hoverFight);
+            label(cx, y, fightLabels(hoverMonster, hoverFight), 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), unit * 0.45);
         }
         for (const [hc, hr] of cells) {
             if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
         }
     }
+}
+
+// A floating label on the map: the text on a solid rounded box, so it reads on any tile
+function label(x, y, text, cls, size) {
+    const g = node('g', { class: cls });
+    const t = node('text', { x, y, 'font-size': size, 'text-anchor': 'middle' }, g);
+    t.textContent = text;
+    const b = t.getBBox(), pad = size * 0.3;
+    const box = node('rect', { x: b.x - pad, y: b.y - pad * 0.5, width: b.width + 2 * pad, height: b.height + pad, rx: size * 0.35, class: 'tbf-pop__box', 'stroke-width': Math.max(1, size * 0.05) }, g);
+    g.insertBefore(box, t);
+    return g;
 }
 
 // What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 🪦 (it dies)

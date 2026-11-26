@@ -232,9 +232,10 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 /* Health lost: the Health circles flash red */
 /* "−1 ❤️" rising from the map where Health was lost; hidden until its delay (the walk) is over */
 @keyframes tbf-pop { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
-.tbf-pop { fill: var(--kt-danger); stroke: #fff; paint-order: stroke; font-weight: 700; opacity: 0; pointer-events: none;
-    transform-box: fill-box; animation: tbf-pop 1.5s ease-out forwards; }
-.tbf-pop--gain { fill: var(--kt-success); } /* something picked up or healed */
+.tbf-pop { opacity: 0; pointer-events: none; transform-box: fill-box; animation: tbf-pop 1.5s ease-out forwards; }
+.tbf-pop text { fill: var(--kt-danger); font-weight: 700; white-space: pre; }
+.tbf-pop--gain text { fill: var(--kt-success); } /* something picked up or healed */
+.tbf-pop__box { fill: #fff; stroke: var(--kt-border-strong); } /* the solid box behind the text */
 .tbf-pop--still { animation: none; opacity: 1; } /* the labels above a hovered monster stay put */
 @keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }
 .tbf-flash { fill: var(--kt-danger); opacity: 0; pointer-events: none; animation: tbf-flash 1.5s ease-out; }
