@@ -90,6 +90,7 @@ window.tbfLog = () => JSON.stringify({ quest: quest.n, now: snapshot(), events: 
 
 let keepMessages = false; // true while one tap leads to several actions (walk, then fight)
 let healthFlash = 0; // when Health was last lost, to flash it on the sheet
+let pops = []; // "−1 ❤️" rising from the map where Health was lost: { cell, text, t0 }
 function save() { if (!VIEW) Store.saveRun(quest.n, run); }
 
 // Every change goes through here so it can be undone.
@@ -106,7 +107,11 @@ function mutate(fn) {
     run.peak = run.peak || {};
     if (run.cls) for (const k of ['speed', 'strength', 'health', 'stamina']) run.peak[k] = Math.max(run.peak[k] || 0, run[k]);
     const freshRun = run.startedAt !== startedAt; // Restart / Change character: a new sheet
-    if (run.cls && !freshRun && run.health < healthBefore) healthFlash = performance.now();
+    if (run.cls && !freshRun && run.health < healthBefore) {
+        healthFlash = performance.now();
+        const at = here(run);
+        if (at && E) pops.push({ cell: at.slice(), text: '−' + (healthBefore - run.health) + ' ❤️', t0: performance.now() });
+    }
     if (wasAlive && run.health <= 0 && !run.lost) {
         log(run, 'You died: Health reached 0. The quest is lost.');
         messages.push({ text: '💀 You died: your Health reached 0. The quest is lost. Ctrl+Z undoes the last action.', tone: 'danger' });
@@ -149,6 +154,7 @@ function undo() {
     if (!undoStack.length) return;
     closeAllPopups();
     messages = [{ text: '↶ Undone.', tone: 'info' }];
+    pops = [];
     redoStack.push(JSON.stringify(run));
     run = JSON.parse(undoStack.pop());
     save();

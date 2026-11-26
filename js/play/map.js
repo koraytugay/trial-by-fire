@@ -41,6 +41,9 @@ function animPoint() {
 function animate(cells) {
     if (cells.length < 2) return;
     anim = { cells, t0: performance.now(), per: Math.min(90, 600 / (cells.length - 1)) };
+    // damage from this walk (a fight at the end) shows when the character gets there
+    const arrive = anim.t0 + anim.per * (cells.length - 1);
+    for (const p of pops) if (anim.t0 - p.t0 < 50) p.t0 = arrive;
     const step = () => {
         renderInk();
         if (animPoint()) requestAnimationFrame(step);
@@ -224,6 +227,14 @@ function renderInk() {
 
     if (drawing) {
         node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
+    }
+    // Health lost: "−1 ❤️" rises from the tile and fades (the CSS animation runs on, even when redrawn)
+    pops = pops.filter((p) => performance.now() - p.t0 < 1600);
+    for (const p of pops) {
+        const [px, py] = center(...p.cell);
+        const t = node('text', { x: px, y: py - unit * 0.3, class: 'tbf-pop', 'font-size': unit * 0.55, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
+        t.textContent = p.text;
+        t.style.animationDelay = (p.t0 - performance.now()) + 'ms';
     }
     // read-only (quest over, saved, or viewed from History): normal pointer, no highlight
     map.dataset.tool = isOver() ? '' : tool;
