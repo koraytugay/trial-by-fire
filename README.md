@@ -10,18 +10,22 @@ Open `index.html` in a browser. Nothing to install or build. Progress is saved i
 
 ## How it works
 
-Quests 101–124, 201–224 and 301–324 (all quests without a special rule) are played **on the sheet**: the quest sheet is shown as an image and the page
+Quests are played **on the sheet**: the quest sheet is shown as an image and the page
 fills it in like a pen would, while the rules are applied for you.
 
 - **Tap a tile to walk there.** The route avoids walls; taps stop at your Speed (One more move costs 1 Stamina).
   Items and chests are picked up as you pass over them (house rule: on paper you must stop on a chest).
-- **Fights** start when you step on a monster: if your Strength left this round is enough it simply dies, otherwise
-  a pop-up asks how much Stamina to add. Strength, like Speed, is a budget per round. A 2×2 boss is one square.
+- **Fights** start when you step on a monster and resolve themselves: Strength left this round first, then only the
+  Stamina needed; the rest is lost as Health. Hovering a monster shows the cost (green: you survive, red: you die).
+  Strength, like Speed, is a budget per round. A 2×2 boss is one square.
 - **End round** (Space or Enter) applies monster threat, spikes and holes, then the next round's food or torch box;
   starting a round in shadow asks whether to use a Torch. Resting uses up the round's moves.
 - **The sheet** shows the class, Speed and Strength for this round (used ones crossed), Health and Stamina, items
   (boxed; used ones crossed), journal counts and the total. Everything can be undone (Ctrl/⌘+Z) until you Finish the quest.
-- **Other quests** play as plain pen and paper: draw the path and keep the counters yourself.
+- **Special rules** (quests 125–148, 225–248, 325–348) live in `js/rules.js` as hooks on the engine and the play
+  page; a special-rule quest plays on the sheet once both its tile map and its rule exist. The readings chosen where a
+  rule's text leaves room are listed on `rules.html`.
+- **Quests without a tile map** play as plain pen and paper: draw the path and keep the counters yourself.
 
 Rules and house rules: `rules.html`. Debug log while playing: run `copy(tbfLog())` in the browser console.
 
@@ -45,7 +49,8 @@ after checking both images.
 | `js/theme.js` | Keeps the site in the light theme |
 | `js/storage.js` | All persistence; swap this for a database later |
 | `js/play/core.js`, `panel.js`, `map.js` | Play page, in load order: state, undo and round rules; panels and pop-ups; map/sheet drawing, taps, keyboard |
-| `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry (quests 101–124, 201–224, 301–324) |
+| `js/engine.js`, `js/tiles-data.js`, `js/sheet-data.js` | Map rules and the per-quest tile maps and sheet geometry |
+| `js/rules.js` | The special rules of quests 25–48 of each book, as hooks (see the comment at the top) |
 | `tests/run.js` | Browser tests (mostly quest 101, plus a smoke test of every sheet quest): `npm test` (after `npm install`; without it, Puppeteer is borrowed from `../my-board-game-collection`) |
 | `js/quests-data.js` | **Generated.** One entry per quest: subtitle, rule, journal multipliers, grid size and position, round tracker cells, monster HP positions |
 | `quests/<n>.webp`, `quests/thumbs/`, `quests/journal/` | **Generated.** Map + tracker image, thumbnail, journal icons |
