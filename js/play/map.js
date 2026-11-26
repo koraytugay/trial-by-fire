@@ -182,7 +182,7 @@ function renderInk() {
         let bad = false;
         const plan = hoverPlan;
         if (plan && plan.cells) {
-            // the moves you have in blue, the ones bought with Stamina in green
+            // the moves you have in blue, the ones bought with Stamina in red
             const free = Math.max(0, moveLimit() - movedThisRound());
             const cells = [here(run)].concat(plan.cells);
             let n = 0, split = cells.length - 1;
