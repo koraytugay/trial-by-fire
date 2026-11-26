@@ -862,6 +862,8 @@ let base_;
     const only = process.argv[2];
     for (const t of tests.filter((x) => !only || x.name.includes(only))) {
         const page = await browser.newPage();
+        // the tests' own storage: the page's Store keeps games in the browser, never in the real database
+        await page.evaluateOnNewDocument(() => { window.TBF_TEST = true; });
         await page.setViewport({ width: 1920, height: 960 });
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
