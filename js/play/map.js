@@ -150,6 +150,7 @@ function renderInk() {
     } else if (targeting === 'teleport') {
         for (const k of visitedCells()) {
             const [c, r] = k.split(',').map(Number);
+            if (RULE.teleportTo && RULE.teleportTo(run, [c, r])) continue; // the rule allows only some tiles (#138)
             node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-target-ok' });
         }
     }

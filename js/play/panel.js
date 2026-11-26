@@ -226,6 +226,7 @@ function applyTarget(cell) {
         mutate((rn) => {
             useItem(rn, 'scroll');
             rn.strokes.push({ t: 'path', cells: [[c, r]] });
+            rn.beaten = []; // left the monster you fought: it is back (#336)
             rn.penUp = false;
             log(rn, 'Used a scroll: teleported.');
         });
