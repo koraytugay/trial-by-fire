@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -1479,6 +1479,18 @@ REFERENCES = {
         "start": [(10, 14)],
         "exit": [(9, 24)],
     },
+    245: {
+        "floor": [(3, 1), (1, 2), (5, 6), (14, 15), (11, 21), (16, 26)],
+        "shadow": [(12, 3), (11, 9), (1, 18), (15, 18), (13, 20), (19, 22), (6, 23)],
+        "torch": [(1, 3), (16, 13), (8, 18)],
+        "key": [(17, 3), (11, 12), (2, 20)],
+        "food": [(7, 4), (6, 14), (19, 15)],
+        "chest": [(22, 6), (11, 26), (12, 26), (22, 26), (23, 26)],
+        "scroll": [(1, 12), (21, 14)],
+        "door": [(12, 24), (17, 24), (22, 24)],
+        "start": [(2, 1)],
+        "exit": [(20, 27)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -1600,6 +1612,7 @@ JOURNAL = {
     242: ["monster","monster","boss","chest"],
     243: ["monster","monster","chest"],
     244: ["monster","monster","boss","chest","torch"],
+    245: ["monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
@@ -1709,6 +1722,7 @@ MONSTER_LINES = {
 # Bosses the automatic detection misses (a boss sprite tile that happens to look like a reference tile):
 # "col,row" of the HP tile (top-right tile of the 2x2 boss)
 BOSSES = {
+    245: ["18,7", "5,16"],
     244: ["16,5"],
     242: ["15,8"],
     239: ["8,3", "12,4"],
@@ -1749,6 +1763,7 @@ BOSSES = {
 
 # Tiles set by hand after reading ("col,row" -> label), e.g. a start tile missing from the art
 TILE_FIXES = {
+    245: {"2,1": "start", "20,27": "exit"},
     244: {"10,14": "start", "9,24": "exit"},
     243: {"3,22": "start", "10,1": "exit"},
     242: {"15,20": "start", "3,1": "exit"},
@@ -1788,7 +1803,7 @@ MONSTER_KINDS = {
 # Forest maps whose tree tints vary more than usual: how far a tree corner may be from that green
 CORNER_TOL = {241: 14}
 
-CORNER_WALLS = {222, 223, 224, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244}
+CORNER_WALLS = {222, 223, 224, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245}
 
 # Book 3 uses the same start (checkered) and exit (stairs) as books 1-2.
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
