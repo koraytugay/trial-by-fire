@@ -412,15 +412,21 @@ $('finish').addEventListener('click', () => {
     // a saved result is final: it cannot be undone (and saved a second time)
     undoStack.length = 0;
     redoStack.length = 0;
+    renderPanel(); // Your games and Best scores now include this game
     toast('Saved: ' + points + ' points', 'success');
 });
 // Restart keeps your character: back to the start with its starting stats (no question: Ctrl+Z undoes it)
 $('restart').addEventListener('click', () => {
     if (!run.cls) return;
-    if (VIEW) { // looking at a finished game: start a new run with that character, no question
-        const fresh = TBF.newRun(quest);
-        startOver(fresh, run.cls);
-        Store.saveRun(quest.n, fresh);
+    if (VIEW) {
+        // looking at a finished game: back to your game in progress on this quest (never replace it);
+        // only when there is none, a new one with that character
+        const current = Store.loadRun(quest.n);
+        if (!(current && current.cls && current.status !== 'finished')) {
+            const fresh = TBF.newRun(quest);
+            startOver(fresh, run.cls);
+            Store.saveRun(quest.n, fresh);
+        }
         location.href = 'play.html?q=' + quest.n;
         return;
     }
