@@ -169,23 +169,29 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     height: auto;
     pointer-events: none;
 }
-/* the card next to a hovered monster: how the fight would go */
+/* the card next to a hovered monster: how the fight would go, in icons and numbers */
 .tbf-fight-tip {
     position: absolute;
     z-index: 2;
-    max-width: 220px;
-    padding: var(--kt-space-2) var(--kt-space-3);
+    min-width: 128px;
+    padding: var(--kt-space-3);
     border: 1px solid var(--kt-border);
     border-radius: var(--kt-radius-md);
     background: var(--kt-surface);
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
-    font-size: var(--kt-fs-base);
-    line-height: 1.45;
+    text-align: center;
+    line-height: 1.3;
     pointer-events: none;
 }
-.tbf-fight-tip__title { margin-bottom: 2px; }
-.tbf-fight-tip__good { color: var(--kt-success); font-weight: 600; }
-.tbf-fight-tip__bad { color: var(--kt-danger); font-weight: 600; }
+.tbf-fight-tip__head { display: flex; align-items: center; justify-content: center; gap: var(--kt-space-2); }
+.tbf-fight-tip__sprite { display: inline-block; background-repeat: no-repeat; border-radius: var(--kt-radius-sm); }
+.tbf-fight-tip__hp { font-size: var(--kt-fs-xl); font-weight: 700; }
+.tbf-fight-tip__walk { margin-top: var(--kt-space-1); font-size: var(--kt-fs-base); color: var(--kt-text-secondary); }
+.tbf-fight-tip__use { margin-top: var(--kt-space-1); font-size: var(--kt-fs-lg); font-weight: 600; }
+.tbf-fight-tip__result { margin-top: var(--kt-space-1); font-size: var(--kt-fs-xl); font-weight: 700; }
+.tbf-fight-tip__note { font-size: var(--kt-fs-sm); color: var(--kt-text-secondary); }
+.tbf-fight-tip__good { color: var(--kt-success); }
+.tbf-fight-tip__bad { color: var(--kt-danger); }
 .tbf-map > svg {
     position: absolute;
     inset: 0;

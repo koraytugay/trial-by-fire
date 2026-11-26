@@ -292,23 +292,27 @@ function renderFightTip(mi, f, plan, walkSt) {
     const tip = $('fight-tip');
     if (mi < 0 || !f) { tip.hidden = true; return; }
     const m = E.monsters[mi];
-    const kind = m.kind ? m.kind[0].toUpperCase() + m.kind.slice(1) : null;
-    const name = kind ? kind + (m.boss ? ' (boss)' : '') : m.boss ? 'Boss' : 'Monster';
-    const lines = [];
-    const add = (text, cls) => lines.push('<div class="' + (cls || '') + '">' + text + '</div>');
-    add('<strong>' + name + '</strong> · ' + m.hp + ' HP', 'tbf-fight-tip__title');
-    if (walkSt > 0) add('🚶 Walk there: ' + walkSt + ' ⚡ Stamina');
-    add('⚔ ' + f.str + ' Strength' + (f.st ? ' + ' + f.st + ' ⚡ Stamina' : ''));
-    if (f.dies) add('💀 You would die', 'tbf-fight-tip__bad');
-    else if (f.damage) add('−' + f.damage + ' ❤️ Health', 'tbf-fight-tip__bad');
-    else add('No damage', 'tbf-fight-tip__good');
-    if (RULE.immortal && RULE.immortal(run, mi)) add('It cannot die here: it is back when you leave', 'kt-text-muted');
-    else if (RULE.noFightStamina && f.damage) add('No Stamina in fights in this quest', 'kt-text-muted');
-    tip.innerHTML = lines.join('');
+    const cells = E.cellsOf(run, mi);
+    // the monster's picture, cut from the sheet
+    const xs = cells.map(([c]) => c), ys = cells.map(([, r]) => r);
+    const sx = G.x0 + Math.min(...xs) * G.cw, sy = G.y0 + Math.min(...ys) * G.ch;
+    const sw = (Math.max(...xs) - Math.min(...xs) + 1) * G.cw, sh = (Math.max(...ys) - Math.min(...ys) + 1) * G.ch;
+    const k0 = 56 / Math.max(sw, sh);
+    const sprite = '<span class="tbf-fight-tip__sprite" style="width:' + Math.round(sw * k0) + 'px;height:' + Math.round(sh * k0) +
+        'px;background-image:url(' + img.getAttribute('src') + ');background-size:' + Math.round(W * k0) + 'px ' + Math.round(H * k0) +
+        'px;background-position:' + -Math.round(sx * k0) + 'px ' + -Math.round(sy * k0) + 'px"></span>';
+    const result = f.dies ? '<span class="tbf-fight-tip__bad">💀</span>'
+        : f.damage ? '<span class="tbf-fight-tip__bad">−' + f.damage + ' ❤️</span>' : '<span class="tbf-fight-tip__good">✓</span>';
+    const undying = RULE.immortal && RULE.immortal(run, mi);
+    tip.innerHTML =
+        '<div class="tbf-fight-tip__head">' + sprite + '<span class="tbf-fight-tip__hp">' + m.hp + '</span></div>' +
+        (walkSt > 0 ? '<div class="tbf-fight-tip__walk">🚶 ⚡' + walkSt + '</div>' : '') +
+        '<div class="tbf-fight-tip__use">✊' + f.str + (f.st ? ' ⚡' + f.st : '') + '</div>' +
+        '<div class="tbf-fight-tip__result">' + result + '</div>' +
+        (undying ? '<div class="tbf-fight-tip__note">comes back</div>' : '');
     tip.hidden = false;
     // next to the monster: to its right, or to its left near the right edge; kept inside the map
     const k = map.clientWidth / W;
-    const cells = E.cellsOf(run, mi);
     const c0 = Math.min(...cells.map(([c]) => c)), c1 = Math.max(...cells.map(([c]) => c)) + 1, r0 = Math.min(...cells.map(([, r]) => r));
     const right = (G.x0 + c1 * G.cw) * k + 8, left = (G.x0 + c0 * G.cw) * k - 8 - tip.offsetWidth;
     tip.style.left = Math.max(4, right + tip.offsetWidth < map.clientWidth ? right : left) + 'px';
