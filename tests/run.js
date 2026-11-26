@@ -807,6 +807,49 @@ test('special rules: the boss walks right (#232); treasure walls off columns (#3
     assert.match(await go(page, () => planRoute([3, 12]).error), /wall/);
 });
 
+test('right-click menu: End round, Rest ▸ and Use a scroll ▸ work, Close closes it', async (page, h) => {
+    await h.open({ cls: 'wizard' }, [9, 15]);
+    const box = await page.$eval('#ink', (e) => e.getBoundingClientRect().toJSON());
+    const open = async () => { await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.4, { button: 'right' }); await wait(150); };
+    await open();
+    assert.deepStrictEqual(await page.$$eval('#ctx-menu > .tbf-menu__item', (bs) => bs.map((b) => b.children[0].textContent)), ['End round', 'Rest', 'Use a scroll', 'Close']);
+    await page.click('#ctx-menu > .tbf-menu__item:nth-child(4)'); await wait(100); // Close
+    assert.ok(await h.hidden('#ctx-menu'), 'closed');
+    await open();
+    await page.hover('#ctx-menu > .tbf-menu__item:nth-child(3)'); await wait(100); // Use a scroll ▸
+    await page.click('#ctx-menu > .tbf-menu__item:nth-child(3) .tbf-menu__item:nth-child(1)'); await wait(150); // Restore Health? (full: disabled) -> use Stamina
+    let s = await h.state();
+    if (s.scroll === 2) { await open(); await page.hover('#ctx-menu > .tbf-menu__item:nth-child(3)'); await wait(100); await page.click('#ctx-menu > .tbf-menu__item:nth-child(3) .tbf-menu__item:nth-child(2)'); await wait(150); s = await h.state(); }
+    assert.strictEqual(s.scroll, 1, 'a scroll effect from the menu');
+    await open();
+    await page.hover('#ctx-menu > .tbf-menu__item:nth-child(2)'); await wait(100); // Rest ▸
+    await page.click('#ctx-menu > .tbf-menu__item:nth-child(2) .tbf-menu__item:nth-child(1)'); await wait(150);
+    assert.strictEqual((await h.state()).resting, 1, 'rested from the menu');
+    await open();
+    await page.click('#ctx-menu > .tbf-menu__item:nth-child(1)'); await wait(200); // End round
+    assert.strictEqual((await h.state()).round, 1, 'round ended from the menu');
+});
+
+test('the scroll target bar\'s Cancel button cancels the target', async (page, h) => {
+    await h.open({ cls: 'wizard' }, [9, 15]);
+    await page.click('#scroll-options [data-fx="kill"]'); await wait(150);
+    assert.ok(!(await h.hidden('#target-bar')));
+    await page.click('#target-cancel'); await wait(150);
+    assert.ok(await h.hidden('#target-bar'), 'cancelled');
+    assert.strictEqual((await h.state()).scroll, 2, 'no scroll used');
+});
+
+test('Restart while viewing an old game goes back to the game in progress (it is not replaced)', async (page, h) => {
+    await h.open({ cls: 'thief' }, [9, 19]);
+    await h.tap(9, 17);
+    const id = await page.evaluate(() => Store.addResult({ quest: 101, cls: 'thief', score: 0, result: 'died', exit: false, rounds: 3, date: new Date().toISOString(), run: Object.assign({}, run, { status: 'finished' }) }));
+    const before = JSON.stringify((await h.state()).strokes);
+    await page.goto(page.url().split('play.html')[0] + 'play.html?q=101&view=' + id); await wait(300);
+    await Promise.all([page.waitForNavigation(), page.click('#restart')]); await wait(300);
+    assert.ok(!page.url().includes('view='), 'back on the quest page');
+    assert.strictEqual(JSON.stringify((await h.state()).strokes), before, 'the game in progress is still there');
+});
+
 // ---------- runner ----------
 let base_;
 (async () => {
