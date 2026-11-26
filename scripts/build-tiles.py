@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 # Reference tiles in quest 101: label -> (col, row)
 REFERENCES = {
@@ -1491,6 +1491,20 @@ REFERENCES = {
         "start": [(2, 1)],
         "exit": [(20, 27)],
     },
+    246: {
+        "floor": [(17, 1), (7, 3), (8, 6), (1, 10), (5, 19), (13, 22)],
+        "shadow": [(3, 7), (3, 8), (22, 11), (21, 12), (12, 13), (12, 15), (14, 21)],
+        "spikes": [(8, 10)],
+        "hole": [(19, 14)],
+        "chest": [(10, 3), (23, 16), (23, 17)],
+        "torch": [(6, 5), (16, 16), (2, 23), (11, 23)],
+        "key": [(2, 11), (7, 18)],
+        "food": [(6, 11), (16, 17), (4, 18), (4, 26)],
+        "scroll": [(10, 12)],
+        "door": [(19, 5), (19, 7)],
+        "start": [(4, 24)],
+        "exit": [(19, 0)],
+    },
 }
 
 # What each journal line of the sheet counts (read from its icon): monster | boss | chest,
@@ -1613,11 +1627,13 @@ JOURNAL = {
     243: ["monster","monster","chest"],
     244: ["monster","monster","boss","chest","torch"],
     245: ["monster","boss","chest"],
+    246: ["monster","monster","boss","chest"],
 }
 
 # When a quest's journal has one line per monster type: which line each monster counts on.
 # Key: "col,row" of the monster's HP tile (for a boss: its top-right tile, where the HP number is).
 MONSTER_LINES = {
+    246: {"10,5": 2, "19,9": 1, "4,12": 0, "12,12": 1, "18,16": 1, "6,17": 0, "20,17": 1, "9,18": 0},
     244: {"8,2": 1, "16,5": 2, "3,7": 0, "10,8": 0, "17,13": 1, "3,14": 0, "9,20": 0, "12,21": 0},
     243: {"12,2": 1, "9,3": 1, "4,5": 0, "15,7": 1, "4,12": 0, "15,12": 1, "14,14": 1, "11,16": 0, "3,19": 0},
     242: {"6,3": 1, "3,4": 1, "15,8": 2, "4,12": 1, "6,13": 1, "14,14": 0, "12,15": 0},
@@ -1722,6 +1738,7 @@ MONSTER_LINES = {
 # Bosses the automatic detection misses (a boss sprite tile that happens to look like a reference tile):
 # "col,row" of the HP tile (top-right tile of the 2x2 boss)
 BOSSES = {
+    246: ["10,5"],
     245: ["18,7", "5,16"],
     244: ["16,5"],
     242: ["15,8"],
@@ -1763,6 +1780,7 @@ BOSSES = {
 
 # Tiles set by hand after reading ("col,row" -> label), e.g. a start tile missing from the art
 TILE_FIXES = {
+    246: {"4,24": "start", "19,0": "exit", "19,4": "floor"},
     245: {"2,1": "start", "20,27": "exit"},
     244: {"10,14": "start", "9,24": "exit"},
     243: {"3,22": "start", "10,1": "exit"},
@@ -1803,7 +1821,7 @@ MONSTER_KINDS = {
 # Forest maps whose tree tints vary more than usual: how far a tree corner may be from that green
 CORNER_TOL = {241: 14}
 
-CORNER_WALLS = {222, 223, 224, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245}
+CORNER_WALLS = {222, 223, 224, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246}
 
 # Book 3 uses the same start (checkered) and exit (stairs) as books 1-2.
 # Ice quests (book 3) whose walls (crystals) are found by their teal pixels instead of by templates:
