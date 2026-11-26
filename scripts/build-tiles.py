@@ -2209,7 +2209,7 @@ TILE_FIXES = {
     230: {"2,2": "start", "17,21": "exit"},
     229: {"2,2": "start", "6,13": "exit"},
     228: {"17,19": "exit"},
-    134: {"2,24": "start"},
+    134: {"15,25": "start"},  # P0 (chess-style, row 0 at the bottom): printed shaded instead of checkered
 }
 
 # Monsters the sheet shows without an HP number (so the extraction misses them): "col,row" -> HP we give them
