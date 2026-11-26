@@ -90,7 +90,9 @@ window.tbfLog = () => JSON.stringify({ quest: quest.n, now: snapshot(), events: 
 
 let keepMessages = false; // true while one tap leads to several actions (walk, then fight)
 let healthFlash = 0; // when Health was last lost, to flash it on the sheet
-let pops = []; // "−1 ❤️" rising from the map where Health was lost: { cell, text, t0 }
+// what changed, rising from the map where it happened: "−1 ❤️", "+1 🍞" …
+// { cell, text, t0, gain (green), step (the tile of the walk where it happens, to wait for the character) }
+let pops = [];
 function save() { if (!VIEW) Store.saveRun(quest.n, run); }
 
 // Every change goes through here so it can be undone.
@@ -111,6 +113,9 @@ function mutate(fn) {
         healthFlash = performance.now();
         const at = here(run);
         if (at && E) pops.push({ cell: at.slice(), text: '−' + (healthBefore - run.health) + ' ❤️', t0: performance.now() });
+    }
+    if (run.cls && !freshRun && run.health > healthBefore && E && here(run)) {
+        pops.push({ cell: here(run).slice(), text: '+' + (run.health - healthBefore) + ' ❤️', gain: true, t0: performance.now() });
     }
     if (wasAlive && run.health <= 0 && !run.lost) {
         log(run, 'You died: Health reached 0. The quest is lost.');

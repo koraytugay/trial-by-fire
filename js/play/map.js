@@ -43,7 +43,8 @@ function animate(cells) {
     anim = { cells, t0: performance.now(), per: Math.min(90, 600 / (cells.length - 1)) };
     // damage from this walk (a fight at the end) shows when the character gets there
     const arrive = anim.t0 + anim.per * (cells.length - 1);
-    for (const p of pops) if (anim.t0 - p.t0 < 50) p.t0 = arrive;
+    // pickups show as the character passes their tile
+    for (const p of pops) if (anim.t0 - p.t0 < 50) p.t0 = p.step !== undefined ? anim.t0 + anim.per * p.step : arrive;
     const step = () => {
         renderInk();
         if (animPoint()) requestAnimationFrame(step);
@@ -228,11 +229,11 @@ function renderInk() {
     if (drawing) {
         node('polyline', { points: drawing.pts.map((p) => p.join(',')).join(' '), class: 'tbf-ink-pen', 'stroke-width': unit * 0.06 });
     }
-    // Health lost: "−1 ❤️" rises from the tile and fades (the CSS animation runs on, even when redrawn)
+    // What changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
     pops = pops.filter((p) => performance.now() - p.t0 < 1600);
     for (const p of pops) {
         const [px, py] = center(...p.cell);
-        const t = node('text', { x: px, y: py - unit * 0.3, class: 'tbf-pop', 'font-size': unit * 0.55, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
+        const t = node('text', { x: px, y: py - unit * 0.3, class: 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), 'font-size': unit * 0.55, 'text-anchor': 'middle', 'stroke-width': unit * 0.08 });
         t.textContent = p.text;
         t.style.animationDelay = (p.t0 - performance.now()) + 'ms';
     }
@@ -427,7 +428,11 @@ function walk(target) {
             if (RULE.step) RULE.step(r, [c, rr]);
             const it = E.itemAt(r, c, rr);
             if (E.data.items[k]) dbg('walk over item', { at: [c, rr], item: E.data.items[k], available: it });
-            if (it === 'chest') collectChest(r, c, rr); // house rule: passing over a chest collects it
+            if (it === 'chest') { // house rule: passing over a chest collects it
+                const n = r.taken.length;
+                collectChest(r, c, rr);
+                if (r.taken.length > n) pops.push({ cell: [c, rr], text: '+1 🧰', gain: true, step: i + 1, t0: performance.now() });
+            }
             else if (it && full(r, it)) {
                 toast('Your ' + it + ' slots are full: the ' + it + ' stays on the map.');
             } else if (it) {
@@ -439,6 +444,7 @@ function walk(target) {
                 const line = E.journalLine(it);
                 if (line >= 0) r.journal[line]++;
                 toast(item.icon + ' Picked up 1 ' + item.label + '.', 'success');
+                pops.push({ cell: [c, rr], text: '+1 ' + item.icon, gain: true, step: i + 1, t0: performance.now() });
             }
             if (E.terrain(c, rr) === 'E') {
                 if (RULE.exit) RULE.exit(r);

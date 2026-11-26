@@ -226,6 +226,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 @keyframes tbf-pop { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 .tbf-pop { fill: var(--kt-danger); stroke: #fff; paint-order: stroke; font-weight: 700; opacity: 0; pointer-events: none;
     transform-box: fill-box; animation: tbf-pop 1.5s ease-out forwards; }
+.tbf-pop--gain { fill: var(--kt-success); } /* something picked up or healed */
 @keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }
 .tbf-flash { fill: var(--kt-danger); opacity: 0; pointer-events: none; animation: tbf-flash 1.5s ease-out; }
 
