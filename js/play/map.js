@@ -105,6 +105,18 @@ function renderInk() {
             // hovering a tile beyond your moves lights up the whole walk there, so it reads clearly
             const walkLit = hoverPlan && hoverPlan.cells && hoverPlan.bought ? hoverPlan.cells.filter(([c, r]) => !areas.free.some(([x, y]) => x === c && y === r)) : [];
             node('path', { d: all + cut(areas.free.concat([here(run)], walkLit)), class: 'tbf-dim', 'fill-rule': 'evenodd' });
+            // a thin line around the lit area: a tile edge where a lit tile meets a shaded one
+            const lit = new Set(areas.free.concat([here(run)], walkLit).map(([c, r]) => c + ',' + r));
+            let edge = '';
+            for (const k of lit) {
+                const [c, r] = k.split(',').map(Number);
+                const x0 = G.x0 + c * G.cw, y0 = G.y0 + r * G.ch, x1 = x0 + G.cw, y1 = y0 + G.ch;
+                if (!lit.has(c + ',' + (r - 1))) edge += 'M' + x0 + ' ' + y0 + 'H' + x1;
+                if (!lit.has(c + ',' + (r + 1))) edge += 'M' + x0 + ' ' + y1 + 'H' + x1;
+                if (!lit.has((c - 1) + ',' + r)) edge += 'M' + x0 + ' ' + y0 + 'V' + y1;
+                if (!lit.has((c + 1) + ',' + r)) edge += 'M' + x1 + ' ' + y0 + 'V' + y1;
+            }
+            node('path', { d: edge, class: 'tbf-lit-edge' });
         }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
