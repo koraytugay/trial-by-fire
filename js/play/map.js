@@ -296,7 +296,7 @@ function renderInk() {
         }
     }
     // last, so they are on top of everything: what changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
-    pops = pops.filter((p) => performance.now() - p.t0 < 2600);
+    pops = pops.filter((p) => performance.now() - p.t0 < 1600);
     for (const p of pops) {
         const [px, py] = center(...p.cell);
         const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), LABEL * unit);
@@ -315,7 +315,7 @@ function label(x, y, text, cls, size, pad, centre) {
     if (Array.isArray(text)) {
         text.forEach(([str, c], i) => { const sp = node('tspan', { class: c || '' }, t); sp.textContent = (i ? '  ' : '') + str; });
     } else t.textContent = text;
-    const b = t.getBBox(), px = size * (pad === undefined ? 0.5 : pad), py = px;
+    const b = t.getBBox(), px = size * (pad === undefined ? 0.35 : pad), py = px;
     const box = node('rect', { x: b.x - px, y: b.y - py, width: b.width + 2 * px, height: b.height + 2 * py, rx: size * 0.35, class: 'tbf-pop__box' }, g);
     g.insertBefore(box, t);
     return g;
