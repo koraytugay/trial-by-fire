@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
+QUESTS = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324]
 
 spec = importlib.util.spec_from_file_location("extract", os.path.join(ROOT, "scripts", "extract-quests.py"))
 X = importlib.util.module_from_spec(spec)
@@ -99,18 +99,37 @@ def build(n, pdf, tmp):
     for s in icons:
         by_row.setdefault(round((s[1] + s[3]) / 2 / 30), []).append(s)
     item_rows = [sorted(by_row[k], key=lambda s: s[0]) for k in sorted(by_row)]
+    half = 27
+    if not item_rows:
+        # small pale icons in two rows per item (quest 131: 4 + 3 of each): find them by their colour
+        x_a, x_b = int(inv["x0"] * S - 90), int(inv["x1"] * S + 90)
+        y_a = int(inv["y1"] * S + 5)
+        R = img[y_a:cy1, x_a:x_b].astype(int)
+        lab2, _ = ndimage.label((R.max(axis=2) - R.min(axis=2)) > 40)
+        small = []
+        for sl in ndimage.find_objects(lab2):
+            h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+            if 6 <= w <= 40 and 6 <= h <= 40:
+                small.append((sl[1].start + x_a, sl[0].start + y_a, sl[1].stop + x_a, sl[0].stop + y_a))
+        rows2 = {}
+        for s_ in small:
+            rows2.setdefault(round((s_[1] + s_[3]) / 2 / 12), []).append(s_)
+        lines = [sorted(rows2[k], key=lambda s_: s_[0]) for k in sorted(rows2)]
+        item_rows = [lines[i] + lines[i + 1] for i in range(0, len(lines) - 1, 2)]
+        pitch = lines[0][1][0] - lines[0][0][0]
+        half = pitch / 2
     cells = {}
     # a row can miss pale icons (quest 121: only 3 of 6 keys are dark enough): take its columns from the fullest row
     full = max(item_rows, key=len)
     for i, row in enumerate(item_rows):
-        if len(row) < len(full):
+        if half == 27 and len(row) < len(full):
             cy_row = sum((s[1] + s[3]) / 2 for s in row) / len(row)
             item_rows[i] = [(f[0], cy_row - (f[3] - f[1]) / 2, f[2], cy_row + (f[3] - f[1]) / 2) for f in full]
     for name, row in zip(["food", "torch", "scroll", "key"], item_rows):
         cs = []
         for s in row:
             cx, cy = (s[0] + s[2]) / 2, (s[1] + s[3]) / 2
-            cs.append(frect(cx - 27, cy - 27, cx + 27, cy + 27))
+            cs.append(frect(cx - half, cy - half, cx + half, cy + half))
         cells[name] = cs
 
     # text anchors (baseline points) from the PDF words
