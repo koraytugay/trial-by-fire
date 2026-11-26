@@ -9,6 +9,8 @@
     function forQuest(quest) {
         const T = window.TILES && window.TILES[quest.n];
         if (!T) return null;
+        // quests 25-48 of each book have a special rule: map rules only once that rule is built (js/rules.js)
+        if (quest.n % 100 >= 25 && !(window.RULES && window.RULES[quest.n])) return null;
         const cols = quest.cols, rows = quest.rows;
 
         const monsterAtCell = {};
