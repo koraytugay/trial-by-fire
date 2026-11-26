@@ -191,7 +191,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-ink-cross  { fill: none; stroke: var(--kt-text); stroke-linecap: round; opacity: 0.85; }
 .tbf-ink-pen    { fill: none; stroke: var(--kt-text); stroke-linecap: round; stroke-linejoin: round; }
 /* tile tints: hover, route preview, threat, done (collected / defeated), scroll targets */
-.tbf-dim        { fill: #2a2a2a; opacity: 0.28; pointer-events: none; } /* the map outside your reach this round */
+.tbf-dim        { fill: #2a2a2a; opacity: 0.34; pointer-events: none; } /* the map outside your reach this round */
 .tbf-hover      { fill: var(--kt-accent); opacity: 0.15; pointer-events: none; }
 .tbf-hover--bad { fill: var(--kt-danger); }
 .tbf-preview    { fill: none; stroke: var(--kt-accent); stroke-dasharray: 6 6; stroke-linecap: round; opacity: 0.7; pointer-events: none; }
