@@ -416,7 +416,7 @@ $('finish').addEventListener('click', () => {
     redoStack.length = 0;
     toast('Saved: ' + points + ' points', 'success');
 });
-// Restart keeps your character: back to the start with its starting stats
+// Restart keeps your character: back to the start with its starting stats (no question: Ctrl+Z undoes it)
 $('restart').addEventListener('click', () => {
     if (!run.cls) return;
     if (VIEW) { // looking at a finished game: start a new run with that character, no question
@@ -426,7 +426,6 @@ $('restart').addEventListener('click', () => {
         location.href = 'play.html?q=' + quest.n;
         return;
     }
-    if (!confirm('Start this quest over as ' + TBF.CLASSES[run.cls].name + '?')) return;
     mutate((r) => startOver(r, r.cls));
 });
 
