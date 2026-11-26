@@ -139,10 +139,11 @@ function renderInk() {
 
     // hovering a tile: the walk there (moves bought with Stamina) and, on a monster, the fight;
     // the sheet shows what it all costs (green: you survive, red: it kills you)
-    const hoverPlan = E && hover && !isOver() && run.cls && tool === 'path' && !run.penUp ? planRoute(hover) : null;
+    // (not while a scroll waits for its target: a teleport or a kill is not a walk)
+    const hoverPlan = E && hover && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
     const walkSt = hoverPlan && hoverPlan.cells ? (hoverPlan.bought || 0) + (hoverPlan.stamina || 0) : 0;
     const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
-    const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
+    const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' && !targeting ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
     const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp, run.stamina - walkSt, run.health - walkHp) : null;
     const cost = hoverFight || walkSt || walkHp
         ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
