@@ -236,6 +236,9 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-pop text { fill: var(--kt-danger); font-weight: 700; white-space: pre; }
 .tbf-pop--gain text { fill: var(--kt-success); } /* something picked up or healed */
 .tbf-pop__box { fill: #fff; stroke: var(--kt-border-strong); } /* the solid box behind the text */
+.tbf-pop text .tbf-pop__good { fill: var(--kt-success); } /* fight labels: Strength */
+.tbf-pop text .tbf-pop__warn { fill: var(--kt-warning); } /* Stamina */
+.tbf-pop text .tbf-pop__bad { fill: var(--kt-danger); }  /* Health, death */
 .tbf-pop--still { animation: none; opacity: 1; } /* the labels above a hovered monster stay put */
 @keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }
 .tbf-flash { fill: var(--kt-danger); opacity: 0; pointer-events: none; animation: tbf-flash 1.5s ease-out; }

@@ -308,7 +308,10 @@ function renderInk() {
 function label(x, y, text, cls, size) {
     const g = node('g', { class: cls });
     const t = node('text', { x, y, 'font-size': size, 'text-anchor': 'middle' }, g);
-    t.textContent = text;
+    // text, or parts with their own colour: [[text, class], …]
+    if (Array.isArray(text)) {
+        text.forEach(([str, c], i) => { const sp = node('tspan', { class: c || '' }, t); sp.textContent = (i ? '  ' : '') + str; });
+    } else t.textContent = text;
     const b = t.getBBox(), pad = size * 0.3;
     const box = node('rect', { x: b.x - pad, y: b.y - pad * 0.5, width: b.width + 2 * pad, height: b.height + pad, rx: size * 0.35, class: 'tbf-pop__box', 'stroke-width': Math.max(1, size * 0.05) }, g);
     g.insertBefore(box, t);
@@ -318,14 +321,15 @@ function label(x, y, text, cls, size) {
 // What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 💀 when it
 // would kill you, or ↺ when the monster cannot die here and comes back. Shown above a hovered monster, and
 // rising when you fight it.
+// Strength is green (it comes back every round), Stamina orange, Health and death red.
 function fightLabels(mi, f) {
     const out = [];
-    if (f.str) out.push('−' + f.str + ' 💪');
-    if (f.st) out.push('−' + f.st + ' ⚡');
-    if (f.damage) out.push('−' + f.damage + ' ❤️');
-    if (f.dies) out.push('💀');
-    else if (RULE.immortal && RULE.immortal(run, mi)) out.push('↺');
-    return out.join('  ');
+    if (f.str) out.push(['−' + f.str + ' 💪', 'tbf-pop__good']);
+    if (f.st) out.push(['−' + f.st + ' ⚡', 'tbf-pop__warn']);
+    if (f.damage) out.push(['−' + f.damage + ' ❤️', 'tbf-pop__bad']);
+    if (f.dies) out.push(['💀', 'tbf-pop__bad']);
+    else if (RULE.immortal && RULE.immortal(run, mi)) out.push(['↺', '']);
+    return out;
 }
 
 // The bottom of the paper sheet, filled in like with a pen
