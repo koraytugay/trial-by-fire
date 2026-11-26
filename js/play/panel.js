@@ -1,5 +1,5 @@
 // Play page, part 2 of 3: the panels and pop-ups: character choice, counters (pen & paper quests),
-// One more move, scrolls, fight, Finish / Restart / Change character, and drawing the right rail.
+// Scrolls, fight, Finish / Restart / Change character, and drawing the right rail.
 'use strict';
 
 // ---------- Panel: build once ----------
@@ -128,16 +128,6 @@ $('exit').addEventListener('change', (e) => mutate((r) => {
 }));
 $('bonus').addEventListener('change', (e) => mutate((r) => { r.bonus = Number(e.target.value) || 0; }));
 $('end-round').addEventListener('click', endRound);
-$('extra-move').addEventListener('click', () => {
-    if (run.stamina < 1) { toast('No Stamina left', 'danger'); return; }
-    if (RULE.noMoveStamina) { toast('In this quest Stamina is only for fighting.', 'danger'); return; }
-    if (torchFirst()) return;
-    mutate((r) => {
-        spendStamina(r, 1);
-        r.extra = (r.extra || 0) + 1;
-        log(r, 'Spent 1 Stamina for 1 extra move.');
-    });
-});
 $('rest').addEventListener('click', () => rest('rest'));
 $('rest-eat').addEventListener('click', () => rest('eat'));
 $('long-rest').addEventListener('click', () => rest('long'));
@@ -343,11 +333,14 @@ $('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview();
 // Resolve the fight against the monster you stand on, with `st` extra Stamina
 // What a fight against `hp` would cost now: Strength left first, then only the Stamina needed
 // to take no damage (all of it if that is not enough); the rest is lost as Health.
-function fightPlan(hp) {
+// (stamina / health: what you would have when the fight starts, e.g. after a walk that buys moves)
+function fightPlan(hp, stamina, health) {
+    stamina = stamina === undefined ? run.stamina : stamina;
+    health = health === undefined ? run.health : health;
     const str = strengthLeft();
-    const st = RULE.noFightStamina ? 0 : Math.min(run.stamina, Math.max(0, hp - str)); // some quests: no Stamina in fights
+    const st = RULE.noFightStamina ? 0 : Math.min(stamina, Math.max(0, hp - str)); // some quests: no Stamina in fights
     const damage = Math.max(0, hp - str - st);
-    return { hp, str: Math.min(str, hp), st, damage, win: damage === 0, dies: damage >= run.health };
+    return { hp, str: Math.min(str, hp), st, damage, win: damage === 0, dies: damage >= health };
 }
 
 function doFight(hp, st, auto) {
@@ -529,7 +522,6 @@ function renderPanel() {
         $('round-pay').textContent = '🔥 ' + parts.join(' · ') + (run.weak ? '. Only 1 Speed and 1 Strength this round.' : '.');
     }
 
-    $('extra-move').disabled = over || !run.cls || run.stamina < 1 || run.exit || !!run.resting || !!RULE.noMoveStamina;
     renderScrolls();
 
     $('end-round').disabled = over || !run.cls || run.exit;
@@ -548,7 +540,7 @@ function renderPanel() {
     $('round-weak').hidden = !run.weak || !!done;
     $('round-pay').hidden = !!done || !$('round-pay').textContent;
     $('round-status').hidden = $('round-pay').hidden && $('round-weak').hidden;
-    for (const id of ['rest', 'rest-eat', 'long-rest', 'extra-move', 'fight-open']) if (end) $(id).disabled = true;
+    for (const id of ['rest', 'rest-eat', 'long-rest', 'fight-open']) if (end) $(id).disabled = true;
     $('end-round').hidden = !!done;
     $('finish').hidden = !done;
     $('finish').disabled = run.status === 'finished';

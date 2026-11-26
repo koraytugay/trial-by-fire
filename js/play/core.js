@@ -229,7 +229,7 @@ function effSpeed() {
 }
 // Stamina spent (some rules score a quest without it)
 function spendStamina(r, n) { if (n > 0) { r.stamina -= n; r.stSpent = (r.stSpent || 0) + n; } }
-// Tiles allowed this round: Speed plus the moves bought with Stamina
+// Tiles allowed this round: Speed plus the moves bought with Stamina (a tap beyond your moves buys them)
 function moveLimit() { return run.resting ? 0 : effSpeed() + (run.extra || 0); }
 function effStrength() { return run.weak ? Math.min(1, run.strength) : run.strength; }
 // Strength is spent per round like Speed: what is left for another fight this round

@@ -134,15 +134,14 @@ test('moving: walls, Speed limit, +1 move', async (page, h) => {
     await h.open({});
     await h.tap(7, 19);
     assert.deepStrictEqual(await h.pos(), [9, 19], 'wall refused');
-    await h.tap(9, 15);
-    assert.deepStrictEqual(await h.pos(), [9, 19], '4 tiles away refused with Speed 3');
-    await h.tap(9, 16);
-    assert.deepStrictEqual(await h.pos(), [9, 16]);
-    await h.click('#extra-move');
-    await h.tap(9, 15);
+    await h.tap(9, 15); // 4 tiles away with Speed 3: the 4th move is bought with 1 Stamina
     const s = await h.state();
     assert.deepStrictEqual(await h.pos(), [9, 15]);
     assert.strictEqual(s.stamina, 9);
+    assert.strictEqual(s.extra, 1);
+    await h.open({ stamina: 0 });
+    await h.tap(9, 15);
+    assert.deepStrictEqual(await h.pos(), [9, 19], 'no Stamina: refused');
 });
 
 test('threat costs 1 Health and flashes the Health circles', async (page, h) => {
@@ -277,7 +276,7 @@ test('sheet: Speed and Strength boxes show this round (used crossed, Stamina add
     await h.tap(4, 4); // 1 move, goblin 3 HP: uses 3 Strength
     let m = await marks();
     assert.deepStrictEqual([m.speedFill, m.speedX, m.strX], [5, 1, 3]);
-    await h.click('#extra-move');
+    await page.evaluate(() => mutate((r) => { r.extra = 1; })); // a move bought with Stamina
     m = await marks();
     assert.strictEqual(m.speedFill, 6, '+1 move adds a box');
     await h.endRound();

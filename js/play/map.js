@@ -137,10 +137,17 @@ function renderInk() {
         if (e) { e.classList.add('tbf-stroke'); e.dataset.i = i; }
     });
 
-    // hovering a monster: what fighting it would cost (green: you survive, red: it kills you)
+    // hovering a tile: the walk there (moves bought with Stamina) and, on a monster, the fight;
+    // the sheet shows what it all costs (green: you survive, red: it kills you)
+    const hoverPlan = E && hover && !isOver() && run.cls && tool === 'path' && !run.penUp ? planRoute(hover) : null;
+    const walkSt = hoverPlan && hoverPlan.cells ? (hoverPlan.bought || 0) + (hoverPlan.stamina || 0) : 0;
+    const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
     const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
-    const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp) : null;
-    if (SH && run.cls) renderSheetMarks(hoverFight);
+    const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp, run.stamina - walkSt, run.health - walkHp) : null;
+    const cost = hoverFight || walkSt || walkHp
+        ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
+        : null;
+    if (SH && run.cls) renderSheetMarks(cost);
 
     // Valid targets of a scroll
     if (targeting === 'kill') {
@@ -173,14 +180,22 @@ function renderInk() {
     map.dataset.tool = isOver() ? '' : tool;
     if (hover && !isOver() && (tool === 'path' || tool === 'cross')) {
         let bad = false;
-        if (E && tool === 'path' && run.cls && !run.penUp) {
-            const plan = planRoute(hover);
-            if (plan && plan.cells) {
-                const pts = [here(run)].concat(plan.cells).map(([c, r]) => center(c, r));
-                node('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'tbf-preview', 'stroke-width': unit * 0.08 });
-            } else if (plan && plan.error) bad = true;
-        }
-        const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : 'tbf-hover';
+        const plan = hoverPlan;
+        if (plan && plan.cells) {
+            // the moves you have in blue, the ones bought with Stamina in green
+            const free = Math.max(0, moveLimit() - movedThisRound());
+            const cells = [here(run)].concat(plan.cells);
+            let n = 0, split = cells.length - 1;
+            for (let i = 1; i < cells.length; i++) {
+                n += E.stepCost(cells[i - 1], cells[i]);
+                if (n > free) { split = i - 1; break; }
+            }
+            const line = (list, cls) => { if (list.length > 1) node('polyline', { points: list.map(([c, r]) => center(c, r).join(',')).join(' '), class: cls, 'stroke-width': unit * 0.08 }); };
+            line(cells.slice(0, split + 1), 'tbf-preview');
+            line(cells.slice(split), 'tbf-preview tbf-preview--buy');
+        } else if (plan && plan.error) bad = true;
+        const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
+            : plan && plan.bought ? 'tbf-hover tbf-hover--buy' : 'tbf-hover';
         const cells = hoverFight ? E.cellsOf(run, hoverMonster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
         for (const [hc, hr] of cells) {
             node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
@@ -296,12 +311,19 @@ function planRoute(target) {
     if (to[0] === from[0] && to[1] === from[1]) return null;
     if (sameSquare(from, to)) return { cells: E.route(run, from, to, 0).cells || [] }; // free move inside a boss square
     if (run.resting) return { error: 'You are resting this round. Press End round.' };
-    if (left <= 0) return { error: 'No moves left this round.', out: true };
-    const plan = E.route(run, from, to, left);
-    if (plan.error) {
+    // moves beyond your Speed are bought with Stamina, 1 each (not in quests where Stamina is only for fighting)
+    const canBuy = RULE.noMoveStamina ? 0 : run.stamina;
+    if (left + canBuy <= 0) return { error: 'No moves left this round.', out: true };
+    let plan = E.route(run, from, to, Math.max(0, left) + canBuy);
+    if (plan.cells) {
+        plan.bought = Math.max(0, plan.steps - Math.max(0, left));
+        // the bought moves and what the rule charges on the way share the same Stamina
+        if (plan.bought + (plan.stamina || 0) > run.stamina) plan = { error: 'Not enough Stamina to walk there.', out: true };
+    }
+    if (plan.error && !plan.out) {
         // explain "too far" with the real walking distance when there is a longer way
         const far = E.route(run, from, to, 99);
-        if (far.cells) return { error: 'That is ' + far.steps + ' moves away, you have ' + left + ' left.', out: true };
+        if (far.cells) return { error: 'That is ' + far.steps + ' moves away, you have ' + Math.max(0, left) + ' left' + (canBuy ? ' and ' + run.stamina + ' Stamina' : '') + '.', out: true };
     }
     return plan;
 }
@@ -316,12 +338,17 @@ function walk(target) {
     dbg('route', plan);
     if (!plan) return;
     if (plan.error) {
-        toast(plan.error + (plan.out ? (run.stamina > 0 ? ' Use “One more move” (Stamina) or end the round.' : ' End the round.') : ''), 'danger');
+        toast(plan.error + (plan.out ? ' End the round.' : ''), 'danger');
         return;
     }
     if (!plan.cells || !plan.cells.length) return;
     mutate((r) => {
         const path = lastPath(r);
+        if (plan.bought) { // moves beyond your Speed: bought with Stamina, 1 each
+            spendStamina(r, plan.bought);
+            r.extra = (r.extra || 0) + plan.bought;
+            log(r, 'Spent ' + plan.bought + ' Stamina for ' + plan.bought + ' extra move' + (plan.bought > 1 ? 's' : '') + '.');
+        }
         r.beaten = []; // a monster that cannot die is there again once you leave it
         for (let i = 0; i < plan.cells.length; i++) {
             const [c, rr] = plan.cells[i];
@@ -400,11 +427,11 @@ svg.addEventListener('pointerdown', (e) => {
         const last = lp.cells[lp.cells.length - 1];
         const dist = Math.abs(last[0] - cell[0]) + Math.abs(last[1] - cell[1]);
         if (dist === 0) return;
-        const left = moveLimit() - movedThisRound();
-        if (dist > left) {
-            const why = left > 0 ? 'That is ' + dist + ' tiles away, you have ' + left + ' move' + (left === 1 ? '' : 's') + ' left.'
-                : 'No moves left this round.';
-            toast(why + (run.stamina > 0 ? ' Use “One more move” (Stamina) or end the round.' : ' End the round.'), 'danger');
+        const left = Math.max(0, moveLimit() - movedThisRound());
+        // moves beyond your Speed are bought with Stamina, 1 each
+        const buy = Math.max(0, dist - left);
+        if (buy > run.stamina) {
+            toast('That is ' + dist + ' tiles away, you have ' + left + ' move' + (left === 1 ? '' : 's') + ' left and ' + run.stamina + ' Stamina. End the round.', 'danger');
             return;
         }
         // Walk there tile by tile: across first, then up/down (tap the corner first for the other way round)
@@ -412,7 +439,10 @@ svg.addEventListener('pointerdown', (e) => {
         let [c, r] = last;
         while (c !== cell[0]) { c += Math.sign(cell[0] - c); steps.push([c, r]); }
         while (r !== cell[1]) { r += Math.sign(cell[1] - r); steps.push([c, r]); }
-        mutate((rn) => { lastPath(rn).cells.push(...steps); });
+        mutate((rn) => {
+            if (buy) { spendStamina(rn, buy); rn.extra = (rn.extra || 0) + buy; log(rn, 'Spent ' + buy + ' Stamina for ' + buy + ' extra move' + (buy > 1 ? 's' : '') + '.'); }
+            lastPath(rn).cells.push(...steps);
+        });
         prefillFight(cell);
     } else if (tool === 'cross') {
         mutate((r) => {
