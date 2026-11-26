@@ -28,6 +28,29 @@ function crossPath(cx, cy, s) {
     return 'M' + (cx - s) + ' ' + (cy - s) + 'L' + (cx + s) + ' ' + (cy + s) + 'M' + (cx + s) + ' ' + (cy - s) + 'L' + (cx - s) + ' ' + (cy + s);
 }
 
+// The tiles you can walk to with the moves left this round (no Stamina bought). Worked out once per
+// game state: hovering redraws often, and only a change of the run changes the answer.
+let reachCache = { id: null, cells: [] };
+function reachable() {
+    if (!E || !run.cls || isOver() || run.resting || run.penUp || targeting || run.torchPending) return [];
+    const from = here(run);
+    const left = moveLimit() - movedThisRound();
+    if (!from || left <= 0 || E.livingMonsterAt(run, from[0], from[1]) >= 0) return [];
+    const id = JSON.stringify(run);
+    if (reachCache.id === id) return reachCache.cells;
+    const cells = [];
+    for (let r = Math.max(0, from[1] - left); r <= Math.min(E.rows - 1, from[1] + left); r++) {
+        for (let c = Math.max(0, from[0] - left); c <= Math.min(E.cols - 1, from[0] + left); c++) {
+            if (c === from[0] && r === from[1]) continue;
+            if (Math.abs(c - from[0]) + Math.abs(r - from[1]) > left && !(E.R && E.R.diagonal)) continue; // too far on foot
+            const p = E.route(run, from, [c, r], left);
+            if (p.cells && p.cells.length && !(p.stamina > 0)) cells.push([c, r]);
+        }
+    }
+    reachCache = { id, cells };
+    return cells;
+}
+
 function renderInk() {
     svg.replaceChildren();
     const unit = Math.min(G.cw, G.ch);
@@ -46,6 +69,10 @@ function renderInk() {
     });
 
     if (E) {
+        // tiles you can still reach this round without Stamina, lightly tinted
+        for (const [c, r] of reachable()) {
+            node('rect', { x: G.x0 + c * G.cw, y: G.y0 + r * G.ch, width: G.cw, height: G.ch, class: 'tbf-reach' });
+        }
         // tiles threatened by living monsters
         for (let r = 0; r < E.rows; r++) {
             for (let c = 0; c < E.cols; c++) {
