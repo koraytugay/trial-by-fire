@@ -5,3 +5,6 @@ How_To_Fold_And_Cut_The_Booklet.png
 .DS_Store
 __pycache__/
 node_modules/
+
+# an audit report from another tool, kept local
+agy-report.md
