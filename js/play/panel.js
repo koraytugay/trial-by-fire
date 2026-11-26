@@ -203,12 +203,6 @@ function applyTarget(cell) {
             if (line >= 0) rn.journal[line]++;
             log(rn, 'Used a scroll: destroyed a monster (' + E.monsters[i].hp + ' HP).');
         });
-        // keep going: tap the next monster while scrolls last (Cancel to stop)
-        if (run.scroll > 0 && killable().length) {
-            $('target-text').textContent = '📜 Tap the next monster to destroy, or Cancel. ' + run.scroll + ' scroll' + (run.scroll > 1 ? 's' : '') + ' left.';
-            renderInk();
-            return;
-        }
     } else if (targeting === 'teleport') {
         if (!visitedCells().has(c + ',' + r)) { toast('You can only teleport to a tile you have been on.', 'danger'); return; }
         const why = RULE.teleportTo && RULE.teleportTo(run, cell);
