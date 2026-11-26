@@ -219,7 +219,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-cost--loss { stroke: var(--kt-danger); }
 /* the boxes at the bottom of the sheet, in the same ink */
 .tbf-mark-fill  { fill: var(--kt-accent); opacity: 0.45; }
-.tbf-mark-cross { fill: none; stroke: var(--kt-accent); stroke-linecap: round; }
+.tbf-mark-cross { fill: none; stroke: var(--kt-danger); stroke-linecap: round; }
 .tbf-mark-box   { fill: none; stroke: var(--kt-accent); }
 .tbf-mark-text  { fill: var(--kt-accent); font-family: var(--tbf-hand); font-weight: var(--kt-weight-bold); }
 /* Health lost: the Health circles flash red */
