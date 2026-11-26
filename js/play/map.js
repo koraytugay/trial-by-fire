@@ -262,10 +262,10 @@ function renderInk() {
             line(cells.slice(split), 'tbf-preview tbf-preview--buy');
         } else if (plan && plan.error) bad = true;
         const tint = hoverFight ? (hoverFight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad'
-            : plan && plan.bought ? 'tbf-hover tbf-hover--buy' : 'tbf-hover';
+            : plan && plan.bought ? null : 'tbf-hover'; // a walk with Stamina: just its route (red part), no tile tint
         const cells = hoverFight ? E.cellsOf(run, hoverMonster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
         for (const [hc, hr] of cells) {
-            node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
+            if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
         }
     }
 }
