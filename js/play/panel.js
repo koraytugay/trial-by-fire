@@ -203,10 +203,12 @@ function applyTarget(cell) {
     if (targeting === 'kill') {
         const i = E.livingMonsterAt(run, c, r);
         if (i < 0 || E.monsters[i].boss) { toast(i >= 0 ? 'A scroll cannot kill a boss.' : 'Tap a monster.', 'danger'); return; }
+        if (RULE.immortal && RULE.immortal(run, i)) { toast('This monster cannot be killed.', 'danger'); return; }
         mutate((rn) => {
             useItem(rn, 'scroll');
             rn.killed.push(i);
             rn.killedThisRound = true;
+            if (RULE.kill) RULE.kill(rn, i); // e.g. its tile turns to spikes or a wall
             const line = E.journalLineOf(i);
             if (line >= 0) rn.journal[line]++;
             log(rn, 'Used a scroll: destroyed a monster (' + E.monsters[i].hp + ' HP).');
