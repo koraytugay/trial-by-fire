@@ -2214,7 +2214,7 @@ TILE_FIXES = {
 
 # Monsters the sheet shows without an HP number (so the extraction misses them): "col,row" -> HP we give them
 EXTRA_MONSTERS = {
-    127: {"2,6": 3, "6,8": 3, "7,13": 3},
+    127: {"2,6": 2, "6,8": 2, "7,13": 2},  # horned helmets, no number printed: 2 HP as on other maps (e.g. #201)
 }
 
 # Quests whose special rule names a monster kind: what each monster is, by its art ("orc", "skeleton",
