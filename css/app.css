@@ -169,6 +169,23 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     height: auto;
     pointer-events: none;
 }
+/* the card next to a hovered monster: how the fight would go */
+.tbf-fight-tip {
+    position: absolute;
+    z-index: 2;
+    max-width: 220px;
+    padding: var(--kt-space-2) var(--kt-space-3);
+    border: 1px solid var(--kt-border);
+    border-radius: var(--kt-radius-md);
+    background: var(--kt-surface);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+    font-size: var(--kt-fs-base);
+    line-height: 1.45;
+    pointer-events: none;
+}
+.tbf-fight-tip__title { margin-bottom: 2px; }
+.tbf-fight-tip__good { color: var(--kt-success); font-weight: 600; }
+.tbf-fight-tip__bad { color: var(--kt-danger); font-weight: 600; }
 .tbf-map > svg {
     position: absolute;
     inset: 0;

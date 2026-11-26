@@ -219,6 +219,7 @@ function renderInk() {
         ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
         : null;
     if (SH && run.cls) renderSheetMarks(cost);
+    renderFightTip(hoverMonster, hoverFight, hoverPlan, walkSt);
 
     // Valid targets of a scroll
     if (targeting === 'kill') {
@@ -284,6 +285,35 @@ function renderInk() {
             if (tint) node('rect', { x: G.x0 + hc * G.cw, y: G.y0 + hr * G.ch, width: G.cw, height: G.ch, class: tint });
         }
     }
+}
+
+// Hovering a monster: a small card next to it saying how the fight would go
+function renderFightTip(mi, f, plan, walkSt) {
+    const tip = $('fight-tip');
+    if (mi < 0 || !f) { tip.hidden = true; return; }
+    const m = E.monsters[mi];
+    const kind = m.kind ? m.kind[0].toUpperCase() + m.kind.slice(1) : null;
+    const name = kind ? kind + (m.boss ? ' (boss)' : '') : m.boss ? 'Boss' : 'Monster';
+    const lines = [];
+    const add = (text, cls) => lines.push('<div class="' + (cls || '') + '">' + text + '</div>');
+    add('<strong>' + name + '</strong> · ' + m.hp + ' HP', 'tbf-fight-tip__title');
+    if (plan && plan.error && !sameSquare(here(run), E.cellsOf(run, mi)[0])) add('Out of reach: ' + plan.error, 'kt-text-muted');
+    if (walkSt > 0) add('🚶 Walk there: ' + walkSt + ' ⚡ Stamina');
+    add('⚔ ' + f.str + ' Strength' + (f.st ? ' + ' + f.st + ' ⚡ Stamina' : ''));
+    if (f.dies) add('💀 You would die', 'tbf-fight-tip__bad');
+    else if (f.damage) add('−' + f.damage + ' ❤️ Health', 'tbf-fight-tip__bad');
+    else add('No damage', 'tbf-fight-tip__good');
+    if (RULE.immortal && RULE.immortal(run, mi)) add('It cannot die here: it is back when you leave', 'kt-text-muted');
+    else if (RULE.noFightStamina && f.damage) add('No Stamina in fights in this quest', 'kt-text-muted');
+    tip.innerHTML = lines.join('');
+    tip.hidden = false;
+    // next to the monster: to its right, or to its left near the right edge; kept inside the map
+    const k = map.clientWidth / W;
+    const cells = E.cellsOf(run, mi);
+    const c0 = Math.min(...cells.map(([c]) => c)), c1 = Math.max(...cells.map(([c]) => c)) + 1, r0 = Math.min(...cells.map(([, r]) => r));
+    const right = (G.x0 + c1 * G.cw) * k + 8, left = (G.x0 + c0 * G.cw) * k - 8 - tip.offsetWidth;
+    tip.style.left = Math.max(4, right + tip.offsetWidth < map.clientWidth ? right : left) + 'px';
+    tip.style.top = Math.max(4, Math.min(map.clientHeight - tip.offsetHeight - 4, (G.y0 + r0 * G.ch) * k)) + 'px';
 }
 
 // The bottom of the paper sheet, filled in like with a pen
