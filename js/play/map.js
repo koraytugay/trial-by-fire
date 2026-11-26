@@ -291,18 +291,19 @@ function renderInk() {
             const cx = G.x0 + (Math.min(...cells.map(([c]) => c)) + Math.max(...cells.map(([c]) => c)) + 1) / 2 * G.cw;
             const y = top > 0 ? G.y0 + top * G.ch - unit * 0.25 : G.y0 + bottom * G.ch + unit * 0.65;
             // green, or red when it costs Health
-            label(cx, y, fightLabels(hoverMonster, hoverFight), 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), unit * 0.45);
+            label(cx, y, fightLabels(hoverMonster, hoverFight), 'tbf-pop tbf-pop--still' + (hoverFight.damage ? '' : ' tbf-pop--gain'), LABEL * unit);
         }
     }
     // last, so they are on top of everything: what changed ("−1 ❤️", "+1 🍞") rises from its tile and fades (the CSS animation runs on, even when redrawn)
     pops = pops.filter((p) => performance.now() - p.t0 < 2600);
     for (const p of pops) {
         const [px, py] = center(...p.cell);
-        const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), unit * 0.5);
+        const g = label(px, py - unit * 0.3, p.text, 'tbf-pop' + (p.gain ? ' tbf-pop--gain' : ''), LABEL * unit);
         g.style.animationDelay = (p.t0 - performance.now()) + 'ms';
     }
 }
 
+const LABEL = 0.5; // text size of the floating labels (hover preview and rising pops alike), as a share of a tile
 // A floating label on the map: the text on a solid rounded box, so it reads on any tile
 // (pad: room around the text, as a share of its size; centre: y is the middle of the text, not its baseline)
 function label(x, y, text, cls, size, pad, centre) {
