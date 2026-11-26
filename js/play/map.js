@@ -96,8 +96,9 @@ function renderInk() {
     if (E) {
         // tiles you can still reach this round without Stamina stay bright, as if lit by your light;
         // the rest of the map is shaded (one path: the whole grid with the lit tiles cut out)
+        // with no moves left only your own tile stays lit (not while a scroll waits for a target: those are highlighted)
         const reach = reachable();
-        if (reach.length) {
+        if (run.cls && here(run) && !run.penUp && !isOver() && !targeting) {
             let d = 'M' + G.x0 + ' ' + G.y0 + 'H' + G.x1 + 'V' + G.y1 + 'H' + G.x0 + 'Z';
             for (const [c, r] of reach.concat([here(run)])) {
                 const x0 = G.x0 + c * G.cw, y0 = G.y0 + r * G.ch;
