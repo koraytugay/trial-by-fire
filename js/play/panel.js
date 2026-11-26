@@ -539,7 +539,7 @@ function renderPanel() {
     const sc = questScore(run);
     $('score-total').textContent = sc.total + ' pts';
     $('score-breakdown').textContent = 'Journal ' + sc.journal + ' + exit ' + sc.exit + ' + items left ' + sc.items +
-        (sc.bonus ? ' + rule ' + sc.bonus : '') + (sc.rule ? ' + rule ' + sc.rule : '') + ' = ' + sc.total;
+        (sc.bonus ? ' + bonus ' + sc.bonus : '') + (sc.rule ? ' + rule ' + sc.rule : '') + ' = ' + sc.total;
     // When the quest is over, Finish quest takes the place of End round
     const end = outcome(run);
     const done = end || run.status === 'finished';

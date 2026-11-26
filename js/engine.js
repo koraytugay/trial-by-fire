@@ -135,7 +135,6 @@
         function route(run, from, to, maxSteps) {
             const tt = terrainOf(run, to[0], to[1]);
             if (tt === '#') return { error: run.phase ? 'You can walk through walls, but not stop inside one.' : 'That is a wall.' };
-            if (R.blockTarget) { const why = R.blockTarget(run, to, X); if (why) return { error: why }; }
             const goal = square(to[0], to[1]);
             const keys = run.key;
             const visited = R.moveCost ? visitedSet(run) : null;
@@ -143,12 +142,11 @@
             const best = new Map();
             const s0 = square(from[0], from[1]);
             // st / hp: Stamina and Health this walk costs (rules: doors, moves)
-            let frontier = [{ sq: s0, at: from, steps: 0, pen: 0, keys, st: 0, hp: 0, path: [], pays: [] }];
+            let frontier = [{ sq: s0, at: from, steps: 0, pen: 0, keys, st: 0, hp: 0, path: [], pays: [], cost: 0 }];
             best.set(key(...s0) + '|' + keys + '|0|0', 0);
             let found = null;
             while (frontier.length) {
-                frontier.sort((a, b) => a.steps * 1000 + a.pen - (b.steps * 1000 + b.pen));
-                const cur = frontier.shift();
+                const cur = frontier.shift(); // kept sorted by cost (fewest steps, then the safest)
                 if (cur.sq[0] === goal[0] && cur.sq[1] === goal[1]) { found = cur; break; }
                 if (cur.steps >= maxSteps) continue;
                 // you cannot walk on past a living monster
@@ -197,7 +195,11 @@
                     best.set(id, cost);
                     const walk = walkInside(cur.at, nb.from).concat([nb.tile]);
                     const pays = cur.pays.concat(walk.map((w, i) => (i === walk.length - 1 ? pay : null)));
-                    frontier.push({ sq: nb.sq, at: nb.tile, steps: cur.steps + 1, pen, keys: k, st, hp, path: cur.path.concat(walk), pays });
+                    const item = { sq: nb.sq, at: nb.tile, steps: cur.steps + 1, pen, keys: k, st, hp, path: cur.path.concat(walk), pays, cost };
+                    // insert in cost order (binary search) instead of sorting the whole list on every step
+                    let lo = 0, hi = frontier.length;
+                    while (lo < hi) { const mid = (lo + hi) >> 1; if (frontier[mid].cost <= cost) lo = mid + 1; else hi = mid; }
+                    frontier.splice(lo, 0, item);
                 }
             }
             if (!found && tt === 'E' && exitClosed(run)) return { error: exitClosed(run) };

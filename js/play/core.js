@@ -410,6 +410,7 @@ function closeRound(r) {
     if (!pos) return;
     collectChest(r, pos[0], pos[1]);
     // cells[0] is where the round started: leaving it is not passing through it
+    // spikes passed this round; spikes that turned into a wall as you crossed them (#131, #241, #334) still count
     const spikes = cells.slice(1, -1).filter(([c, rr]) => E.terrainOf(r, c, rr) === '^' || (r.over && r.over[E.key(c, rr)] === '#' && E.terrain(c, rr) === '^')).length;
     if (spikes) { set(r, 'health', r.health - spikes); log(r, 'Passed through spikes: lost ' + spikes + ' Health.'); }
     // a hole hurts when you stop on it after moving, not for every round you stay there
