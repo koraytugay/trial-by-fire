@@ -14,6 +14,13 @@
         return e;
     }
 
+    // a quest's thumbnail, decrypted in the browser (js/art.js)
+    function thumb(n) {
+        const img = el('img', { alt: 'Quest ' + n });
+        Art.show(img, 'quests/thumbs/' + n + '.webp');
+        return img;
+    }
+
     function render(book) {
         const best = Store.bestScores();
         const quests = QUESTS.filter((q) => q.book === book);
@@ -30,7 +37,7 @@
             ]);
             const card = el('a', { class: 'kt-media-card', href: 'play.html?q=' + q.n }, [
                 el('div', { class: 'kt-media-card__media' }, [
-                    el('img', { src: 'quests/thumbs/' + q.n + '.webp', alt: 'Quest ' + q.n, loading: 'lazy' }),
+                    thumb(q.n),
                     badges,
                 ]),
                 el('div', { class: 'kt-media-card__body' }, [

@@ -111,7 +111,7 @@ for (const s of TBF.ITEMS) {
 quest.journal.forEach((mult, i) => {
     const img = document.createElement('img');
     img.className = 'tbf-journal-icon';
-    img.src = 'quests/journal/' + quest.n + '-' + i + '.webp';
+    Art.show(img, 'quests/journal/' + quest.n + '-' + i + '.webp');
     img.alt = 'Journal line ' + (i + 1);
     const c = counter('× ' + mult, img,
         () => run.journal[i],

@@ -8,3 +8,10 @@ node_modules/
 
 # an audit report from another tool, kept local
 agy-report.md
+
+# the images are published only encrypted (quests/**/*.enc); the plain ones stay on this computer
+quests/**/*.webp
+# check images of the build scripts (crops of the maps): local only
+scripts/*-check-*.png
+# the password of the encrypted images (do not commit)
+PASSWORD.local.txt

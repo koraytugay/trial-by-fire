@@ -8,7 +8,7 @@ const img = $('map-img');
 // its size is known from the data: the page keeps the map's place before the picture has loaded (no jump)
 img.width = W;
 img.height = H;
-img.src = SH ? SH.image : 'quests/' + quest.n + '.webp';
+Art.show(img, SH ? SH.image : 'quests/' + quest.n + '.webp'); // decrypted in the browser (js/art.js)
 svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
 
 let tool = 'path'; // drawing tool of pen & paper quests
