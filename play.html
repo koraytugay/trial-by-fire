@@ -9,21 +9,10 @@
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="tbf-app">
-    <!-- the same header as the other pages: the title -->
-    <div class="tbf-page-head">
-    <header class="kt-page-header">
-        <h1 class="kt-page-title" id="quest-title">Quest</h1>
-    </header>
-        <nav class="kt-nav kt-m-0 tbf-play-nav" aria-label="Pages">
-            <a class="kt-nav__link" href="index.html">Quests</a>
-            <a class="kt-nav__link" href="play.html?q=101" id="current-quest" aria-current="page">Current Quest</a>
-            <a class="kt-nav__link" href="history.html">History</a>
-            <a class="kt-nav__link" href="rules.html">Rules</a>
-        </nav>
-    </div>
     <main class="tbf-play">
         <!-- ============ Left rail: the quest ============ -->
         <aside class="tbf-side tbf-rail">
+            <h1 class="kt-page-title tbf-rail-title" id="quest-title">Quest</h1>
             <div class="kt-card">
                 <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-3)">
                     <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="quest-rule"></div>
@@ -93,6 +82,12 @@
                 </div>
                 <button class="kt-btn kt-btn--sm" type="button" id="pen-up" title="Next path tap starts a new line anywhere, e.g. after a teleport">Lift pen</button>
             </div>
+            <nav class="kt-nav kt-m-0 tbf-rail-nav" aria-label="Pages">
+                <a class="kt-nav__link" href="index.html">Quests</a>
+                <a class="kt-nav__link" href="play.html?q=101" id="current-quest" aria-current="page">Current Quest</a>
+                <a class="kt-nav__link" href="history.html">History</a>
+                <a class="kt-nav__link" href="rules.html">Rules</a>
+            </nav>
         </aside>
 
         <!-- ============ Centre: the sheet ============ -->

@@ -10,9 +10,6 @@
     --kt-media-position: top;
 }
 
-/* ---------- Play page header: the title, like the other pages ---------- */
-/* same spacing as the other pages (their .kt-container top padding), so nothing jumps between pages */
-.tbf-page-head { padding-top: var(--kt-space-3); }
 /* room for a scrollbar on every page, so centred content does not shift between long and short pages */
 html { scrollbar-gutter: stable; }
 
@@ -34,6 +31,9 @@ html { scrollbar-gutter: stable; }
     min-width: 0;
 }
 .tbf-rail { min-height: 0; }
+/* the title tops the left rail and the page links end it, so the top of the page costs no height */
+.tbf-rail-title { margin: 0; }
+.tbf-rail-nav { margin-top: auto; flex-wrap: wrap; }
 .tbf-board {
     display: flex;
     flex-direction: column;
