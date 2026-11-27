@@ -672,122 +672,35 @@ function setTool(t) {
     }
     renderInk();
 }
-// Fit: on a large window the whole sheet fits the height under the header (the maths: js/play/fit.js);
+// Fit: on a large window the whole sheet fits the height under the header;
 // on a small window it fits the width and the page scrolls.
-// Zoom: the sheet gets wider than its frame (.tbf-map-scroll), which then scrolls. The sheet keeps its
-// viewBox, so every pointer position still goes through getBoundingClientRect (toImage) at any zoom.
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
-const playGrid = document.querySelector('.tbf-play');
-const RAIL_KEY = 'tbf:railOff'; // the left rail hidden: kept in this browser only
-let zoom = MapFit.ZOOM_MIN;
-function railOff() { return playGrid.classList.contains('tbf-rail-off'); }
+const RAIL_W = 320;       // width of each side rail (as in css/app.css)
+const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
+const MAP_SIZE = 0.94;   // share of the height the sheet may use
 function fitMap() {
     const scroll = $('map-scroll');
     const board = $('board');
     if (wide.matches) {
         // The map gets a slot whose width depends only on the window, not on the quest, so the
-        // rails stay in the same place on every quest; each map is centred in the slot.
-        const play = getComputedStyle(playGrid);
-        const l = MapFit.layout({
-            winW: window.innerWidth, availH: board.getBoundingClientRect().height - 4, W, H, rails: railOff() ? 1 : 2,
-            gap: parseFloat(play.columnGap), padX: parseFloat(play.paddingLeft) + parseFloat(play.paddingRight),
-        });
-        const v = MapFit.view(l, zoom);
-        document.documentElement.style.setProperty('--tbf-slot', v.slot + 'px'); // also used by the top row
+        // two rails stay in the same place on every quest; each map is centred in the slot.
+        const availH = board.getBoundingClientRect().height - 4;
+        const play = getComputedStyle(document.querySelector('.tbf-play'));
+        const rails = 2 * RAIL_W + 2 * parseFloat(play.columnGap) + parseFloat(play.paddingLeft) + parseFloat(play.paddingRight);
+        const slot = Math.floor(Math.min(window.innerWidth - rails, availH * MAP_SIZE * SLOT_RATIO));
+        document.documentElement.style.setProperty('--tbf-slot', slot + 'px'); // also used by the top row
+        const scale = Math.min(availH * MAP_SIZE / H, slot / W);
         board.style.width = '';
-        map.style.width = v.mapW + 'px';
-        scroll.style.width = v.w + 2 + 'px'; // + its border
-        scroll.style.height = v.h + 2 + 'px';
-        scroll.style.overflow = zoom > MapFit.ZOOM_MIN ? 'auto' : 'hidden';
+        map.style.width = Math.floor(W * scale) + 'px';
         scroll.style.flex = '0 0 auto';
     } else {
         board.style.width = '';
         scroll.style.flex = '';
-        scroll.style.width = scroll.style.height = scroll.style.overflow = '';
         map.style.width = '100%';
     }
-    const pct = Math.round(zoom * 100);
-    $('zoom-level').textContent = pct + '%';
-    $('zoom-in').disabled = zoom >= MapFit.ZOOM_MAX;
-    $('zoom-out').disabled = zoom <= MapFit.ZOOM_MIN;
-    $('zoom-fit').disabled = zoom <= MapFit.ZOOM_MIN;
-}
-// Zoom to z, keeping the sheet point under (x, y) (window pixels; default: middle of the frame) where it is
-function zoomTo(z, x, y) {
-    z = MapFit.clampZoom(z);
-    if (z === zoom || !wide.matches) return;
-    const scroll = $('map-scroll');
-    const fr = scroll.getBoundingClientRect();
-    if (x === undefined) { x = fr.left + fr.width / 2; y = fr.top + fr.height / 2; }
-    const r = map.getBoundingClientRect();
-    const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
-    zoom = z;
-    fitMap();
-    const n = map.getBoundingClientRect(); // the frame may have changed its width too: measure again
-    scroll.scrollLeft += n.left + fx * n.width - x;
-    scroll.scrollTop += n.top + fy * n.height - y;
-}
-// the tile under the pointer changes when the sheet moves under it
-function hoverAt(x, y) {
-    const c = cellAt(toImage({ clientX: x, clientY: y }));
-    if (String(c) !== String(hover)) { hover = c; renderInk(); }
 }
 new ResizeObserver(fitMap).observe($('board'));
 window.addEventListener('resize', fitMap);
-
-// Wheel: zoom at the pointer (Shift or Alt + wheel: move the sheet instead)
-$('map-scroll').addEventListener('wheel', (e) => {
-    if (!wide.matches) return; // the stacked layout: the page scrolls
-    e.preventDefault();
-    const scroll = $('map-scroll');
-    if (e.shiftKey || e.altKey) {
-        scroll.scrollLeft += e.deltaX || e.deltaY;
-        scroll.scrollTop += e.deltaX ? e.deltaY : 0;
-    } else {
-        const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-        zoomTo(zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
-    }
-    if (e.pointerType !== 'touch') hoverAt(e.clientX, e.clientY);
-}, { passive: false });
-// Middle button + drag: move the sheet
-let pan = null;
-$('map-scroll').addEventListener('pointerdown', (e) => {
-    if (e.button !== 1 || !wide.matches) return;
-    e.preventDefault(); // no auto-scroll cursor
-    pan = { x: e.clientX, y: e.clientY };
-    $('map-scroll').setPointerCapture(e.pointerId);
-    $('map-scroll').classList.add('is-panning');
-});
-$('map-scroll').addEventListener('pointermove', (e) => {
-    if (!pan) return;
-    $('map-scroll').scrollLeft -= e.clientX - pan.x;
-    $('map-scroll').scrollTop -= e.clientY - pan.y;
-    pan.x = e.clientX; pan.y = e.clientY;
-    hoverAt(e.clientX, e.clientY);
-});
-function endPan() { pan = null; $('map-scroll').classList.remove('is-panning'); }
-$('map-scroll').addEventListener('pointerup', endPan);
-$('map-scroll').addEventListener('pointercancel', endPan);
-$('map-scroll').addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
-
-$('zoom-in').addEventListener('click', () => zoomTo(MapFit.stepZoom(zoom, 1)));
-$('zoom-out').addEventListener('click', () => zoomTo(MapFit.stepZoom(zoom, -1)));
-$('zoom-fit').addEventListener('click', () => zoomTo(MapFit.ZOOM_MIN));
-
-// The left rail (quest, scores, games) can step aside: its width goes to the sheet
-function setRailOff(off) {
-    playGrid.classList.toggle('tbf-rail-off', off);
-    const b = $('rail-toggle');
-    b.setAttribute('aria-pressed', String(off));
-    b.title = off ? 'Show the quest panel' : 'Hide the quest panel';
-    b.textContent = off ? '▶' : '◀';
-    try { localStorage.setItem(RAIL_KEY, off ? '1' : '0'); } catch (e) { /* the choice is just not kept */ }
-    fitMap();
-}
-$('rail-toggle').addEventListener('click', () => setRailOff(!railOff()));
-let railWasOff = false;
-try { railWasOff = localStorage.getItem(RAIL_KEY) === '1'; } catch (e) { /* storage blocked */ }
-setRailOff(railWasOff);
 
 
 // ---------- Right-click menu: End round, Use a scroll ▸ (its effects) ----------
@@ -887,10 +800,6 @@ document.addEventListener('keydown', (e) => {
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if (mod || e.altKey) return;
-    // zoom the map: + and − (Fit: 0)
-    if (e.key === '+' || e.key === '=') { zoomTo(MapFit.stepZoom(zoom, 1)); return; }
-    if (e.key === '-') { zoomTo(MapFit.stepZoom(zoom, -1)); return; }
-    if (e.key === '0') { zoomTo(MapFit.ZOOM_MIN); return; }
     // drawing tools exist only on pen & paper quests; with map rules you only walk
     const tools = { 1: 'path', 2: 'cross', 3: 'pen', 4: 'erase' };
     if (tools[e.key] && !E) setTool(tools[e.key]);
@@ -909,4 +818,5 @@ if (!run.cls && TBF.CLASSES[Store.getPref('lastClass', '')]) {
 }
 
 setTool(tool);
+fitMap();
 render();

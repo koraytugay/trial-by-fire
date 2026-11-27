@@ -850,63 +850,6 @@ test('Restart while viewing an old game goes back to the game in progress (it is
     assert.strictEqual(JSON.stringify((await h.state()).strokes), before, 'the game in progress is still there');
 });
 
-test('fit and zoom maths (js/play/fit.js): a laptop gets a bigger sheet, a hidden rail frees width, zoom stays in range', async () => {
-    const F = require(path.join(ROOT, 'js/play/fit.js'));
-    const base = { winW: 1413, availH: 780, W: 1286, H: 1930, rails: 2, gap: 8, padX: 32 };
-    const two = F.layout(base), one = F.layout(Object.assign({}, base, { rails: 1 }));
-    assert.ok(two.fitH <= base.availH && two.fitW <= two.slot, 'the sheet fits its slot and the height');
-    assert.ok(Math.abs(two.fitW / two.fitH - base.W / base.H) < 0.01, 'the sheet keeps its shape');
-    assert.strictEqual(one.fitW, two.fitW, 'height decides the sheet at Fit, rails or not');
-    assert.ok(one.slot > two.slot && one.fullW - two.fullW === F.RAIL_W + base.gap, 'a hidden rail gives its width (and gap) to the middle');
-    assert.deepStrictEqual(F.view(two, 1), { w: two.fitW, h: two.fitH, mapW: two.fitW, slot: two.slot }, 'zoom 1 is Fit');
-    const z = F.view(two, 3);
-    assert.strictEqual(z.mapW, two.fitW * 3);
-    assert.strictEqual(z.h, two.fitH, 'the frame keeps its height');
-    assert.ok(z.w <= z.slot && z.slot === two.fullW, 'zoomed, the frame may use all the width beside the rails');
-    // a narrow window: nothing goes negative
-    assert.ok(F.layout(Object.assign({}, base, { winW: 300 })).fitW >= 0);
-    assert.strictEqual(F.clampZoom(0.2), 1);
-    assert.strictEqual(F.clampZoom(9), 3);
-    assert.strictEqual(F.stepZoom(3, 1), 3);
-    assert.strictEqual(F.stepZoom(1, -1), 1);
-    assert.ok(F.stepZoom(1, 1) > 1);
-});
-
-test('map zoom: wheel zooms at the pointer, taps still land on the right tile, Fit goes back, the left rail hides', async (page, h) => {
-    await page.setViewport({ width: 1413, height: 832 });
-    await h.open({}, [9, 19]);
-    const tilePx = (c, r) => page.evaluate((c, r) => {
-        const sh = SHEETS[101], q = QUESTS.find((x) => x.n === 101), b = document.getElementById('ink').getBoundingClientRect();
-        const [W, H] = sh.size, g = sh.grid, cw = (g[2] - g[0]) * W / q.cols, ch = (g[3] - g[1]) * H / q.rows;
-        return { x: b.left + (g[0] * W + (c + 0.5) * cw) * b.width / W, y: b.top + (g[1] * H + (r + 0.5) * ch) * b.height / H };
-    }, c, r);
-    const width = () => page.$eval('#map', (e) => e.getBoundingClientRect().width);
-    const fit = await width();
-    const p = await tilePx(9, 19);
-    await page.mouse.move(p.x, p.y);
-    for (let i = 0; i < 4; i++) { await page.mouse.wheel({ deltaY: -120 }); await wait(40); }
-    assert.ok(await width() > fit * 1.8, 'the wheel zooms in');
-    const q = await tilePx(9, 19);
-    // (a few pixels off at most: while the frame still widens, the sheet cannot scroll to hold the point exactly)
-    assert.ok(Math.abs(q.x - p.x) < 12 && Math.abs(q.y - p.y) < 12, 'the point under the pointer stays near it');
-    await page.mouse.move(q.x, q.y); await wait(120);
-    assert.strictEqual(await page.evaluate(() => String(hover)), '9,19', 'hover finds the tile when zoomed');
-    await h.tap(8, 19);
-    assert.deepStrictEqual(await h.pos(), [8, 19], 'a tap lands on the tile under the pointer when zoomed');
-    await page.click('#zoom-fit');
-    assert.ok(Math.abs(await width() - fit) < 2, 'Fit shows the whole sheet again');
-    assert.ok(await page.$eval('#zoom-fit', (e) => e.disabled), 'Fit is off at Fit');
-    const left = () => page.$eval('.tbf-rail', (e) => e.getBoundingClientRect().width);
-    assert.ok(await left() > 0);
-    await page.click('#rail-toggle');
-    assert.strictEqual(await left(), 0, 'the left rail is hidden');
-    assert.strictEqual(await page.evaluate(() => localStorage.getItem('tbf:railOff')), '1', 'and remembered');
-    assert.ok(Math.abs(await width() - fit) < 2, 'Fit is the same height-bound size with one rail');
-    await page.reload({ waitUntil: 'load' }); await wait(300);
-    assert.strictEqual(await left(), 0, 'still hidden after a reload');
-    assert.ok(await page.$eval('#end-round', (e) => e.getBoundingClientRect().width > 0), 'the right rail stays');
-});
-
 // ---------- runner ----------
 let base_;
 (async () => {
