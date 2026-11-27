@@ -10,9 +10,24 @@
     --kt-media-position: top;
 }
 
-/* ---------- Play page header: the title, like the other pages ---------- */
-/* same spacing as the other pages (their .kt-container top padding), so nothing jumps between pages */
-.tbf-page-head { padding-top: var(--kt-space-3); }
+/* ---------- Play page header: one slim bar, the title and the pages (the map needs the height) ---------- */
+.tbf-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kt-space-3);
+    padding: var(--kt-space-1) var(--kt-space-4);
+}
+.tbf-page-head .kt-page-title {
+    margin: 0;
+    min-width: 0;
+    font-size: var(--kt-fs-md);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tbf-play-nav { flex-wrap: nowrap; padding: 0; gap: var(--kt-space-1); }
+.tbf-play-nav .kt-nav__link { height: var(--kt-control-h-sm); padding: 0 var(--kt-space-3); font-size: var(--kt-fs-sm); }
 /* room for a scrollbar on every page, so centred content does not shift between long and short pages */
 html { scrollbar-gutter: stable; }
 
@@ -42,7 +57,9 @@ html { scrollbar-gutter: stable; }
     gap: var(--kt-space-2);
     min-width: 0;
 }
+.tbf-map-frame { position: relative; min-width: 0; }
 .tbf-map-scroll {
+    box-sizing: border-box;
     overflow: auto;
     border: 1px solid var(--kt-border);
     border-radius: var(--kt-radius-md);
@@ -59,11 +76,28 @@ html { scrollbar-gutter: stable; }
     .tbf-play { flex: 1; min-height: 0; }
     .tbf-side { min-height: 0; overflow-y: auto; }
     .tbf-board { min-height: 0; }
-    .tbf-map-scroll { flex: 1; min-height: 0; }
+    .tbf-map-frame { flex: 0 0 auto; }
+    .tbf-map-scroll { min-height: 0; }
+    /* the left rail steps aside: its width goes to the map */
+    .tbf-play.tbf-rail-off { grid-template-columns: var(--tbf-slot, auto) 320px; }
+    .tbf-play.tbf-rail-off > .tbf-rail:not(.tbf-rail--right) { display: none; }
+    .tbf-map-tools {
+        position: absolute;
+        top: var(--kt-space-2);
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: var(--kt-space-1);
+    }
+    .tbf-map-tools--left { left: var(--kt-space-2); }
+    .tbf-map-tools--right { right: var(--kt-space-5); }
+    .tbf-zoom-level { min-width: 3.5em; text-align: center; }
 }
 @media (max-width: 1199px), (max-height: 699px) {
     .tbf-play { grid-template-columns: minmax(0, 1fr); }
     .tbf-board { order: -1; }
+    .tbf-map-frame { align-self: stretch; }
+    .tbf-map-tools { display: none; }
     .tbf-map-scroll { max-height: 85vh; }
 }
 
@@ -166,6 +200,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
        kt-styles has no handwriting token) */
     --tbf-hand: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
 }
+.tbf-map-scroll.is-panning .tbf-map { cursor: grabbing; }
 .tbf-map > img {
     display: block;
     width: 100%;
