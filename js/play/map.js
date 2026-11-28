@@ -732,24 +732,22 @@ let RAIL_W = 320;         // width of each side rail (as in css/app.css; narrowe
 const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
 const MAP_FILL = Store.getPref('mapFill', 0.8); // share of the free width the map takes (try Store.setPref('mapFill', 0.8) in the console, then reload)
 const MAP_SIZE = 1;      // share of the height the sheet may use (all of it: the board already stops at the page padding)
-// Map size: 5 steps (− / + at the map's top right). Step 3 is the automatic size; 4 and 5 also narrow the side columns.
+// Map size: 5 steps (one button at the map's top right: click to cycle 1→5→1). Step 3 is the automatic size; 4 and 5 also narrow the side columns.
 const SIZE_KEY = 'mapStep';
 const SIZE_SCALE = [0.75, 0.875, 1, 1.2, 1.5];
 let sizeStep = Math.min(5, Math.max(1, Number(Store.getPref(SIZE_KEY, 3)) || 3));
 function applySize() {
     document.documentElement.classList.toggle('tbf-wide', sizeStep >= 4);
-    $('size-down').disabled = sizeStep <= 1;
-    $('size-up').disabled = sizeStep >= 5;
-    $('size-label').textContent = sizeStep + '/5';
+    $('size-btn').textContent = '⤢ ' + sizeStep;
+    $('size-btn').title = 'Map size ' + sizeStep + '/5 (click for the next; after 5 it goes back to 1)';
 }
-function stepSize(d) {
-    sizeStep = Math.min(5, Math.max(1, sizeStep + d));
+function stepSize() {
+    sizeStep = sizeStep % 5 + 1;
     Store.setPref(SIZE_KEY, sizeStep);
     applySize();
     fitMap();
 }
-$('size-down').addEventListener('click', () => stepSize(-1));
-$('size-up').addEventListener('click', () => stepSize(1));
+$('size-btn').addEventListener('click', stepSize);
 applySize();
 function fitMap() {
     RAIL_W = sizeStep >= 4 ? 250 : 320;

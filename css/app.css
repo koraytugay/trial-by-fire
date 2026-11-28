@@ -48,8 +48,7 @@ html { scrollbar-gutter: stable; }
     min-width: 0;
 }
 :root.tbf-wide { --tbf-rail: 250px; } /* the wider-map option: narrower side columns */
-.tbf-size { position: absolute; top: 6px; right: 6px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 2px; border-radius: var(--kt-radius-md); background: var(--kt-surface); border: 1px solid var(--kt-border); font-size: .8rem; }
-.tbf-size .kt-btn { width: 1.8rem; height: 1.8rem; margin: 0; padding: 0; font-size: 1.1rem; }
+.tbf-size { position: absolute; top: 6px; right: 6px; z-index: 5; width: auto; min-height: 0; height: 1.8rem; margin: 0; padding: 0 .5rem; font-size: .85rem; }
 .tbf-map-scroll {
     overflow: auto;
     border: 1px solid var(--kt-border);
