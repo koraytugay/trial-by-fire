@@ -767,7 +767,7 @@ function fitMap() {
         board.style.width = '';
         scroll.style.width = slot + 'px';
         map.style.width = slot - 2 + 'px';
-        scroll.style.flex = '1 1 0';
+        scroll.style.flex = '0 1 auto'; // as tall as the sheet, up to the board: no empty space under a small map
     } else {
         board.style.width = '';
         scroll.style.width = '';
