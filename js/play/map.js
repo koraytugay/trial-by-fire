@@ -759,7 +759,9 @@ function fitMap() {
         const availH = board.getBoundingClientRect().height - 4;
         const play = getComputedStyle(document.querySelector('.tbf-play'));
         const rails = 2 * RAIL_W + 2 * parseFloat(play.columnGap) + parseFloat(play.paddingLeft) + parseFloat(play.paddingRight);
-        const slot = Math.max(320, Math.floor((window.innerWidth - rails) * MAP_FILL)); // as wide as the window allows: the sheet is taller than the board and scrolls inside it
+        let slot = Math.max(320, Math.floor((window.innerWidth - rails) * MAP_FILL));
+        // On a big window don't go past the width at which the whole sheet fits the height (small windows keep the 600px reading size and scroll); the wider-map option lifts the cap
+        if (!isWide) slot = Math.min(slot, Math.max(600, Math.floor(availH * SLOT_RATIO))); // as wide as the window allows: the sheet is taller than the board and scrolls inside it
         document.documentElement.style.setProperty('--tbf-slot', slot + 'px'); // also used by the top row
         // the map fills the slot (minus the scrollbar) and the sheet scrolls up and down inside the board
         board.style.width = '';
