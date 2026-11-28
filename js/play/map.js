@@ -305,6 +305,12 @@ function drawHover(plan, monster, fight) {
         line(cells.slice(split), 'tbf-preview tbf-preview--buy');
         const [ex, ey] = center(...cells[cells.length - 1]);
         node('circle', { cx: ex, cy: ey, r: unit * DOT, class: 'tbf-aim' + (plan.bought ? ' tbf-aim--buy' : ''), 'stroke-width': unit * 0.07 });
+        // walking further on Stamina: how much of it would be left, shown by your character (a monster's own label shows the fight instead)
+        const paid = (plan.bought || 0) + (plan.stamina || 0);
+        if (paid > 0 && !fight) {
+            const g = label(0, 0, '⚡ ' + Math.max(0, run.stamina - paid), 'tbf-pop tbf-pop--still', LABEL * unit);
+            placeBeside(g, cellsBox([here(run)]), plan.cells[0]); // by your character, on the side away from where the route leaves
+        }
     } else if (plan && plan.error) bad = true;
     // a monster: green if you survive, red if it kills you; a walk paid with Stamina: no tint, just its route
     const tint = fight ? (fight.dies ? 'tbf-fight-lose' : fight.hp > fight.str ? 'tbf-fight-hard' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : plan && plan.bought ? null : 'tbf-hover';
@@ -353,14 +359,21 @@ function approachFrom(plan, cells) {
 function placeBeside(g, b, from) {
     const bb = g.getBBox(), gap = unit * 0.15;
     const dx = from ? from[0] - (b.c0 + b.c1 - 1) / 2 : 0, dy = from ? from[1] - (b.r0 + b.r1 - 1) / 2 : 1;
-    let x, y; // where the label's box goes (its top-left corner)
-    if (Math.abs(dx) > Math.abs(dy)) { // from the left or the right
-        x = dx < 0 ? G.x0 + b.c1 * G.cw + gap : G.x0 + b.c0 * G.cw - gap - bb.width;
-        y = b.cy - bb.height / 2;
-    } else { // from above or below
-        x = b.cx - bb.width / 2;
-        y = dy < 0 ? G.y0 + b.r1 * G.ch + gap : G.y0 + b.r0 * G.ch - gap - bb.height;
-    }
+    // the four sides of the tile(s): where the label's top-left corner goes, and whether it fits on the map there
+    const sides = {
+        right: { x: G.x0 + b.c1 * G.cw + gap, y: b.cy - bb.height / 2, fits: (x) => x + bb.width <= G.x1 },
+        left: { x: G.x0 + b.c0 * G.cw - gap - bb.width, y: b.cy - bb.height / 2, fits: (x) => x >= G.x0 },
+        below: { x: b.cx - bb.width / 2, y: G.y0 + b.r1 * G.ch + gap, fits: (x, y) => y + bb.height <= G.y1 },
+        above: { x: b.cx - bb.width / 2, y: G.y0 + b.r0 * G.ch - gap - bb.height, fits: (x, y) => y >= G.y0 },
+    };
+    // the side away from where you come from first; if it is cut off by the map's edge (it would cover the
+    // monster), the sides next to it, then the one you come from
+    const horizontal = Math.abs(dx) > Math.abs(dy);
+    const away = horizontal ? (dx < 0 ? 'right' : 'left') : (dy < 0 ? 'below' : 'above');
+    const opposite = { right: 'left', left: 'right', below: 'above', above: 'below' }[away];
+    const next = horizontal ? ['below', 'above'] : ['right', 'left'];
+    const side = [away, ...next, opposite].find((s) => sides[s].fits(sides[s].x, sides[s].y)) || away;
+    let { x, y } = sides[side];
     x = Math.max(G.x0, Math.min(G.x1 - bb.width, x));
     y = Math.max(G.y0, Math.min(G.y1 - bb.height, y));
     g.setAttribute('transform', 'translate(' + (x - bb.x) + ' ' + (y - bb.y) + ')');
@@ -589,7 +602,7 @@ function walk(target) {
                 const line = E.journalLine(it);
                 if (line >= 0) r.journal[line]++;
                 toast(item.icon + ' Picked up 1 ' + item.label + '.', 'success');
-                pops.push({ cell: [c, rr], text: '+1 ' + item.icon, gain: true, step: i + 1, t0: performance.now() });
+                pops.push({ cell: [c, rr], text: item.icon, gain: true, step: i + 1, t0: performance.now() });
             }
             if (E.terrain(c, rr) === 'E') {
                 if (RULE.exit) RULE.exit(r);

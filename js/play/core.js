@@ -422,8 +422,7 @@ function collectChest(r, c, rr) {
     const line = E.journalLine('chest');
     if (line >= 0) r.journal[line]++;
     log(r, 'Collected a treasure chest.');
-    toast('🧰 Collected a treasure chest.', 'success');
-    popAt([c, rr], '+1 🧰', true);
+    popAt([c, rr], '🧰', true);
     if (RULE.chest) RULE.chest(r, c, rr);
 }
 

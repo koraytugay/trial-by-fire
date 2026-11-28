@@ -514,7 +514,7 @@ function renderPanel() {
     const pay = {
         start: '',
         blank: '',
-        food: run.foodPaid === false ? '🍞 Food round, no Food: lost 1 Health.' : '',
+        food: '',
         torch: '',
         shaded: 'Marked round: check the special rule.',
         mark: 'Marked round: check the special rule.',
