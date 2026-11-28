@@ -161,7 +161,7 @@
                 '<label class="kt-stack" style="--kt-gap: 4px">Password<input class="kt-input" id="account-pass" type="password" autocomplete="current-password" required minlength="6"></label>' +
                 '<div class="kt-text-danger kt-fs-sm" id="account-error" hidden></div>' +
                 '<div class="kt-cluster" style="--kt-gap: var(--kt-space-2)">' +
-                '<button class="kt-btn kt-btn--primary" type="submit" data-mode="in">Sign in</button>' +
+                '<button class="kt-btn" type="submit" data-mode="in">Sign in</button>' +
                 '<button class="kt-btn" type="submit" data-mode="up">Create account</button></div>' +
                 '</form></div>';
             document.body.appendChild(m);

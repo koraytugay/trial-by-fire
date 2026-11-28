@@ -64,7 +64,7 @@
             const td = document.createElement('td');
             td.className = 'kt-align-right';
             const del = document.createElement('button');
-            del.className = 'kt-btn kt-btn--ghost kt-btn--sm';
+            del.className = 'kt-btn';
             del.type = 'button';
             del.textContent = 'Delete';
             del.addEventListener('click', () => {

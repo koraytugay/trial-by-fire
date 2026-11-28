@@ -8,7 +8,7 @@ const EDITABLE = !E;
 function counter(label, icon, get, onChange, suffix) {
     const row = document.createElement('div');
     row.className = 'tbf-counter';
-    const btn = (aria, t) => EDITABLE ? '<button class="kt-btn kt-btn--sm kt-btn--icon" type="button" aria-label="' + aria + '">' + t + '</button>' : '';
+    const btn = (aria, t) => EDITABLE ? '<button class="kt-btn kt-btn--icon" type="button" aria-label="' + aria + '">' + t + '</button>' : '';
     row.innerHTML =
         '<span class="tbf-counter__label"></span>' + btn('Decrease', '−') +
         '<span class="tbf-counter__value kt-num"></span>' + btn('Increase', '+') +
@@ -66,7 +66,7 @@ for (const [id, c] of Object.entries(TBF.CLASSES)) {
     b.type = 'button';
     b.className = 'kt-card kt-card--selectable tbf-class';
     b.innerHTML = '<div class="kt-stack" style="--kt-gap: var(--kt-space-1)"><div class="kt-card__title"></div><div class="kt-text-secondary kt-fs-sm tbf-class__blurb"></div></div>' +
-        '<div class="tbf-class__stats"></div><div class="tbf-class__items"></div><span class="kt-btn kt-btn--primary kt-btn--block"></span>';
+        '<div class="tbf-class__stats"></div><div class="tbf-class__items"></div><span class="kt-btn kt-btn--block"></span>';
     b.querySelector('.kt-card__title').textContent = c.name;
     b.querySelector('.tbf-class__blurb').textContent = CLASS_BLURB[id];
     const stats = b.querySelector('.tbf-class__stats');
@@ -224,7 +224,7 @@ function applyTarget(cell) {
 for (const fx of SCROLL_EFFECTS) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'kt-btn kt-btn--sm';
+    b.className = 'kt-btn';
     b.dataset.fx = fx.id;
     b.title = fx.label + ' (uses 1 scroll)';
     b.innerHTML = '<span></span><span></span>';
