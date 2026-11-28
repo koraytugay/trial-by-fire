@@ -135,16 +135,16 @@ $('long-rest').addEventListener('click', () => rest('long'));
 // ---------- Scrolls ----------
 // The scroll effects: button text, what it gives, and the full description (log, tooltip)
 const SCROLL_EFFECTS = [
-    { id: 'health', name: 'Restore Health', gives: '+1 ❤️', label: 'Restore 1 Health' },
-    { id: 'stamina', name: 'Restore Stamina', gives: '+2 ⚡', label: 'Restore 2 Stamina' },
-    { id: 'strength', name: 'Gain Strength', gives: '+1 ✊', label: 'Gain 1 Strength' },
-    { id: 'speed', name: 'Gain Speed', gives: '+1 🥾', label: 'Gain 1 Speed' },
-    { id: 'food', name: 'Turn into Food', gives: '+1 🍞', label: 'Turn into a Food' },
-    { id: 'torch', name: 'Turn into Torch', gives: '+1 🔥', label: 'Turn into a Torch' },
-    { id: 'key', name: 'Turn into Key', gives: '+1 🔑', label: 'Turn into a Key' },
-    { id: 'kill', name: 'Kill a monster', gives: '💀 tap it', label: 'Instantly kill a monster (not a boss)', target: true },
-    { id: 'teleport', name: 'Teleport', gives: '✨ tap a visited tile', label: 'Teleport to a tile you have already been on', target: true },
-    { id: 'phase', name: 'Walk through walls', gives: '🧱 this round', label: 'Walk through walls this round' },
+    { id: 'health', icon: '❤️', name: 'Restore Health', gives: '+1 ❤️', label: 'Restore 1 Health' },
+    { id: 'stamina', icon: '⚡', name: 'Restore Stamina', gives: '+2 ⚡', label: 'Restore 2 Stamina' },
+    { id: 'strength', icon: '✊', name: 'Gain Strength', gives: '+1 ✊', label: 'Gain 1 Strength' },
+    { id: 'speed', icon: '🥾', name: 'Gain Speed', gives: '+1 🥾', label: 'Gain 1 Speed' },
+    { id: 'food', icon: '🍞', name: 'Turn into Food', gives: '+1 🍞', label: 'Turn into a Food' },
+    { id: 'torch', icon: '🔥', name: 'Turn into Torch', gives: '+1 🔥', label: 'Turn into a Torch' },
+    { id: 'key', icon: '🔑', name: 'Turn into Key', gives: '+1 🔑', label: 'Turn into a Key' },
+    { id: 'kill', icon: '💀', name: 'Kill a monster', gives: '💀 tap it', label: 'Instantly kill a monster (not a boss)', target: true },
+    { id: 'teleport', icon: '🌀', name: 'Teleport', gives: '🌀 tap a visited tile', label: 'Teleport to a tile you have already been on', target: true },
+    { id: 'phase', icon: '🧱', name: 'Walk through walls', gives: '🧱 this round', label: 'Walk through walls this round' },
 ];
 let targeting = null; // 'kill' | 'teleport' while waiting for a tap on the map
 
@@ -227,9 +227,8 @@ for (const fx of SCROLL_EFFECTS) {
     b.className = 'kt-btn';
     b.dataset.fx = fx.id;
     b.title = fx.label + ' (uses 1 scroll)';
-    b.innerHTML = '<span></span><span></span>';
-    b.children[0].textContent = fx.name;
-    b.children[1].textContent = fx.gives;
+    b.setAttribute('aria-label', fx.name);
+    b.textContent = fx.icon;
     b.addEventListener('click', () => useScroll(fx.id));
     $('scroll-options').appendChild(b);
 }
@@ -483,8 +482,8 @@ function renderPanel() {
     const pay = {
         start: '',
         blank: '',
-        food: run.foodPaid === false ? '🍞 Food round, no Food: lost 1 Health.' : '🍞 Food round: 1 Food eaten.',
-        torch: 'Torch round.',
+        food: run.foodPaid === false ? '🍞 Food round, no Food: lost 1 Health.' : '',
+        torch: '',
         shaded: 'Marked round: check the special rule.',
         mark: 'Marked round: check the special rule.',
         end: 'Last round! Reach the exit now.',

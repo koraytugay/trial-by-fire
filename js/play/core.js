@@ -43,6 +43,7 @@ $('quest-title').textContent = quest.subtitle;
     text.textContent = m ? m[1] : quest.rule;
     $('quest-rule').append(text);
 }
+
 const prev = QUESTS[qIndex - 1], next = QUESTS[qIndex + 1];
 $('prev-quest').href = prev ? 'play.html?q=' + prev.n : '#';
 $('next-quest').href = next ? 'play.html?q=' + next.n : '#';

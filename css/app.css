@@ -32,7 +32,9 @@ html { scrollbar-gutter: stable; }
 }
 .tbf-rail { min-height: 0; }
 /* the title tops the left rail and the page links end it, so the top of the page costs no height */
-.tbf-rail-title { margin: 0; text-align: center; }
+/* text sizes: title (lg), headings and body (base, headings bold), notes (sm) */
+.tbf-rail-title { margin: 0; text-align: center; font-size: var(--kt-fs-lg); }
+.tbf-rail .kt-card__title, .tbf-heading { font-size: var(--kt-fs-base); font-weight: var(--kt-weight-bold); }
 /* rail buttons: one look. Small, text centred (option lists below override to label-left, value-right);
    End round / Finish are the one large primary button.  */
 .tbf-rail .kt-btn { justify-content: center; }
@@ -91,7 +93,11 @@ body:not(.tbf-auto) .tbf-auto-only { display: none !important; }
 a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-game[aria-current] { font-weight: var(--kt-weight-bold); }
 
-/* quest actions: two equal buttons */
+/* previous quest, all quests, next quest */
+.tbf-quest-links { display: flex; gap: var(--kt-space-2); }
+.tbf-quest-links #page-nav { flex: 1; }
+
+/* quest actions: Restart and Change character, equal width */
 .tbf-controls__actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -120,6 +126,17 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     gap: var(--kt-space-1);
 }
 .tbf-rests .kt-btn { justify-content: space-between; width: 100%; }
+/* scroll effects: square buttons, one emoji each */
+.tbf-scrolls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--kt-space-1); }
+.tbf-scrolls .kt-btn {
+    aspect-ratio: 1;
+    height: auto;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 1.4rem;
+    line-height: 1;
+}
 /* "tap a target on the map" bar while a scroll waits for a target */
 .tbf-target {
     display: flex;
