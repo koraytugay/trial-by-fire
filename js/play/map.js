@@ -736,17 +736,30 @@ const MAP_SIZE = 1;      // share of the height the sheet may use (all of it: th
 const SIZE_KEY = 'mapStep';
 const SIZE_SCALE = [0.75, 0.875, 1, 1.2, 1.5];
 let sizeStep = Math.min(5, Math.max(1, Number(Store.getPref(SIZE_KEY, 3)) || 3));
+const SIZE_LABELS = ['Smallest', 'Small', 'Normal', 'Large', 'Largest'];
+const sizeMenu = $('size-menu');
+SIZE_LABELS.forEach((label, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tbf-menu__item';
+    b.dataset.step = i + 1;
+    b.textContent = label;
+    b.addEventListener('click', () => { setSize(i + 1); sizeMenu.hidden = true; });
+    sizeMenu.appendChild(b);
+});
 function applySize() {
     document.documentElement.classList.toggle('tbf-wide', sizeStep >= 4);
-        $('size-btn').title = 'Map size ' + sizeStep + '/5 (click for the next; after 5 it goes back to 1)';
+    sizeMenu.querySelectorAll('.tbf-menu__item').forEach(b => b.classList.toggle('is-current', Number(b.dataset.step) === sizeStep));
 }
-function stepSize() {
-    sizeStep = sizeStep % 5 + 1;
+function setSize(n) {
+    sizeStep = n;
     Store.setPref(SIZE_KEY, sizeStep);
     applySize();
     fitMap();
 }
-$('size-btn').addEventListener('click', stepSize);
+$('size-btn').addEventListener('click', (e) => { e.stopPropagation(); sizeMenu.hidden = !sizeMenu.hidden; });
+document.addEventListener('click', (e) => { if (!sizeMenu.contains(e.target)) sizeMenu.hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sizeMenu.hidden = true; });
 applySize();
 function fitMap() {
     RAIL_W = sizeStep >= 4 ? 250 : 320;

@@ -6,7 +6,7 @@
     <title>Trial by Fire · Quest</title>
     <script src="js/theme.js?v=1"></script>
     <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
-    <link rel="stylesheet" href="css/app.css?v=32">
+    <link rel="stylesheet" href="css/app.css?v=33">
 </head>
 <body class="tbf-app">
     <main class="tbf-play" id="page">
@@ -104,7 +104,8 @@
 
         <!-- ============ Centre: the sheet ============ -->
         <section class="tbf-board" id="board">
-            <button class="kt-btn tbf-size" type="button" id="size-btn" aria-label="Map size">⤢</button>
+            <button class="kt-btn tbf-size" type="button" id="size-btn" aria-label="Map settings" title="Map size">⚙</button>
+            <div class="tbf-menu tbf-size-menu" id="size-menu" role="menu" aria-label="Map size" hidden></div>
             <div class="tbf-map-scroll" id="map-scroll">
                 <div class="tbf-map" id="map">
                     <img id="map-img" alt="Quest sheet">
@@ -192,6 +193,6 @@
     <script src="js/rules.js?v=3"></script>
     <script src="js/storage.js?v=3"></script>
     <script src="js/art.js?v=1"></script>
-    <script>Store.boot(['js/play/core.js?v=12', 'js/play/panel.js?v=27', 'js/play/map.js?v=24']);</script>
+    <script>Store.boot(['js/play/core.js?v=12', 'js/play/panel.js?v=27', 'js/play/map.js?v=25']);</script>
 </body>
 </html>

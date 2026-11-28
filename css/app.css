@@ -71,7 +71,7 @@ html { scrollbar-gutter: stable; }
     .tbf-map-scroll { flex: 1; min-height: 0; }
 }
 @media (max-width: 1199px), (max-height: 699px) {
-    .tbf-size { display: none; } /* the stacked layout already uses the full width */
+    .tbf-size, .tbf-size-menu { display: none; } /* the stacked layout already uses the full width */
     .tbf-play { grid-template-columns: minmax(0, 1fr); }
     .tbf-board { order: -1; }
     .tbf-map-scroll { max-height: 85vh; }
@@ -210,6 +210,9 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     background: var(--kt-surface);
     box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
 }
+.tbf-size-menu { top: 40px; right: 6px; z-index: 6; }
+.tbf-size-menu[hidden] { display: none; }
+.tbf-size-menu .is-current { font-weight: 600; background: var(--kt-surface-hover); }
 .tbf-menu--page { position: fixed; z-index: 50; }
 .tbf-menu--sub { top: calc(-1 * var(--kt-space-1) - 1px); left: 100%; min-width: 280px; }
 .tbf-menu--sub.tbf-menu--left { left: auto; right: 100%; }
