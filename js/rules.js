@@ -168,7 +168,7 @@
         240: strength1,
         241: spikesTurnToWalls,
         242: doors({ stamina: 2 }),
-        243: { moveCost: (run, from, to, ctx, X) => (X.isShadow(...to) && !X.isShadow(...from) ? 1 : 0) },
+        243: { moveCost: (run, from, to, ctx, X) => (X.isShadow(...to) ? 1 : 0) }, // every shadow tile entered
         244: keptItemBonus('torch', 10),
         245: stopInShadowHurts,
         246: { speed: (r, base) => (r.roomStart ? Math.min(1, base) : base), roundStart(r) { const p = here(r); r.roomStart = !!(p && E.exitRoom().has(E.key(...p))); } },

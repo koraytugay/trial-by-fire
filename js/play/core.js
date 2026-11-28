@@ -243,6 +243,8 @@ function useItem(r, k, n) {
     r[k] -= n;
     r.used = r.used || { food: 0, torch: 0, scroll: 0, key: 0 };
     r.used[k] = (r.used[k] || 0) + n;
+    // Food and Torch are used up by the round itself: show it leaving the character
+    if ((k === 'food' || k === 'torch') && E && r === run && here(r)) popAt(here(r), '−' + (n > 1 ? n + ' ' : '') + (k === 'food' ? '🍞' : '🔥'));
 }
 function set(r, k, v) { r[k] = Math.max(0, Math.min(room(r, k), v)); }
 function effSpeed() {
@@ -439,9 +441,8 @@ function closeRound(r) {
     if (spikes) { set(r, 'health', r.health - spikes); log(r, 'Passed through spikes: lost ' + spikes + ' Health.'); }
     // a hole hurts when you stop on it after moving, not for every round you stay there
     if (cells.length > 1 && E.terrainOf(r, pos[0], pos[1]) === 'o') { set(r, 'health', r.health - 1); log(r, 'Stopped on a hole: lost 1 Health.'); }
-    // threat: the tiles of this round; the one it started on only if you stayed there (leaving it
-    // is not standing in the threat again: the last round already paid for it)
-    const inRound = cells.length > 1 ? cells.slice(1) : cells;
+    // threat: starting on, passing through or stopping on a threatened tile (the rulebook's "start, move through, or stop")
+    const inRound = cells;
     if (!r.killedThisRound && inRound.some(([c, rr]) => E.threatenedSquare(r, c, rr))) {
         r.threatHits = (r.threatHits || 0) + 1;
         if (RULE.threatCost === 'stamina' && r.stamina > 0) {
