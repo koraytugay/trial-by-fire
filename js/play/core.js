@@ -98,7 +98,10 @@ let fightPopped = false; // set by a fight that shows its own line of pops
 // a pop on `cell`; while the character is still walking there, it waits until it arrives
 function popAt(cell, text, gain) {
     const walking = anim; // (map.js)
-    pops.push({ cell: cell.slice(), text, gain, t0: walking ? anim.t0 + anim.per * (anim.cells.length - 1) : performance.now() });
+    let t0 = walking ? anim.t0 + anim.per * (anim.cells.length - 1) : performance.now();
+    // several pops on one tile (a Food eaten and Health lost) follow each other, so none hides another
+    for (const p of pops) if (p.cell[0] === cell[0] && p.cell[1] === cell[1] && p.step === undefined) t0 = Math.max(t0, p.t0 + 550);
+    pops.push({ cell: cell.slice(), text, gain, t0 });
 }
 function save() { if (!VIEW) Store.saveRun(quest.n, run); }
 
@@ -128,7 +131,6 @@ function mutate(fn) {
     }
     if (wasAlive && run.health <= 0 && !run.lost) {
         log(run, 'You died: Health reached 0. The quest is lost.');
-        messages.push({ text: '💀 You died: your Health reached 0. The quest is lost. Ctrl+Z undoes the last action.', tone: 'danger' });
     }
     if (JSON.stringify(run) === before) { render(); return; }
     undoStack.push(before);
@@ -213,10 +215,6 @@ function renderMessage() {
         else if (!run.cls) text = 'Choose your character to begin.';
         else if (run.status === 'finished') text = '✓ Saved to History. Restart to play this quest again.';
         else if (!lastPath(run)) text = 'Tap the checkered start tile to place your character.';
-        else if (run.exit) text = '🏁 You escaped! Press Finish quest to save your score.';
-        else if (run.lost) text = '💀 ' + run.lost + ' Press Finish quest to record the attempt, or Restart.';
-        else if (run.health <= 0) text = '💀 You died. Press Finish quest to record the attempt, or Restart.';
-        else if (run.round >= rounds.length) text = '⌛ The round tracker ran out: the quest is lost. Press Finish quest, or Restart.';
         else if (E && E.livingMonsterAt(run, ...here(run)) >= 0) text = '⚔ You are on a monster: tap it to fight.';
         else if (run.phase) text = '🧱 Scroll active: you can walk through walls this round.';
         else text = '';
@@ -336,7 +334,6 @@ function passRound(r) {
     if (r.round >= rounds.length) {
         r.round = rounds.length;
         log(r, 'The round tracker has run out. Without reaching the exit, the quest is lost.');
-        toast('⌛ The round tracker ran out: the quest is lost. Press Finish quest, or Restart.', 'danger');
         return;
     }
     if (RULE.roundStart) RULE.roundStart(r);
@@ -346,7 +343,6 @@ function passRound(r) {
         else { set(r, 'health', r.health - 1); r.foodPaid = false; log(r, 'Food round with no Food: lost 1 Health.'); }
     } else if ((kind === 'shaded' || kind === 'mark') && !E) { // with map rules the special rule handles it
         log(r, 'Marked round: check the quest rule.');
-        toast('Marked round: check the quest rule');
     } else if (kind === 'end') {
         log(r, 'Last round.');
     }
@@ -397,7 +393,6 @@ $('torch-use').addEventListener('click', () => {
         r.shadowPaid = true;
         r.torchPending = 0;
         log(r, 'Started in shadow: used 1 Torch.');
-        toast('🔥 1 Torch used: full Speed and Strength.');
     });
 });
 $('torch-weak').addEventListener('click', () => {
@@ -407,7 +402,6 @@ $('torch-weak').addEventListener('click', () => {
         r.torchPending = 0;
         r.weak = true;
         log(r, 'Started in shadow, kept the Torch: 1 Speed and 1 Strength this round.');
-        toast('Torch kept: 1 Speed and 1 Strength this round.');
     });
 });
 
@@ -417,7 +411,7 @@ function collectChest(r, c, rr) {
     dbg('chest check', { at: [c, rr], itemHere: E.data.items[E.key(c, rr)] || null, available: it, alreadyTaken: (r.taken || []).includes(E.key(c, rr)) });
     if (it !== 'chest') return;
     const blocked = RULE.chestBlocked && RULE.chestBlocked(r, c, rr);
-    if (blocked) { toast(blocked, 'danger'); return; }
+    if (blocked) { log(r, blocked); return; }
     r.taken.push(E.key(c, rr));
     const line = E.journalLine('chest');
     if (line >= 0) r.journal[line]++;

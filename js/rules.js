@@ -37,8 +37,8 @@
     const isShadow = (r, cell) => cell && E.isShadowNow(r, cell[0], cell[1]); // as it is now in this run
     const living = (r) => E.monsters.filter((m, i) => !(r.killed || []).includes(i)).length;
     const kind = (r) => (r.round < rounds.length ? rounds[r.round][0] : 'over');
-    const hurt = (r, n, why) => { set(r, 'health', r.health - n); log(r, why); toast('⚠ ' + why, 'danger'); };
-    const lose = (r, why) => { r.lost = why; log(r, why); toast('💀 ' + why, 'danger'); };
+    const hurt = (r, n, why) => { set(r, 'health', r.health - n); log(r, why); };
+    const lose = (r, why) => { r.lost = why; log(r, why); };
 
     // ---- building blocks shared by several quests ----
     const flood = (what) => ({
@@ -113,7 +113,7 @@
         141: trappedChests,
         142: {
             roundStart(r) {
-                if (r.round >= 10 && r.food > 0) { const n = r.food; useItem(r, 'food', n); log(r, 'Food spoils after round 10: lost ' + n + ' Food.'); toast('🍞 Your food spoiled.', 'danger'); }
+                if (r.round >= 10 && r.food > 0) { const n = r.food; useItem(r, 'food', n); log(r, 'Food spoils after round 10: lost ' + n + ' Food.'); }
             },
         },
         143: keptItemBonus('key', 10),
@@ -226,7 +226,7 @@
                 const [ex, ey] = E.exit;
                 if (Math.abs(c - ex) + Math.abs(rr - ey) !== 1 || r.paidBeforeExit) return;
                 r.paidBeforeExit = true;
-                if (r.stamina >= 2) { r.stamina -= 2; r.stSpent = (r.stSpent || 0) + 2; log(r, 'The tile before the exit: −2 Stamina.'); toast('Before the exit: −2 Stamina', 'danger'); }
+                if (r.stamina >= 2) { r.stamina -= 2; r.stSpent = (r.stSpent || 0) + 2; log(r, 'The tile before the exit: −2 Stamina.'); }
                 else hurt(r, 1, 'The tile before the exit: −1 Health (not enough Stamina).');
             },
         },

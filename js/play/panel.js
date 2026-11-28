@@ -506,28 +506,6 @@ function renderPanel() {
     const kind = currentKind();
     $('fight-open').disabled = !run.cls || over || run.exit || (E ? monsterHere() < 0 : false);
     $('fight-open').classList.toggle('kt-btn--danger', E ? monsterHere() >= 0 : false);
-    const pay = {
-        start: '',
-        blank: '',
-        food: '',
-        torch: '',
-        shaded: 'Marked round: check the special rule.',
-        mark: 'Marked round: check the special rule.',
-        end: 'Last round! Reach the exit now.',
-    };
-    $('round-pay').textContent = over ? 'The round tracker ran out before you reached the exit.' : pay[kind] || '';
-    $('round-pay').className = over ? 'kt-text-danger' : '';
-    const need = run.torchNeed || [];
-    if (!over && need.length) {
-        const parts = [];
-        if (need.includes('torch box')) parts.push(run.boxPaid ? 'Torch box: 1 Torch used' : 'Torch box: no Torch');
-        if (need.includes('start in shadow')) {
-            parts.push(run.torchPending ? 'You start in shadow: choose to use a Torch or play weak'
-                : run.shadowPaid ? 'Shadow: 1 Torch used' : 'Shadow: no Torch used');
-        }
-        $('round-pay').textContent = '🔥 ' + parts.join(' · ') + (run.weak ? '. Only 1 Speed and 1 Strength this round.' : '.');
-    }
-
     renderScrolls();
 
     $('end-round').disabled = over || !run.cls || run.exit;
@@ -543,9 +521,6 @@ function renderPanel() {
     const done = end || run.status === 'finished';
     // once the quest is over, only Finish quest matters: hide the round's moves and actions
     document.querySelector('.tbf-turn').hidden = !!done;
-    $('round-weak').hidden = !run.weak || !!done;
-    $('round-pay').hidden = !!done || !$('round-pay').textContent;
-    $('round-status').hidden = $('round-pay').hidden && $('round-weak').hidden;
     for (const id of ['rest', 'rest-eat', 'long-rest', 'fight-open']) if (end) $(id).disabled = true;
     $('end-round').hidden = !!done;
     $('finish').hidden = !done;

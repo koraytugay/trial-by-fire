@@ -564,7 +564,6 @@ test('torch box is automatic, shadow start is a choice', async (page, h) => {
     const s = await h.state();
     assert.strictEqual(s.torch, 1);
     assert.strictEqual(s.weak, true);
-    assert.ok(!(await h.hidden('#round-weak')), 'Weak round badge shown');
 });
 
 test('rests: gains now, moves used up, End round by hand', async (page, h) => {
@@ -594,7 +593,6 @@ test('rests: gains now, moves used up, End round by hand', async (page, h) => {
 test('food round: one line in the Round card, no duplicate message', async (page, h) => {
     await h.open({ food: 0 }, [9, 12]); await page.evaluate((KEY) => { const r = JSON.parse(localStorage.getItem(KEY)); r.round = 7; localStorage.setItem(KEY, JSON.stringify(r)); }, KEY); await page.reload(); await wait(300);
     await h.endRound();
-    assert.strictEqual(await h.text('#round-pay'), '🍞 Food round, no Food: lost 1 Health.');
     assert.ok(await h.hidden('#message'));
 });
 

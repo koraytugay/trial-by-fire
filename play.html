@@ -6,7 +6,7 @@
     <title>Trial by Fire · Quest</title>
     <script src="js/theme.js?v=1"></script>
     <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
-    <link rel="stylesheet" href="css/app.css?v=27">
+    <link rel="stylesheet" href="css/app.css?v=28">
 </head>
 <body class="tbf-app">
     <main class="tbf-play" id="page">
@@ -78,10 +78,6 @@
             <div class="kt-card tbf-actions-card" id="round-card">
                 <div class="kt-card__body kt-stack" id="round-body" style="--kt-gap: var(--kt-space-3)">
                     <div class="kt-alert tbf-message" id="message" role="status" aria-live="polite"></div>
-                    <div class="kt-cluster" style="--kt-gap: var(--kt-space-2)" id="round-status">
-                        <span id="round-pay"></span>
-                        <span class="kt-badge kt-badge--soft-danger" id="round-weak" hidden title="No Torch: only 1 Speed and 1 Strength this round">Weak round</span>
-                    </div>
                     <div class="tbf-turn" id="round-actions">
                         <div class="tbf-group" id="rest-group">
                             <div class="tbf-heading">Rest <span class="kt-text-muted kt-fs-sm">· skips the round</span></div>
@@ -192,9 +188,9 @@
     <script src="js/sheet-data.js?v=1"></script>
     <script src="js/game.js?v=3"></script>
     <script src="js/engine.js?v=2"></script>
-    <script src="js/rules.js?v=2"></script>
+    <script src="js/rules.js?v=3"></script>
     <script src="js/storage.js?v=3"></script>
     <script src="js/art.js?v=1"></script>
-    <script>Store.boot(['js/play/core.js?v=11', 'js/play/panel.js?v=25', 'js/play/map.js?v=17']);</script>
+    <script>Store.boot(['js/play/core.js?v=12', 'js/play/panel.js?v=27', 'js/play/map.js?v=18']);</script>
 </body>
 </html>

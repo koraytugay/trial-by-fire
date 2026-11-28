@@ -112,6 +112,8 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     display: flex;
     align-items: center;
 }
+/* the round card has nothing in it once the quest is over (message, cost line and actions all hidden): no empty box */
+.tbf-actions-card:not(:has(> .kt-card__body > :not([hidden]))) { display: none; }
 .tbf-turn {
     display: flex;
     flex-direction: column;

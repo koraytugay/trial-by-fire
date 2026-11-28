@@ -622,7 +622,6 @@ function walk(target) {
                 if (r.health <= 0 || r.lost) break;
                 r.exit = true;
                 log(r, 'Reached the exit!');
-                toast('You escaped! Press Finish quest to save your score.', 'success');
                 break;
             }
         }
