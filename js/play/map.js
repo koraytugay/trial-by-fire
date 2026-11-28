@@ -738,8 +738,7 @@ const SIZE_SCALE = [0.75, 0.875, 1, 1.2, 1.5];
 let sizeStep = Math.min(5, Math.max(1, Number(Store.getPref(SIZE_KEY, 3)) || 3));
 function applySize() {
     document.documentElement.classList.toggle('tbf-wide', sizeStep >= 4);
-    $('size-btn').textContent = '⤢ ' + sizeStep;
-    $('size-btn').title = 'Map size ' + sizeStep + '/5 (click for the next; after 5 it goes back to 1)';
+        $('size-btn').title = 'Map size ' + sizeStep + '/5 (click for the next; after 5 it goes back to 1)';
 }
 function stepSize() {
     sizeStep = sizeStep % 5 + 1;
