@@ -263,6 +263,7 @@ function openFight(mi) {
     if (mi < 0) return;
     const m = E.monsters[mi];
     fight.hp = m.hp; fight.stPick = 0; fight.hpPick = 0;
+    $('fight-monster-title').textContent = (m.boss ? 'Boss' : 'Monster') + ' Health';
     fight.icon = { skeleton: '💀', dragon: '🐉', orc: '👹', knight: '🛡️', hooded: '🥷' }[m.kind] || '👹';
     fightPreview(true);
     $('fight-modal').classList.add('is-open');
