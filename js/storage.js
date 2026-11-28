@@ -1,6 +1,7 @@
-// Persistence: your games live in the database (Supabase, supabase/schema.sql), in your account.
-// The page loads everything once (Store.boot waits for it), keeps it in memory, and sends every change
-// to the database. The browser keeps only the sign-in token. Signed out, the page asks you to sign in.
+// Persistence: finished games and preferences live in the database (Supabase, supabase/schema.sql), in your
+// account. A game in progress is NOT sent to the database: it stays in this browser (localStorage, per account)
+// until it is finished, and only then the result goes to the database.
+// The page loads the account once (Store.boot waits for it) and keeps it in memory. Signed out, the page asks you to sign in.
 // The page can only call the database functions in schema.sql (the tables themselves are closed).
 //
 // Tests run the same Store on a stand-in kept in the browser's storage (window.TBF_TEST, set by
@@ -47,34 +48,58 @@
             return Promise.resolve();
         },
         remove() { localStorage.setItem('tbf:v2:results', JSON.stringify(byDate())); return Promise.resolve(); },
+        one: () => Promise.resolve(null), // (the tests' load() already has the whole result)
     } : {
         async load() {
-            const out = { run: {}, result: {}, pref: {} };
-            for (const r of await rpc('tbf_get', { p_token: session.token })) out[r.kind][r.key] = r.data;
+            const out = { run: localRuns(), result: {}, pref: {} };
+            for (const r of await rpc('tbf_get', { p_token: session.token })) if (r.kind !== 'run') out[r.kind][r.key] = r.data; // (runs saved by earlier versions are ignored)
             return out;
         },
         put: (kind, key, value) => rpc('tbf_put', { p_token: session.token, p_kind: kind, p_key: String(key), p_data: value }),
         remove: (kind, key) => rpc('tbf_delete', { p_token: session.token, p_kind: kind, p_key: String(key) }),
+        one: (id) => rpc('tbf_get_result', { p_token: session.token, p_key: String(id) }), // a finished game with its map
     };
     const send = (p, what) => p.catch((e) => console.warn('[store] could not save ' + what + ':', e.message));
 
-    // a game in progress changes on every action: sent at most every 1.5 s, and when the page is left
-    const pendingRuns = {};
+    // a game in progress: kept in this browser only, written on every change (no network)
+    const runKey = (n) => 'tbf:run:' + (session ? session.name : '') + ':' + n;
+    function localRuns() {
+        const out = {};
+        const prefix = runKey('');
+        try {
+            for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = JSON.parse(localStorage.getItem(k));
+        } catch (e) { /* unreadable: no games in progress */ }
+        return out;
+    }
     function queueRun(n) {
         if (TEST) { backend.put('run', n, data.run[n]); return; }
-        clearTimeout(pendingRuns[n]);
-        pendingRuns[n] = setTimeout(() => { delete pendingRuns[n]; send(backend.put('run', n, data.run[n]), 'game ' + n); }, 1500);
+        try { localStorage.setItem(runKey(n), JSON.stringify(data.run[n])); } catch (e) { console.warn('[store] could not keep game ' + n + ':', e.message); }
     }
-    window.addEventListener('pagehide', () => {
-        for (const n of Object.keys(pendingRuns)) {
-            clearTimeout(pendingRuns[n]);
-            fetch(URL_ + '/rest/v1/rpc/tbf_put', {
-                method: 'POST', keepalive: true,
-                headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ p_token: session.token, p_kind: 'run', p_key: n, p_data: data.run[n] }),
-            });
+
+    // The account's results (without their maps) and prefs are kept for this tab, so moving between pages
+    // does not download them again. Any change below updates it.
+    const cacheKey = () => 'tbf:cache:' + (session ? session.name : '');
+    const light = (r) => { if (!r.run) return r; const l = Object.assign({}, r, { hasRun: true }); delete l.run; return l; };
+    function writeCache() {
+        if (TEST) return;
+        const result = {};
+        for (const [id, r] of Object.entries(data.result)) result[id] = light(r);
+        try { sessionStorage.setItem(cacheKey(), JSON.stringify({ result, pref: data.pref })); } catch (e) { /* too big or blocked: just fetched again */ }
+    }
+    function readCache() {
+        try { const c = JSON.parse(sessionStorage.getItem(cacheKey())); return c && { run: localRuns(), result: c.result, pref: c.pref }; } catch (e) { return null; }
+    }
+    // load the account (or take this tab's copy); a game opened with ?view=<id> comes complete
+    async function loadAccount(fresh) {
+        const d = (!fresh && readCache()) || await backend.load();
+        const view = new URLSearchParams(location.search).get('view');
+        if (view && d.result[view] && !d.result[view].run && d.result[view].hasRun) {
+            const full = await backend.one(view);
+            if (full) d.result[view] = full;
         }
-    });
+        data = d;
+        writeCache();
+    }
 
     const copy = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
     const byDate = () => Object.values(data.result).sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -90,11 +115,13 @@
         addResult(result) {
             result.id = result.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
             data.result[result.id] = copy(result);
+            writeCache();
             send(backend.put('result', result.id, result), 'a finished game');
             return result.id;
         },
         deleteResult(id) {
             delete data.result[id];
+            writeCache();
             send(backend.remove('result', id), 'a deletion');
         },
         // best score per quest, counting only escapes (a lost attempt scores 0)
@@ -111,6 +138,7 @@
         setPref(k, v) {
             if (JSON.stringify(data.pref[k]) === JSON.stringify(v)) return true;
             data.pref[k] = copy(v);
+            writeCache();
             send(backend.put('pref', k, v), 'a preference');
             return true;
         },
@@ -130,7 +158,7 @@
             try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { session = null; }
             renderAccount();
             if (!session) { signIn(run); return; }
-            backend.load().then((d) => { data = d; run(); }).catch((e) => {
+            loadAccount(false).then(run).catch((e) => {
                 // the session ended (signed out elsewhere, or the database was reset): sign in again
                 console.warn('[store]', e.message);
                 forget();
@@ -176,7 +204,7 @@
                 const token = await rpc(up ? 'tbf_sign_up' : 'tbf_sign_in', { p_name: name, p_pass: pass });
                 session = { token, name };
                 localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-                data = await backend.load();
+                await loadAccount(true);
                 m.classList.remove('is-open');
                 renderAccount();
                 if (then) then(); else location.reload();
@@ -189,6 +217,7 @@
         setTimeout(() => m.querySelector('#account-name').focus(), 0);
     }
     async function signOut() {
+        try { sessionStorage.removeItem(cacheKey()); } catch (e) { /* ignore */ }
         try { await rpc('tbf_sign_out', { p_token: session.token }); } catch (e) { /* signed out here anyway */ }
         forget();
         location.reload();

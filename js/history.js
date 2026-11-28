@@ -48,7 +48,7 @@
                     // the quest name opens this game (read-only) when it was saved with its map;
                     // older games were saved without it, so they are plain text
                     const name = '#' + r.quest + (q ? ' · ' + q.subtitle : '');
-                    if (r.run) {
+                    if (r.run || r.hasRun) {
                         const a = document.createElement('a');
                         a.href = 'play.html?q=' + r.quest + '&view=' + encodeURIComponent(r.id);
                         a.textContent = name;

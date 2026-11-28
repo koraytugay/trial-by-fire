@@ -7,9 +7,10 @@
 --   tbf_sign_up(name, pass)              -> a session token (a new account)
 --   tbf_sign_in(name, pass)              -> a session token
 --   tbf_whoami(token)                    -> the account's name (null when the token is not valid)
---   tbf_put(token, kind, key, data)      -> saves one thing (kind: 'run' | 'result' | 'pref')
+--   tbf_put(token, kind, key, data)      -> saves one thing (kind: 'result' | 'pref'; games in progress stay in the browser)
 --   tbf_delete(token, kind, key)         -> removes one thing
---   tbf_get(token)                       -> everything this account saved
+--   tbf_get(token)                       -> everything this account saved, finished games WITHOUT their map ("run"; hasRun: true instead)
+--   tbf_get_result(token, key)           -> one finished game, complete (to look at it again)
 --   tbf_sign_out(token)                  -> ends the session
 -- Passwords are stored as bcrypt hashes (pgcrypto), never as text.
 
@@ -107,10 +108,23 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_id uuid := tbf_account_of(p_token);
 begin
     if v_id is null then raise exception 'Not signed in'; end if;
-    return query select s.kind, s.key, s.data from tbf_saves s where s.account_id = v_id;
+    return query select s.kind, s.key,
+        case when s.kind = 'result' then (s.data - 'run') || jsonb_build_object('hasRun', s.data ? 'run') else s.data end
+    from tbf_saves s where s.account_id = v_id and s.kind <> 'run';
 end $$;
+
+create or replace function public.tbf_get_result(p_token uuid, p_key text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_id uuid := tbf_account_of(p_token);
+begin
+    if v_id is null then raise exception 'Not signed in'; end if;
+    return (select s.data from tbf_saves s where s.account_id = v_id and s.kind = 'result' and s.key = p_key);
+end $$;
+
+-- games in progress are no longer kept here
+delete from tbf_saves where kind = 'run';
 
 revoke all on function public.tbf_account_of(uuid) from public, anon, authenticated;
 grant execute on function public.tbf_sign_up(text, text), public.tbf_sign_in(text, text), public.tbf_whoami(uuid),
     public.tbf_sign_out(uuid), public.tbf_put(uuid, text, text, jsonb), public.tbf_delete(uuid, text, text),
-    public.tbf_get(uuid) to anon, authenticated;
+    public.tbf_get(uuid), public.tbf_get_result(uuid, text) to anon, authenticated;

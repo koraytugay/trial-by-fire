@@ -467,9 +467,9 @@ function renderYourGames() {
     }
     const RESULT = { escaped: 'Escaped', died: 'Died', timeout: 'Out of rounds' };
     for (const r of games) {
-        const row = document.createElement(r.run ? 'a' : 'div');
+        const row = document.createElement(r.run || r.hasRun ? 'a' : 'div');
         row.className = 'kt-kv__row tbf-game';
-        if (r.run) row.href = 'play.html?q=' + quest.n + '&view=' + encodeURIComponent(r.id);
+        if (r.run || r.hasRun) row.href = 'play.html?q=' + quest.n + '&view=' + encodeURIComponent(r.id);
         else row.title = 'Saved before games kept their map: it cannot be shown';
         if (VIEW && VIEW.id === r.id) row.setAttribute('aria-current', 'true');
         row.innerHTML = '<dt></dt><dd class="kt-num"></dd>';
