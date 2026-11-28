@@ -19,7 +19,7 @@ html { scrollbar-gutter: stable; }
    The middle slot (--tbf-slot) has the same width on every quest, so the rails never move. */
 .tbf-play {
     display: grid;
-    grid-template-columns: 320px var(--tbf-slot, auto) 320px;
+    grid-template-columns: var(--tbf-rail, 320px) var(--tbf-slot, auto) var(--tbf-rail, 320px);
     justify-content: center;
     gap: var(--kt-space-2);
     padding: var(--kt-space-3) var(--kt-space-4);
@@ -39,6 +39,7 @@ html { scrollbar-gutter: stable; }
    End round / Finish are the one large primary button.  */
 .tbf-rail .kt-btn { justify-content: center; }
 .tbf-board {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-start; /* the map starts level with the rails */
@@ -46,6 +47,8 @@ html { scrollbar-gutter: stable; }
     gap: var(--kt-space-2);
     min-width: 0;
 }
+:root.tbf-wide { --tbf-rail: 250px; } /* the wider-map option: narrower side columns */
+.tbf-wide-btn { position: absolute; top: 6px; right: 6px; z-index: 5; width: 2rem; height: 2rem; margin: 0; padding: 0; font-size: 1.1rem; }
 .tbf-map-scroll {
     overflow: auto;
     border: 1px solid var(--kt-border);
@@ -68,6 +71,7 @@ html { scrollbar-gutter: stable; }
     .tbf-map-scroll { flex: 1; min-height: 0; }
 }
 @media (max-width: 1199px), (max-height: 699px) {
+    .tbf-wide-btn { display: none; } /* the stacked layout already uses the full width */
     .tbf-play { grid-template-columns: minmax(0, 1fr); }
     .tbf-board { order: -1; }
     .tbf-map-scroll { max-height: 85vh; }

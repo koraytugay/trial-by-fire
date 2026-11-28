@@ -728,11 +728,29 @@ function setTool(t) {
 // Fit: on a large window the whole sheet fits the height under the header;
 // on a small window it fits the width and the page scrolls.
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
-const RAIL_W = 320;       // width of each side rail (as in css/app.css)
+let RAIL_W = 320;         // width of each side rail (as in css/app.css; narrower in the wide-map option)
 const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
-const MAP_FILL = Store.getPref('mapFill', 0.8); // share of the free width the map takes (try Store.setPref('mapFill', 0.8) in the console, then reload)
+let MAP_FILL = Store.getPref('mapFill', 0.8); // share of the free width the map takes (try Store.setPref('mapFill', 0.8) in the console, then reload)
 const MAP_SIZE = 1;      // share of the height the sheet may use (all of it: the board already stops at the page padding)
+// The optional wider map (button at the map's top right): the side columns get narrower and the map takes all the free width
+const WIDE_KEY = 'wideMap';
+function applyWide(on) {
+    document.documentElement.classList.toggle('tbf-wide', on);
+    $('wide-toggle').setAttribute('aria-pressed', String(on));
+    $('wide-toggle').textContent = on ? '⤡' : '⤢';
+    $('wide-toggle').title = on ? 'Back to the normal map width' : 'Wider map (narrower side columns)';
+}
+$('wide-toggle').addEventListener('click', () => {
+    const on = !document.documentElement.classList.contains('tbf-wide');
+    Store.setPref(WIDE_KEY, on);
+    applyWide(on);
+    fitMap();
+});
+applyWide(!!Store.getPref(WIDE_KEY, false));
 function fitMap() {
+    const isWide = document.documentElement.classList.contains('tbf-wide');
+    RAIL_W = isWide ? 250 : 320;
+    MAP_FILL = isWide ? 1 : Store.getPref('mapFill', 0.8);
     const scroll = $('map-scroll');
     const board = $('board');
     if (wide.matches) {
