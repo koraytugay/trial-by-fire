@@ -677,6 +677,7 @@ function setTool(t) {
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
 const RAIL_W = 320;       // width of each side rail (as in css/app.css)
 const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
+const MAP_FILL = Store.getPref('mapFill', 0.8); // share of the free width the map takes (try Store.setPref('mapFill', 0.8) in the console, then reload)
 const MAP_SIZE = 1;      // share of the height the sheet may use (all of it: the board already stops at the page padding)
 function fitMap() {
     const scroll = $('map-scroll');
@@ -687,14 +688,16 @@ function fitMap() {
         const availH = board.getBoundingClientRect().height - 4;
         const play = getComputedStyle(document.querySelector('.tbf-play'));
         const rails = 2 * RAIL_W + 2 * parseFloat(play.columnGap) + parseFloat(play.paddingLeft) + parseFloat(play.paddingRight);
-        const slot = Math.floor(Math.min(window.innerWidth - rails, availH * MAP_SIZE * SLOT_RATIO));
+        const slot = Math.max(320, Math.floor((window.innerWidth - rails) * MAP_FILL)); // as wide as the window allows: the sheet is taller than the board and scrolls inside it
         document.documentElement.style.setProperty('--tbf-slot', slot + 'px'); // also used by the top row
-        const scale = Math.min(availH * MAP_SIZE / H, slot / W);
+        // the map fills the slot (minus the scrollbar) and the sheet scrolls up and down inside the board
         board.style.width = '';
-        map.style.width = Math.floor(W * scale) + 'px';
-        scroll.style.flex = '0 0 auto';
+        scroll.style.width = slot + 'px';
+        map.style.width = slot - 2 + 'px';
+        scroll.style.flex = '1 1 0';
     } else {
         board.style.width = '';
+        scroll.style.width = '';
         scroll.style.flex = '';
         map.style.width = '100%';
     }

@@ -47,7 +47,9 @@ html { scrollbar-gutter: stable; }
     border: 1px solid var(--kt-border);
     border-radius: var(--kt-radius-md);
     background: var(--kt-surface);
+    scrollbar-width: none; /* wheel / trackpad / touch still scroll */
 }
+.tbf-map-scroll::-webkit-scrollbar { display: none; }
 
 @media (min-width: 1200px) and (min-height: 700px) {
     .tbf-app {
