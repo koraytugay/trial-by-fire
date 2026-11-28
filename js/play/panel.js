@@ -255,54 +255,88 @@ function monsterHere() {
     const pos = here(run);
     return E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
 }
-// Fight state while the pen & paper fight pop-up is open
-const fight = { hp: 3, st: 0 };
-
-// (pen & paper quests only: with map rules a fight resolves itself, see engage)
-function openFight() {
-    $('fight-name').textContent = 'A monster';
-    $('fight-sub').textContent = 'It always dies. If your attack is lower than its HP, you lose the difference in Health.';
-    // suggest exactly the Stamina that avoids damage
-    fight.st = Math.max(0, Math.min(run.stamina, fight.hp - strengthLeft()));
-    fightPreview();
+// The fight window (only when your Strength alone cannot kill the monster): tap Stamina or Health squares
+// until the missing points are paid, then Fight. Whatever Stamina does not cover is lost as Health.
+const fight = { hp: 3, stPick: 0, hpPick: 0 };
+function openFight(mi) {
+    if (mi === undefined) mi = E ? monsterHere() : -1;
+    if (mi < 0) return;
+    const m = E.monsters[mi];
+    fight.hp = m.hp; fight.stPick = 0; fight.hpPick = 0;
+    fight.icon = { skeleton: '💀', dragon: '🐉', orc: '👹', knight: '🛡️', hooded: '🥷' }[m.kind] || '👹';
+    fightPreview(true);
     $('fight-modal').classList.add('is-open');
-    setTimeout(() => $('fight-go').focus(), 0);
 }
 function closeFight() { $('fight-modal').classList.remove('is-open'); }
 $('fight-open').addEventListener('click', () => { if (!torchFirst()) openFight(); });
-$('fight-modal').addEventListener('click', (e) => {
-    if (e.target === $('fight-modal') || e.target.closest('[data-close]')) closeFight();
-});
 
-// Fight helper
-function fightPreview() {
-    fight.st = Math.max(0, Math.min(fight.st, run.stamina));
-    const hp = fight.hp, st = fight.st, str = strengthLeft();
-    const f = TBF.fight(str, st, hp);
-    $('fight-attack').textContent = f.attack;
-    const usedNote = run.strUsed ? ' (' + run.strUsed + ' already used this round)' : run.weak ? ' (weak round)' : '';
-    $('fight-attack-sub').textContent = 'Strength ' + str + usedNote + (st ? ' + ' + st + ' Stamina' : '');
-    $('fight-hp').textContent = hp;
-    $('fight-stamina').textContent = st;
-    $('fight-st-have').textContent = '(you have ' + run.stamina + ')';
-    $('fight-st-minus').disabled = st <= 0;
-    $('fight-st-plus').disabled = st >= run.stamina;
-    const after = run.health - f.damage;
-    let text, tone;
-    if (!f.damage) { text = '✓ The monster dies. You take no damage.'; tone = 'success'; }
-    else if (after > 0) { text = 'The monster dies. You lose ' + f.damage + ' Health (' + run.health + ' → ' + after + ').'; tone = 'warning'; }
-    else { text = '💀 The monster dies, but you lose ' + f.damage + ' Health (' + run.health + ' → 0) and die.'; tone = 'danger'; }
-    if (f.damage && run.stamina > st) text += ' Add Stamina to take less damage.';
-    $('fight-result').textContent = text;
-    $('fight-result').className = 'kt-alert kt-alert--' + tone;
-    $('fight-go').textContent = (tone === 'danger' ? 'Fight anyway' : 'Fight') + (st ? ' (−' + st + ' ⚡)' : '');
-    $('fight-scroll').hidden = !(run.scroll > 0);
-    return { hp, st, f };
+// Points still to pay: what the monster has beyond your Strength, less what is picked.
+// (When Stamina and Health together cannot cover it, paying everything is as far as it goes.)
+function fightLeft() {
+    const room = { st: RULE.noFightStamina ? 0 : run.stamina, hp: run.health };
+    const target = Math.min(Math.max(0, fight.hp - strengthLeft()), room.st + room.hp);
+    return target - fight.stPick - fight.hpPick;
 }
-$('fight-st-minus').addEventListener('click', () => { fight.st--; fightPreview(); });
-$('fight-st-plus').addEventListener('click', () => { fight.st++; fightPreview(); });
-$('fight-hp-minus').addEventListener('click', () => { fight.hp = Math.max(0, fight.hp - 1); fightPreview(); });
-$('fight-hp-plus').addEventListener('click', () => { fight.hp++; fightPreview(); });
+// Draw the squares for what is picked so far
+function fightPreview(force) {
+    if (!force && !$('fight-modal').classList.contains('is-open')) return;
+    const room = { st: RULE.noFightStamina ? 0 : run.stamina, hp: run.health };
+    fight.stPick = Math.min(fight.stPick, room.st); fight.hpPick = Math.min(fight.hpPick, room.hp);
+    const left = fightLeft();
+    const draw = (box, k, n, picked, icon) => {
+        box.hidden = n <= 0;
+        box.replaceChildren();
+        for (let i = 0; i < n; i++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'tbf-sq' + (i < picked ? ' is-on' : '');
+            b.dataset.k = k; b.dataset.i = i;
+            b.textContent = icon;
+            b.disabled = i >= picked && left <= 0;
+            box.appendChild(b);
+        }
+    };
+    // the monster's HP: Strength and what you pay knock its squares out; your Strength squares are already spent
+    const str = Math.min(strengthLeft(), fight.hp), hit = Math.min(fight.hp, str + fight.stPick + fight.hpPick);
+    const fixed = (box, n, on, icon) => {
+        box.replaceChildren();
+        for (let i = 0; i < n; i++) {
+            const s = document.createElement('span');
+            s.className = 'tbf-sq tbf-sq--fixed' + (on(i) ? ' is-on' : '');
+            s.textContent = icon;
+            box.appendChild(s);
+        }
+    };
+    fixed($('fight-squares-monster'), fight.hp, (i) => i < hit, fight.icon);
+    fixed($('fight-squares-str'), str, () => true, '💪');
+    draw($('fight-squares-st'), 'st', room.st, fight.stPick, '⚡');
+    draw($('fight-squares-hp'), 'hp', room.hp, fight.hpPick, '❤️');
+}
+// Hovering an empty square: light up every square a tap would pay, and the monster squares it would knock out
+function fightHover(b) {
+    for (const e of $('fight-body').querySelectorAll('.is-hover, .is-next')) e.classList.remove('is-hover', 'is-next');
+    if (!b || b.disabled || b.classList.contains('is-on')) return;
+    const key = b.dataset.k === 'st' ? 'stPick' : 'hpPick', i = Number(b.dataset.i);
+    const cur = fight[key], add = Math.min(i + 1, cur + Math.max(0, fightLeft())) - cur;
+    if (add <= 0) return;
+    for (let k = cur; k < cur + add; k++) b.parentElement.children[k].classList.add('is-hover');
+    const monster = $('fight-squares-monster').children;
+    const hit = Math.min(fight.hp, Math.min(strengthLeft(), fight.hp) + fight.stPick + fight.hpPick);
+    for (let k = hit; k < Math.min(fight.hp, hit + add); k++) monster[k].classList.add('is-next');
+}
+$('fight-body').addEventListener('mouseover', (e) => fightHover(e.target.closest('.tbf-sq')));
+$('fight-body').addEventListener('mouseleave', () => fightHover(null));
+// The last missing point paid: the fight happens, the monster dies
+$('fight-body').addEventListener('click', (e) => {
+    const b = e.target.closest('.tbf-sq');
+    if (!b) return;
+    const key = b.dataset.k === 'st' ? 'stPick' : 'hpPick', i = Number(b.dataset.i);
+    // a filled square takes back from there on; an empty one pays up to it, but never more than is needed
+    if (b.classList.contains('is-on')) fight[key] = i;
+    else fight[key] = Math.min(i + 1, fight[key] + Math.max(0, fightLeft()));
+    if (fightLeft() <= 0) doFight(fight.hp, fight.stPick, true);
+    else fightPreview();
+});
 // What a fight against `hp` would cost now: Strength left first, then only the Stamina needed
 // to take no damage (all of it if that is not enough); the rest is lost as Health.
 // (stamina / health: what you would have when the fight starts, e.g. after a walk that buys moves)
@@ -356,19 +390,16 @@ function doFight(hp, st, auto) {
     });
     closeFight();
 }
-$('fight-go').addEventListener('click', () => doFight(fight.hp, fight.st, false));
 
-// Standing on a monster: the fight resolves itself (Strength first, then the Stamina needed)
+// Standing on a monster: Strength alone enough resolves itself; otherwise you choose what to spend
 function engage() {
     const mi = monsterHere();
     if (mi < 0) return;
-    // no questions: Strength first, then the Stamina needed (scrolls can be used before stepping on it)
-    const plan = fightPlan(E.monsters[mi].hp);
-    doFight(plan.hp, plan.st, true);
+    const hp = E.monsters[mi].hp;
+    // Strength alone is enough: it just happens. Otherwise you choose Stamina or Health (scrolls can be used first).
+    if (strengthLeft() >= hp) { doFight(hp, 0, true); return; }
+    openFight(mi);
 }
-
-// "Use a scroll first": close the fight, open the scrolls; the fight comes back afterwards
-$('fight-scroll').addEventListener('click', () => { closeFight(); toast('📜 Pick a scroll effect on the right.'); });
 
 $('finish').addEventListener('click', () => {
     if (run.status === 'finished') return;

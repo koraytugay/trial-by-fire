@@ -6,7 +6,7 @@
     <title>Trial by Fire · Quest</title>
     <script src="js/theme.js?v=1"></script>
     <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
-    <link rel="stylesheet" href="css/app.css?v=11">
+    <link rel="stylesheet" href="css/app.css?v=16">
 </head>
 <body class="tbf-app">
     <main class="tbf-play" id="page">
@@ -169,45 +169,14 @@
         </div>
     </div>
 
-    <div class="kt-modal kt-modal--sm" id="fight-modal" role="dialog" aria-modal="true" aria-labelledby="fight-title">
+    <div class="kt-modal kt-modal--sm" id="fight-modal" role="dialog" aria-modal="true" aria-label="Fight">
         <div class="kt-modal__dialog" id="fight-dialog">
-            <div class="kt-modal__header" id="fight-header">
-                <h2 class="kt-modal__title" id="fight-title">⚔ Fight</h2>
-                <button class="kt-btn kt-btn--icon kt-modal__close" type="button" aria-label="Close" data-close>✕</button>
-            </div>
             <div class="kt-modal__body kt-stack" id="fight-body" style="--kt-gap: var(--kt-space-3)">
-                <div class="tbf-fight-head" id="fight-head">
-                    <div class="kt-stack" id="fight-monster" style="--kt-gap: 2px">
-                        <div class="kt-fw-bold" id="fight-name">Monster</div>
-                        <div class="kt-text-secondary kt-fs-sm" id="fight-sub"></div>
-                    </div>
-                </div>
-                <div class="tbf-fight-vs" id="fight-vs">
-                    <div class="kt-stat kt-stat--inset" id="fight-attack-box">
-                        <div class="kt-stat__label">Your attack</div>
-                        <div class="kt-stat__value kt-num" id="fight-attack"></div>
-                        <div class="kt-stat__sub" id="fight-attack-sub"></div>
-                    </div>
-                    <div class="kt-stat kt-stat--inset" id="fight-hp-box">
-                        <div class="kt-stat__label">Monster HP</div>
-                        <div class="kt-stat__value kt-num" id="fight-hp"></div>
-                        <div class="kt-stat__sub tbf-manual" id="fight-hp-buttons">
-                            <button class="kt-btn kt-btn--icon" type="button" id="fight-hp-minus" aria-label="Less HP">−</button>
-                            <button class="kt-btn kt-btn--icon" type="button" id="fight-hp-plus" aria-label="More HP">+</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="tbf-counter" id="fight-stamina-row">
-                    <span class="tbf-counter__label">⚡ Add Stamina <span class="kt-text-muted kt-fs-sm" id="fight-st-have"></span></span>
-                    <button class="kt-btn kt-btn--icon" type="button" id="fight-st-minus" aria-label="Less Stamina">−</button>
-                    <span class="tbf-counter__value kt-num" id="fight-stamina"></span>
-                    <button class="kt-btn kt-btn--icon" type="button" id="fight-st-plus" aria-label="More Stamina">+</button>
-                </div>
-                <div class="kt-alert" id="fight-result"></div>
-            </div>
-            <div class="kt-modal__footer" id="fight-footer">
-                <button class="kt-btn" type="button" id="fight-scroll">📜 Use a scroll first…</button>
-                <button class="kt-btn" type="button" id="fight-go">Fight</button>
+                <div class="tbf-squares" id="fight-squares-monster"></div>
+                <hr class="tbf-fight-rule" id="fight-rule">
+                <div class="tbf-squares" id="fight-squares-str"></div>
+                <div class="tbf-squares" id="fight-squares-st"></div>
+                <div class="tbf-squares" id="fight-squares-hp"></div>
             </div>
         </div>
     </div>
@@ -224,6 +193,6 @@
     <script src="js/rules.js?v=2"></script>
     <script src="js/storage.js?v=3"></script>
     <script src="js/art.js?v=1"></script>
-    <script>Store.boot(['js/play/core.js?v=6', 'js/play/panel.js?v=9', 'js/play/map.js?v=2']);</script>
+    <script>Store.boot(['js/play/core.js?v=6', 'js/play/panel.js?v=16', 'js/play/map.js?v=8']);</script>
 </body>
 </html>

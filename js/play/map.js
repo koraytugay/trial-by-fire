@@ -307,12 +307,12 @@ function drawHover(plan, monster, fight) {
         node('circle', { cx: ex, cy: ey, r: unit * DOT, class: 'tbf-aim' + (plan.bought ? ' tbf-aim--buy' : ''), 'stroke-width': unit * 0.07 });
     } else if (plan && plan.error) bad = true;
     // a monster: green if you survive, red if it kills you; a walk paid with Stamina: no tint, just its route
-    const tint = fight ? (fight.dies ? 'tbf-fight-lose' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : plan && plan.bought ? null : 'tbf-hover';
+    const tint = fight ? (fight.dies ? 'tbf-fight-lose' : fight.hp > fight.str ? 'tbf-fight-hard' : 'tbf-fight-win') : bad ? 'tbf-hover tbf-hover--bad' : plan && plan.bought ? null : 'tbf-hover';
     const cells = fight ? E.cellsOf(run, monster) : E ? E.squareCells(hover[0], hover[1]) : [hover];
     if (tint) for (const [c, r] of cells) tileRect(c, r, tint);
     if (fight) {
         // green, or red when it costs Health; on the side opposite to where you come from, off your route
-        const g = label(0, 0, fightLabels(monster, fight), 'tbf-pop tbf-pop--still' + (fight.damage ? '' : ' tbf-pop--gain'), LABEL * unit);
+        const g = label(0, 0, fightLabels(monster, fight, true), 'tbf-pop tbf-pop--still' + (fight.hp > fight.str ? '' : ' tbf-pop--gain'), LABEL * unit);
         placeBeside(g, cellsBox(cells), approachFrom(plan, cells));
     }
 }
@@ -369,15 +369,18 @@ function label(x, y, text, cls, size, pad, centre) {
     return g;
 }
 
-// What a fight against monster `mi` costs and does, as short labels: "−3 💪", "−2 ⚡", "−2 ❤️", then 💀 when it
-// would kill you, or ↺ when the monster cannot die here and comes back. Shown above a hovered monster, and
-// rising when you fight it.
-// Strength is green (it comes back every round); Stamina, Health and death red (they do not).
-function fightLabels(mi, f) {
+// Labels for a fight against monster `mi`. Hovering a monster (preview): "💪" when your Strength alone kills it,
+// "💪 3/5" (your Strength over its HP) when it does not, 💀 when even the best
+// choice kills you, ↺ when it cannot die here. When you fight it (rising pops): what it cost, "−2 ⚡ −1 ❤️".
+function fightLabels(mi, f, preview) {
     const out = [];
-    if (f.str) out.push(['−' + f.str + ' 💪', 'tbf-pop__good']);
-    if (f.st) out.push(['−' + f.st + ' ⚡', 'tbf-pop__bad']);
-    if (f.damage) out.push(['−' + f.damage + ' ❤️', 'tbf-pop__bad']);
+    if (preview) {
+        if (f.hp > f.str) out.push(['💪 ' + f.str + '/' + f.hp, 'tbf-pop__bad']);
+        else out.push(['💪', 'tbf-pop__good']);
+    } else {
+        if (f.st) out.push(['−' + f.st + ' ⚡', 'tbf-pop__bad']);
+        if (f.damage) out.push(['−' + f.damage + ' ❤️', 'tbf-pop__bad']);
+    }
     if (f.dies) out.push(['💀', 'tbf-pop__bad']);
     else if (RULE.immortal && RULE.immortal(run, mi)) out.push(['↺', '']);
     return out;
@@ -479,7 +482,7 @@ function cellAt([x, y]) {
 }
 function prefillFight(cell) {
     const hp = hpAt(cell[0], cell[1]);
-    if (hp !== null) { fight.hp = hp; fightPreview(); }
+    if (hp !== null) fight.hp = hp;
 }
 
 // Move with the map rules: legal route, doors, pickups, exit
@@ -787,7 +790,7 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-        closeMenu(); closeFight(); closeTorch(); if (targeting) cancelTarget();
+        closeMenu(); closeTorch(); if (targeting) cancelTarget();
         if (!$('class-close').hidden) closeClassModal();
         return;
     }

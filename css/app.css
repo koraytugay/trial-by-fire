@@ -276,6 +276,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-rule-gone   { fill: #fff; opacity: 0.7; pointer-events: none; }
 .tbf-rule-boss   { fill: var(--kt-danger); fill-opacity: 0.2; stroke: var(--kt-danger); pointer-events: none; }
 .tbf-fight-win  { fill: var(--kt-success); opacity: 0.35; pointer-events: none; }
+.tbf-fight-hard { fill: var(--kt-warning, #d97706); opacity: 0.4; pointer-events: none; } /* Strength alone is not enough: you will choose */
 .tbf-fight-lose { fill: var(--kt-danger); opacity: 0.35; pointer-events: none; }
 /* ...and on the sheet: the Strength / Stamina it would use, the Health it would cost */
 .tbf-cost       { fill: none; stroke: var(--kt-warning); pointer-events: none; }
@@ -300,16 +301,32 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 
 /* ---------- Pop-ups ---------- */
 /* fight */
-.tbf-fight-head {
-    display: flex;
-    align-items: center;
-    gap: var(--kt-space-3);
+/* the fight window: squares to tap, one per Stamina or Health point */
+.tbf-squares { display: flex; flex-wrap: wrap; gap: var(--kt-space-1); }
+.tbf-sq {
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    background: var(--kt-surface);
+    border: 1px solid var(--kt-border-strong);
+    border-radius: var(--kt-radius-md);
+    opacity: 0.45;
 }
-.tbf-fight-vs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--kt-space-2);
-}
+.tbf-sq.is-on { opacity: 1; background: var(--kt-surface-hover); border-color: var(--kt-danger); border-width: 2px; }
+.tbf-sq:hover:not(:disabled) { opacity: 1; }
+.tbf-sq:disabled { cursor: default; opacity: 0.2; }
+/* the monster's HP and your spent Strength: shown, not tapped. A monster square that was hit fades. */
+.tbf-fight-rule { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--kt-divider); }
+.tbf-sq--fixed { pointer-events: none; display: inline-flex; align-items: center; justify-content: center; cursor: default; opacity: 1; }
+.tbf-sq--fixed.is-on { background: var(--kt-surface); border-width: 1px; border-color: var(--kt-border-strong); }
+#fight-squares-monster .tbf-sq--fixed.is-on { opacity: 0.2; filter: grayscale(1); }
+/* hover preview: the squares a tap would pay, and the monster squares they would knock out */
+.tbf-sq.is-hover:not(:disabled) { opacity: 1; background: var(--kt-surface-hover); border-color: var(--kt-danger); }
+#fight-squares-monster .tbf-sq--fixed.is-next { opacity: 0.45; filter: grayscale(0.6); outline: 2px dashed var(--kt-danger); outline-offset: -2px; }
+#fight-squares-str .tbf-sq--fixed { border-color: var(--kt-success); border-width: 2px; }
 /* character choice: four classes side by side (the one you play is pressed) */
 .tbf-classes {
     display: grid;
