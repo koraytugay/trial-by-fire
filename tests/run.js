@@ -208,7 +208,7 @@ test('Strength is a budget per round', async (page, h) => {
     assert.strictEqual(s.stamina, before - 3, 'paid with Stamina');
 });
 
-test('pickups are kept and shown with the fight; walking over a chest collects it', async (page, h) => {
+test('pickups are kept and shown with the fight; a chest needs a stop', async (page, h) => {
     await h.open({ cls: 'thief' }, [15, 15]);
     await h.tap(13, 13); // over the food (14,15) onto the skeleton: auto-kill
     let s = await h.state();
@@ -219,7 +219,15 @@ test('pickups are kept and shown with the fight; walking over a chest collects i
     await h.open({ cls: 'thief' }, [17, 9]);
     await h.tap(15, 7); // the route passes over the chest at (15,8) on the way to the goblin
     s = await h.state();
-    assert.strictEqual(s.journal[1], 1, 'house rule: walking over a chest collects it');
+    assert.strictEqual(s.journal[1], 0, 'passing over a chest does not collect it');
+    assert.ok(!s.taken.includes('15,8'));
+    await h.open({ cls: 'thief' }, [17, 9]);
+    await h.tap(15, 8); // stop on the chest
+    s = await h.state();
+    assert.strictEqual(s.journal[1], 0, 'not collected until the round ends');
+    await h.endRound();
+    s = await h.state();
+    assert.strictEqual(s.journal[1], 1, 'stopping on a chest collects it');
     assert.ok(s.taken.includes('15,8'));
 });
 

@@ -131,6 +131,7 @@
             for (const [c, r] of path) {
                 const it = itemAt({ taken }, c, r);
                 if (!it) continue;
+                if (it === 'chest') continue; // a chest needs a stop: the round must end on it
                 taken.push(key(c, r));
                 if (it === 'food') food++;
                 if (it === 'key') keyN++;

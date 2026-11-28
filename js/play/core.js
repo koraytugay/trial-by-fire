@@ -409,7 +409,7 @@ $('torch-weak').addEventListener('click', () => {
     });
 });
 
-// Collecting a chest (walking over it, house rule) counts it in the journal
+// Collecting a chest (stopping on it, as the round ends) counts it in the journal
 function collectChest(r, c, rr) {
     const it = E.itemAt(r, c, rr);
     dbg('chest check', { at: [c, rr], itemHere: E.data.items[E.key(c, rr)] || null, available: it, alreadyTaken: (r.taken || []).includes(E.key(c, rr)) });
@@ -421,6 +421,7 @@ function collectChest(r, c, rr) {
     if (line >= 0) r.journal[line]++;
     log(r, 'Collected a treasure chest.');
     toast('🧰 Collected a treasure chest.', 'success');
+    popAt([c, rr], '+1 🧰', true);
     if (RULE.chest) RULE.chest(r, c, rr);
 }
 

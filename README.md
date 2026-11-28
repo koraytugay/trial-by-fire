@@ -15,7 +15,7 @@ fills it in like a pen would, while the rules are applied for you.
 
 - **Tap a tile to walk there.** The route avoids walls; moves beyond your Speed are bought with Stamina, 1 each:
   hovering shows that part of the route in red and the Stamina on the sheet; tapping walks and pays.
-  Items and chests are picked up as you pass over them (house rule: on paper you must stop on a chest).
+  Items are picked up as you pass over them; a chest only when you stop on it as the round ends.
 - **Fights** start when you step on a monster and resolve themselves: Strength left this round first, then only the
   Stamina needed; the rest is lost as Health. Hovering a monster shows the cost (green: you survive, red: you die).
   Strength, like Speed, is a budget per round. A 2×2 boss is one square.

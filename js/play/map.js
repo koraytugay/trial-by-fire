@@ -545,10 +545,8 @@ function walk(target) {
             if (RULE.step) RULE.step(r, [c, rr]);
             const it = E.itemAt(r, c, rr);
             if (E.data.items[k]) dbg('walk over item', { at: [c, rr], item: E.data.items[k], available: it });
-            if (it === 'chest') { // house rule: passing over a chest collects it
-                const n = r.taken.length;
-                collectChest(r, c, rr);
-                if (r.taken.length > n) pops.push({ cell: [c, rr], text: '+1 🧰', gain: true, step: i + 1, t0: performance.now() });
+            if (it === 'chest') { // a chest is collected only by stopping on it (when the round ends there)
+                dbg('passed a chest', { at: [c, rr] });
             }
             else if (it && full(r, it)) {
                 toast('Your ' + it + ' slots are full: the ' + it + ' stays on the map.');

@@ -1,0 +1,3 @@
+#!/bin/sh
+# keep the ?v= hashes of scripts and styles in the pages current (see scripts/version.mjs)
+node scripts/version.mjs >/dev/null && git add -- ./*.html
