@@ -115,8 +115,10 @@ function renderInk() {
     const walkHp = hoverPlan && hoverPlan.cells ? hoverPlan.health || 0 : 0;
     const hoverMonster = E && hover && !isOver() && run.cls && tool === 'path' && !targeting ? E.livingMonsterAt(run, hover[0], hover[1]) : -1;
     const hoverFight = hoverMonster >= 0 ? fightPlan(E.monsters[hoverMonster].hp, run.stamina - walkSt, run.health - walkHp) : null;
-    const cost = hoverFight || walkSt || walkHp
-        ? { str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
+    // the walk's moves inside your Speed (the ones beyond it are bought with Stamina, already in walkSt)
+    const walkMv = hoverPlan && hoverPlan.cells ? Math.max(0, (hoverPlan.steps || 0) - (hoverPlan.bought || 0)) : 0;
+    const cost = hoverFight || walkSt || walkHp || walkMv
+        ? { mv: walkMv, str: hoverFight ? hoverFight.str : 0, st: walkSt + (hoverFight ? hoverFight.st : 0), damage: walkHp + (hoverFight ? hoverFight.damage : 0) }
         : null;
     if (SH && run.cls) renderSheetMarks(cost);
 
@@ -423,6 +425,7 @@ function renderSheetMarks(preview) {
         // fight preview: the boxes it would use, the Health it would cost
         if (preview) {
             let from = 0, n = 0, cls = 'tbf-cost';
+            if (k === 'speed') { from = usedNow; n = preview.mv; }
             if (k === 'strength') { from = usedNow; n = preview.str; }
             if (k === 'stamina') { from = run.stamina - preview.st; n = preview.st; }
             if (k === 'health') { from = run.health - preview.damage; n = preview.damage; cls = 'tbf-cost tbf-cost--loss'; }
