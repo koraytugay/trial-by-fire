@@ -447,11 +447,9 @@ function closeRound(r) {
         if (RULE.threatCost === 'stamina' && r.stamina > 0) {
             r.stamina--;
             log(r, 'Monster threat: lost 1 Stamina.');
-            toast('Monster threat: −1 Stamina', 'danger');
         } else {
             set(r, 'health', r.health - 1);
             log(r, 'Monster threat: lost 1 Health.');
-            toast('Monster threat: −1 Health', 'danger');
         }
     }
     if (RULE.roundEnd && r.health > 0) RULE.roundEnd(r, { pos, cells, moved: cells.length > 1 });

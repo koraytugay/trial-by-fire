@@ -100,12 +100,14 @@ function renderInk() {
     svg.replaceChildren();
     unit = Math.min(G.cw, G.ch);
     // the walk to the hovered tile (not while a scroll waits for its target: a teleport or a kill is not a walk)
-    const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting ? planRoute(hover) : null;
+    const hoverPlan = E && hover && !anim && !isOver() && run.cls && tool === 'path' && !run.penUp && !targeting && !startSwap(hover) ? planRoute(hover) : null;
 
     drawTracker();
     if (E) {
         drawLight(hoverPlan);
         drawTileTints();
+        // the start tile(s) you can still choose
+        if (run.cls) for (const s of E.starts) if (startSwap(s)) tileRect(s[0], s[1], 'tbf-target-ok');
     }
     drawStrokes();
 
@@ -548,12 +550,24 @@ function planRoute(target) {
     }
     return plan;
 }
+// Quests with two start tiles (#116): before your first move, tapping the other start tile starts you there, free
+function startSwap(cell) {
+    if (!E || E.starts.length < 2 || !run.cls || run.round !== 0 || isOver()) return false;
+    const p = lastPath(run);
+    if (!p || run.strokes.length !== 1 || p.cells.length !== 1) return false;
+    const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+    return E.starts.some((s) => same(s, cell)) && !same(p.cells[0], cell);
+}
 function walk(target) {
     dbg('tap', { target, from: here(run), itemAtTarget: E.data.items[E.key(target[0], target[1])] || null, terrain: E.terrain(target[0], target[1]) });
     if (outcome(run)) { toast('The quest is over. Press Finish quest or Restart.'); return; }
     // tapping the monster you stand on reopens the fight
     const at = here(run);
     if (at && sameSquare(at, target) && E.livingMonsterAt(run, at[0], at[1]) >= 0) { engage(); return; }
+    if (startSwap(target)) {
+        mutate((r) => { r.strokes[0].cells = [target.slice()]; log(r, 'Starting on the other start tile.'); });
+        return;
+    }
     if (torchFirst()) return;
     const plan = planRoute(target);
     dbg('route', plan);

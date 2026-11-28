@@ -28,8 +28,9 @@
             return T.monsters.findIndex((m, i) => cellsOf(run, i).some(([x, y]) => x === c && y === r));
         }
         let start = null, exit = null;
+        const starts = []; // a quest can have more than one start tile (#116): you choose before your first move
         T.terrain.forEach((row, r) => [...row].forEach((ch, c) => {
-            if (ch === 'S') start = [c, r];
+            if (ch === 'S') { starts.push([c, r]); if (!start) start = [c, r]; }
             if (ch === 'E') exit = [c, r];
         }));
 
@@ -245,7 +246,7 @@
         }
 
         X = {
-            data: T, start, exit, cols, rows, R,
+            data: T, start, starts, exit, cols, rows, R,
             terrain, terrainOf, isShadow, isShadowNow, itemAt, livingMonsterAt, threatened, threatenedSquare, threatTiles, doorClosed, route,
             square, squareCells, stepCost, cellsOf, monsterIndexAt, exitClosed, exitRoom, visitedSet,
             monsters: T.monsters,
