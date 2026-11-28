@@ -16,7 +16,7 @@
         { id: 'speed', label: 'Speed', icon: '🥾' },
         { id: 'strength', label: 'Strength', icon: '✊' },
         { id: 'health', label: 'Health', icon: '❤️' },
-        { id: 'stamina', label: 'Stamina', icon: '⚡' },
+        { id: 'stamina', label: 'Stamina', icon: '😤' },
     ];
     const ITEMS = [
         { id: 'food', label: 'Food', icon: '🍞' },

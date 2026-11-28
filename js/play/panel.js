@@ -136,7 +136,7 @@ $('long-rest').addEventListener('click', () => rest('long'));
 // The scroll effects: button text, what it gives, and the full description (log, tooltip)
 const SCROLL_EFFECTS = [
     { id: 'health', icon: '❤️', name: 'Restore Health', gives: '+1 ❤️', label: 'Restore 1 Health' },
-    { id: 'stamina', icon: '⚡', name: 'Restore Stamina', gives: '+2 ⚡', label: 'Restore 2 Stamina' },
+    { id: 'stamina', icon: '😤', name: 'Restore Stamina', gives: '+2 😤', label: 'Restore 2 Stamina' },
     { id: 'strength', icon: '✊', name: 'Gain Strength', gives: '+1 ✊', label: 'Gain 1 Strength' },
     { id: 'speed', icon: '🥾', name: 'Gain Speed', gives: '+1 🥾', label: 'Gain 1 Speed' },
     { id: 'food', icon: '🍞', name: 'Turn into Food', gives: '+1 🍞', label: 'Turn into a Food' },
@@ -310,7 +310,7 @@ function fightPreview(force) {
     };
     fixed($('fight-squares-monster'), fight.hp, (i) => i < hit, fight.icon);
     fixed($('fight-squares-str'), str, () => true, '💪');
-    draw($('fight-squares-st'), 'st', room.st, fight.stPick, '⚡');
+    draw($('fight-squares-st'), 'st', room.st, fight.stPick, '😤');
     draw($('fight-squares-hp'), 'hp', room.hp, fight.hpPick, '❤️');
 }
 // Hovering an empty square: light up every square a tap would pay, and the monster squares it would knock out
@@ -356,7 +356,7 @@ function doFight(hp, st, auto) {
     const pos = here(run);
     const mi = E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
     if (E && mi < 0) { toast('Stand on a monster’s tile to fight it.', 'danger'); return; }
-    // what this fight does, rising from the tile ("−3 💪 −2 ⚡ −2 ❤️ 🪦"); it replaces the separate Health pop
+    // what this fight does, rising from the tile ("−3 💪 −2 😤 −2 ❤️ 🪦"); it replaces the separate Health pop
     if (E && mi >= 0) popAt(pos, fightLabels(mi, { str: Math.min(strengthLeft(), hp), st, damage: f.damage, dies: f.damage >= run.health }), !f.damage);
     fightPopped = true;
     mutate((r) => {

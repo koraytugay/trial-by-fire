@@ -21,7 +21,7 @@ The riskiest is **5** (zoom/pan on phones), given that the earlier attempt was r
    fought with tapping tiles. Design: pinch to zoom, two-finger pan, a "fit" button, double-tap to zoom near the
    character; one-finger taps stay for walking.
 6. **Dense right rail.** Rest, Scroll and Fight sit together. Group actions by cost and availability. Disabled actions
-   (no scroll, no food) should say why. "Rest & eat" shows `+2 ⚡ +1 ❤️ −1 🍞` even with no food.
+   (no scroll, no food) should say why. "Rest & eat" shows `+2 😤 +1 ❤️ −1 🍞` even with no food.
 
 ## Play page: layout and small screens
 

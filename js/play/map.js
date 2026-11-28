@@ -371,14 +371,14 @@ function label(x, y, text, cls, size, pad, centre) {
 
 // Labels for a fight against monster `mi`. Hovering a monster (preview): "💪" when your Strength alone kills it,
 // "💪 3/5" (your Strength over its HP) when it does not, 💀 when even the best
-// choice kills you, ↺ when it cannot die here. When you fight it (rising pops): what it cost, "−2 ⚡ −1 ❤️".
+// choice kills you, ↺ when it cannot die here. When you fight it (rising pops): what it cost, "−2 😤 −1 ❤️".
 function fightLabels(mi, f, preview) {
     const out = [];
     if (preview) {
         if (f.hp > f.str) out.push(['💪 ' + f.str + '/' + f.hp, 'tbf-pop__bad']);
         else out.push(['💪', 'tbf-pop__good']);
     } else {
-        if (f.st) out.push(['−' + f.st + ' ⚡', 'tbf-pop__bad']);
+        if (f.st) out.push(['−' + f.st + ' 😤', 'tbf-pop__bad']);
         if (f.damage) out.push(['−' + f.damage + ' ❤️', 'tbf-pop__bad']);
     }
     if (f.dies) out.push(['💀', 'tbf-pop__bad']);
@@ -749,9 +749,9 @@ function openMenu(x, y) {
     // Rest ▸: the same three choices as the buttons on the right (only before you act in a round)
     const restBtn = (id) => !$(id).disabled;
     submenu('Rest', '', [
-        { label: 'Rest', hint: '+2 ⚡', enabled: restBtn('rest'), pick: () => rest('rest') },
-        { label: 'Rest & eat', hint: '+2 ⚡ +1 ❤️ −1 🍞', enabled: restBtn('rest-eat'), pick: () => rest('eat') },
-        { label: 'Rest 2 rounds', hint: '+3 ⚡ +1 ❤️', enabled: restBtn('long-rest'), pick: () => rest('long') },
+        { label: 'Rest', hint: '+2 😤', enabled: restBtn('rest'), pick: () => rest('rest') },
+        { label: 'Rest & eat', hint: '+2 😤 +1 ❤️ −1 🍞', enabled: restBtn('rest-eat'), pick: () => rest('eat') },
+        { label: 'Rest 2 rounds', hint: '+3 😤 +1 ❤️', enabled: restBtn('long-rest'), pick: () => rest('long') },
     ]);
     // Use a scroll ▸: its effects
     submenu('Use a scroll', String(run.scroll || 0), SCROLL_EFFECTS.map((fx) => ({ label: fx.name, hint: fx.gives, enabled: scrollUsable(fx.id), pick: () => useScroll(fx.id) })));
