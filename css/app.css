@@ -294,6 +294,9 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
 .tbf-pop__box { fill: #fff; stroke: #000; stroke-width: 1px; vector-effect: non-scaling-stroke; } /* the solid box behind the text */
 .tbf-pop text .tbf-pop__good { fill: var(--kt-success); } /* fight labels: what comes back (Strength) */
 .tbf-pop text .tbf-pop__bad { fill: var(--kt-danger); }  /* what does not (Stamina, Health), death */
+.tbf-msq rect { fill: #fff; stroke: var(--kt-border-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.tbf-msq--use rect { stroke: var(--kt-success); stroke-width: 2px; }
+.tbf-msq--gone { opacity: 0.3; filter: grayscale(1); }
 .tbf-pop--still { animation: none; opacity: 1; } /* the labels above a hovered monster stay put */
 /* Health lost: the Health circles on the sheet flash red */
 @keyframes tbf-flash { from { opacity: 0.55; } to { opacity: 0; } }

@@ -312,9 +312,33 @@ function drawHover(plan, monster, fight) {
     if (tint) for (const [c, r] of cells) tileRect(c, r, tint);
     if (fight) {
         // green, or red when it costs Health; on the side opposite to where you come from, off your route
-        const g = label(0, 0, fightLabels(monster, fight, true), 'tbf-pop tbf-pop--still' + (fight.hp > fight.str ? '' : ' tbf-pop--gain'), LABEL * unit);
+        const easy = fight.hp <= fight.str; // Strength alone is enough: show your Strength row and what it would use
+        const g = easy ? muscleRow(monster, fight)
+            : label(0, 0, fightLabels(monster, fight, true), 'tbf-pop tbf-pop--still', LABEL * unit);
         placeBeside(g, cellsBox(cells), approachFrom(plan, cells));
     }
+}
+
+// Hovering a monster your Strength alone beats: a row of your Strength, the points this fight would use marked,
+// the ones still free plain, and the ones already used up this round faded (like the fight window)
+function muscleRow(mi, f) {
+    const total = Math.max(effStrength(), strengthLeft()), free = strengthLeft();
+    const s = LABEL * unit * 1.5, gap = s * 0.12, pad = s * 0.2;
+    const g = node('g', { class: 'tbf-pop tbf-pop--still' });
+    const w = total * s + (total - 1) * gap;
+    node('rect', { x: -pad, y: -pad, width: w + 2 * pad, height: s + 2 * pad, rx: s * 0.3, class: 'tbf-pop__box' }, g);
+    for (let i = 0; i < total; i++) {
+        const sq = node('g', { class: 'tbf-msq' + (i < f.str ? ' tbf-msq--use' : i < free ? '' : ' tbf-msq--gone'), transform: 'translate(' + i * (s + gap) + ' 0)' }, g);
+        node('rect', { x: 0, y: 0, width: s, height: s, rx: s * 0.2 }, sq);
+        const t = node('text', { x: s / 2, y: s / 2, 'font-size': s * 0.62, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, sq);
+        t.textContent = '💪';
+    }
+    if (RULE.immortal && RULE.immortal(run, mi)) {
+        const t = node('text', { x: w + gap * 2, y: s / 2, 'font-size': s * 0.62, 'dominant-baseline': 'central' }, g);
+        t.textContent = '↺';
+        g.firstChild.setAttribute('width', w + 2 * pad + s * 0.7);
+    }
+    return g;
 }
 
 // The tile you step onto the monster from (the route's tile before it, or where you stand)
