@@ -615,7 +615,6 @@ function walk(target) {
                 // some journals count collected items (e.g. a food or key line)
                 const line = E.journalLine(it);
                 if (line >= 0) r.journal[line]++;
-                toast(item.icon + ' Picked up 1 ' + item.label + '.', 'success');
                 pops.push({ cell: [c, rr], text: item.icon, gain: true, step: i + 1, t0: performance.now() });
             }
             if (E.terrain(c, rr) === 'E') {

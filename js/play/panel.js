@@ -352,6 +352,7 @@ function fightPlan(hp, stamina, health) {
 
 function doFight(hp, st, auto) {
     const f = TBF.fight(strengthLeft(), st, hp);
+    const strPaid = Math.min(strengthLeft(), hp); // the Strength this fight uses
     if (st > run.stamina) { toast('Not enough Stamina', 'danger'); return; }
     const pos = here(run);
     const mi = E && pos ? E.livingMonsterAt(run, pos[0], pos[1]) : -1;
@@ -360,18 +361,12 @@ function doFight(hp, st, auto) {
     if (E && mi >= 0) popAt(pos, fightLabels(mi, { str: Math.min(strengthLeft(), hp), st, damage: f.damage, dies: f.damage >= run.health }), !f.damage);
     fightPopped = true;
     mutate((r) => {
-        if (auto) {
-            const used = Math.min(strengthLeft(), hp) + ' Strength' + (st ? ' + ' + st + ' Stamina' : '');
-            const verb = mi >= 0 && RULE.immortal && RULE.immortal(r, mi) ? 'Fought off' : 'Defeated';
-            toast('⚔ ' + verb + ' a ' + hp + ' HP monster (' + used + ')' + (f.damage ? ': lost ' + f.damage + ' Health.' : ', no damage.'),
-                f.damage ? 'danger' : 'success');
-        }
         spendStamina(r, st);
         r.fights = (r.fights || 0) + 1;
         r.strUsed = (r.strUsed || 0) + Math.min(strengthLeft(), hp);
         r.fightSt = (r.fightSt || 0) + st;
         set(r, 'health', r.health - f.damage);
-        const how = (st ? ' using ' + st + ' Stamina' : '') + (f.damage ? ': lost ' + f.damage + ' Health.' : ': no damage.');
+        const how = ' with ' + strPaid + ' Strength' + (st ? ' + ' + st + ' Stamina' : '') + (f.damage ? ': lost ' + f.damage + ' Health.' : ': no damage.');
         if (mi >= 0 && RULE.immortal && RULE.immortal(r, mi)) {
             // it cannot die: you get past it this time, and it is there again when you come back
             r.beaten = (r.beaten || []).concat(mi);
@@ -557,15 +552,24 @@ function renderPanel() {
     $('finish').disabled = run.status === 'finished';
     $('finish').textContent = run.status === 'finished' ? 'Saved ✓' : 'Finish quest';
 
-    // the log card (hidden for now: only filled when it is shown)
+    // the log card: what happened, newest first (it is part of the saved game)
     const logEl = $('log');
     if (!logEl.closest('[hidden]')) {
         logEl.replaceChildren();
         const entries = run.log.slice().reverse();
         if (!entries.length) logEl.textContent = 'Nothing yet.';
+        // grouped by round, newest round first, a heading for each
+        let shown = null;
         for (const e of entries) {
+            if (e.round !== shown) {
+                shown = e.round;
+                const h = document.createElement('div');
+                h.className = 'kt-text-muted kt-fs-sm kt-fw-bold';
+                h.textContent = 'Round ' + e.round;
+                logEl.appendChild(h);
+            }
             const d = document.createElement('div');
-            d.textContent = 'R' + e.round + ' · ' + e.text;
+            d.textContent = e.text;
             logEl.appendChild(d);
         }
     }

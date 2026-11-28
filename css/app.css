@@ -145,7 +145,7 @@ a.tbf-game:hover { background: var(--kt-surface-hover); }
     padding: var(--kt-space-1) var(--kt-space-1) var(--kt-space-1) var(--kt-space-3);
 }
 /* the log (hidden for now) takes the rest of the rail and scrolls inside */
-.tbf-log { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+.tbf-log { flex: 1; min-height: 160px; max-height: 360px; display: flex; flex-direction: column; }
 .tbf-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 
 /* Counter rows (pen & paper quests): label, value, -/+ buttons, points */
