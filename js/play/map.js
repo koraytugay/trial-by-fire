@@ -730,27 +730,29 @@ function setTool(t) {
 const wide = matchMedia('(min-width: 1200px) and (min-height: 700px)');
 let RAIL_W = 320;         // width of each side rail (as in css/app.css; narrower in the wide-map option)
 const SLOT_RATIO = 0.707; // width / height of the widest sheet (102, 103, …)
-let MAP_FILL = Store.getPref('mapFill', 0.8); // share of the free width the map takes (try Store.setPref('mapFill', 0.8) in the console, then reload)
+const MAP_FILL = Store.getPref('mapFill', 0.8); // share of the free width the map takes (try Store.setPref('mapFill', 0.8) in the console, then reload)
 const MAP_SIZE = 1;      // share of the height the sheet may use (all of it: the board already stops at the page padding)
-// The optional wider map (button at the map's top right): the side columns get narrower and the map takes all the free width
-const WIDE_KEY = 'wideMap';
-function applyWide(on) {
-    document.documentElement.classList.toggle('tbf-wide', on);
-    $('wide-toggle').setAttribute('aria-pressed', String(on));
-    $('wide-toggle').textContent = on ? '⤡' : '⤢';
-    $('wide-toggle').title = on ? 'Back to the normal map width' : 'Wider map (narrower side columns)';
+// Map size: 5 steps (− / + at the map's top right). Step 3 is the automatic size; 4 and 5 also narrow the side columns.
+const SIZE_KEY = 'mapStep';
+const SIZE_SCALE = [0.75, 0.875, 1, 1.2, 1.5];
+let sizeStep = Math.min(5, Math.max(1, Number(Store.getPref(SIZE_KEY, 3)) || 3));
+function applySize() {
+    document.documentElement.classList.toggle('tbf-wide', sizeStep >= 4);
+    $('size-down').disabled = sizeStep <= 1;
+    $('size-up').disabled = sizeStep >= 5;
+    $('size-label').textContent = sizeStep + '/5';
 }
-$('wide-toggle').addEventListener('click', () => {
-    const on = !document.documentElement.classList.contains('tbf-wide');
-    Store.setPref(WIDE_KEY, on);
-    applyWide(on);
+function stepSize(d) {
+    sizeStep = Math.min(5, Math.max(1, sizeStep + d));
+    Store.setPref(SIZE_KEY, sizeStep);
+    applySize();
     fitMap();
-});
-applyWide(!!Store.getPref(WIDE_KEY, false));
+}
+$('size-down').addEventListener('click', () => stepSize(-1));
+$('size-up').addEventListener('click', () => stepSize(1));
+applySize();
 function fitMap() {
-    const isWide = document.documentElement.classList.contains('tbf-wide');
-    RAIL_W = isWide ? 250 : 320;
-    MAP_FILL = isWide ? 1 : Store.getPref('mapFill', 0.8);
+    RAIL_W = sizeStep >= 4 ? 250 : 320;
     const scroll = $('map-scroll');
     const board = $('board');
     if (wide.matches) {
@@ -759,9 +761,10 @@ function fitMap() {
         const availH = board.getBoundingClientRect().height - 4;
         const play = getComputedStyle(document.querySelector('.tbf-play'));
         const rails = 2 * RAIL_W + 2 * parseFloat(play.columnGap) + parseFloat(play.paddingLeft) + parseFloat(play.paddingRight);
-        let slot = Math.max(320, Math.floor((window.innerWidth - rails) * MAP_FILL));
-        // On a big window don't go past the width at which the whole sheet fits the height (small windows keep the 600px reading size and scroll); the wider-map option lifts the cap
-        if (!isWide) slot = Math.min(slot, Math.max(600, Math.floor(availH * SLOT_RATIO))); // as wide as the window allows: the sheet is taller than the board and scrolls inside it
+        const free = Math.max(320, Math.floor(window.innerWidth - rails));
+        // automatic size: the width at which the whole sheet fits the height (never under 600px, never over MAP_FILL of the free width)
+        const auto = Math.min(Math.floor(free * MAP_FILL), Math.max(600, Math.floor(availH * SLOT_RATIO)));
+        const slot = Math.max(320, Math.min(free, Math.floor(auto * SIZE_SCALE[sizeStep - 1])));
         document.documentElement.style.setProperty('--tbf-slot', slot + 'px'); // also used by the top row
         // the map fills the slot (minus the scrollbar) and the sheet scrolls up and down inside the board
         board.style.width = '';

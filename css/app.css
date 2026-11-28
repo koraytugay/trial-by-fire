@@ -48,7 +48,8 @@ html { scrollbar-gutter: stable; }
     min-width: 0;
 }
 :root.tbf-wide { --tbf-rail: 250px; } /* the wider-map option: narrower side columns */
-.tbf-wide-btn { position: absolute; top: 6px; right: 6px; z-index: 5; width: 2rem; height: 2rem; margin: 0; padding: 0; font-size: 1.1rem; }
+.tbf-size { position: absolute; top: 6px; right: 6px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 2px; border-radius: var(--kt-radius-md); background: var(--kt-surface); border: 1px solid var(--kt-border); font-size: .8rem; }
+.tbf-size .kt-btn { width: 1.8rem; height: 1.8rem; margin: 0; padding: 0; font-size: 1.1rem; }
 .tbf-map-scroll {
     overflow: auto;
     border: 1px solid var(--kt-border);
@@ -71,7 +72,7 @@ html { scrollbar-gutter: stable; }
     .tbf-map-scroll { flex: 1; min-height: 0; }
 }
 @media (max-width: 1199px), (max-height: 699px) {
-    .tbf-wide-btn { display: none; } /* the stacked layout already uses the full width */
+    .tbf-size { display: none; } /* the stacked layout already uses the full width */
     .tbf-play { grid-template-columns: minmax(0, 1fr); }
     .tbf-board { order: -1; }
     .tbf-map-scroll { max-height: 85vh; }
