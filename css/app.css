@@ -32,8 +32,10 @@ html { scrollbar-gutter: stable; }
 }
 .tbf-rail { min-height: 0; }
 /* the title tops the left rail and the page links end it, so the top of the page costs no height */
-.tbf-rail-title { margin: 0; }
-.tbf-rail-nav { margin-top: auto; flex-wrap: wrap; }
+.tbf-rail-title { margin: 0; text-align: center; }
+/* rail buttons: one look. Small, text centred (option lists below override to label-left, value-right);
+   End round / Finish are the one large primary button.  */
+.tbf-rail .kt-btn { justify-content: center; }
 .tbf-board {
     display: flex;
     flex-direction: column;
