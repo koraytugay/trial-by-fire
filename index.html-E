@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial by Fire</title>
+    <script src="js/theme.js?v=e4da2a7d"></script>
+    <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
+    <link rel="stylesheet" href="css/app.css?v=223dafce">
+</head>
+<body>
+    <div class="kt-container">
+        <header class="kt-page-header">
+            <h1 class="kt-page-title">Trial by Fire</h1>
+        </header>
+        <nav class="kt-nav kt-mb-4" aria-label="Pages">
+            <a class="kt-nav__link" href="index.html" aria-current="page">Quests</a>
+            <a class="kt-nav__link" href="play.html?q=101" id="current-quest">Current Quest</a>
+            <a class="kt-nav__link" href="history.html">History</a>
+            <a class="kt-nav__link" href="rules.html">Rules</a>
+        </nav>
+        <div class="kt-mb-4">
+            <div class="kt-segmented" role="group" id="book-filter">
+                <button type="button" data-book="1">Book 1</button>
+                <button type="button" data-book="2">Book 2</button>
+                <button type="button" data-book="3">Book 3</button>
+            </div>
+        </div>
+
+        <div class="kt-grid tbf-quest-grid" id="quest-grid"></div>
+    </div>
+
+    <script src="js/quests-data.js?v=e3c0a182"></script>
+    <script src="js/game.js?v=baa2ea02"></script>
+    <script src="js/storage.js?v=0cac49b1"></script>
+    <script src="js/art.js?v=318f3636"></script>
+    <script>Store.boot(['js/index.js?v=01e25e3d', 'js/nav.js?v=ca01c25b']);</script>
+</body>
+</html>

@@ -58,6 +58,11 @@ after checking both images.
 | `scripts/extract-quests.py` | Generates the above from the PDFs in `LETTER/COLOR` |
 | `css/app.css` | Layout glue; styling comes from [kt-styles](https://koraytugay.github.io/kt-styles/) |
 
+## Cache busting
+
+Every local script and stylesheet in the HTML pages is referenced as `js/x.js?v=N` (also in the `Store.boot([...])` lists).
+**When you change a `.js` or `.css` file, raise its `?v=N` in every page that loads it**, or browsers keep serving the old copy.
+
 ## Regenerating the quest assets
 
 Needs poppler (`pdftoppm`, `pdftotext`), `cwebp`, and Python 3 with Pillow and numpy.

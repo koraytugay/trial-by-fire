@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial by Fire · History</title>
+    <script src="js/theme.js?v=e4da2a7d"></script>
+    <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
+    <link rel="stylesheet" href="css/app.css?v=223dafce">
+</head>
+<body>
+    <div class="kt-container">
+        <header class="kt-page-header">
+            <h1 class="kt-page-title">History</h1>
+        </header>
+        <nav class="kt-nav kt-mb-4" aria-label="Pages">
+            <a class="kt-nav__link" href="index.html">Quests</a>
+            <a class="kt-nav__link" href="play.html?q=101" id="current-quest">Current Quest</a>
+            <a class="kt-nav__link" href="history.html" aria-current="page">History</a>
+            <a class="kt-nav__link" href="rules.html">Rules</a>
+        </nav>
+        <div class="kt-stat-row kt-mb-4" id="stats"></div>
+        <div id="results"></div>
+    </div>
+
+    <script src="js/quests-data.js?v=e3c0a182"></script>
+    <script src="js/game.js?v=baa2ea02"></script>
+    <script src="js/storage.js?v=0cac49b1"></script>
+    <script>Store.boot(['js/history.js?v=b9d74014', 'js/nav.js?v=ca01c25b']);</script>
+
+</body>
+</html>

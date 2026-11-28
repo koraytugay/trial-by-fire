@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial by Fire · Quest</title>
+    <script src="js/theme.js?v=e4da2a7d"></script>
+    <link rel="stylesheet" href="https://koraytugay.github.io/kt-styles/dist/kt.min.css">
+    <link rel="stylesheet" href="css/app.css?v=223dafce">
+</head>
+<body class="tbf-app">
+    <main class="tbf-play">
+        <!-- ============ Left rail: the quest ============ -->
+        <aside class="tbf-side tbf-rail">
+            <h1 class="kt-page-title tbf-rail-title" id="quest-title">Quest</h1>
+            <div class="kt-card">
+                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-3)">
+                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="quest-rule"></div>
+                    <div class="tbf-quest-nav">
+                        <a class="kt-btn kt-btn--sm kt-btn--ghost kt-btn--icon" id="prev-quest" href="#" aria-label="Previous quest" title="Previous quest">←</a>
+                        <span class="kt-eyebrow" id="quest-num">Quest</span>
+                        <a class="kt-btn kt-btn--sm kt-btn--ghost kt-btn--icon" id="next-quest" href="#" aria-label="Next quest" title="Next quest">→</a>
+                    </div>
+                </div>
+            </div>
+            <!-- your best escape on this quest, per character -->
+            <div class="kt-card">
+                <div class="kt-card__header"><div class="kt-card__title">Best scores</div></div>
+                <div class="kt-card__body"><dl class="kt-kv" id="best-scores"></dl></div>
+            </div>
+            <!-- your finished games of this quest: open one to look at it read-only -->
+            <div class="kt-card">
+                <div class="kt-card__header"><div class="kt-card__title">Your games</div></div>
+                <div class="kt-card__body tbf-games"><dl class="kt-kv" id="your-games"></dl></div>
+            </div>
+            <!-- quest actions -->
+            <div class="tbf-controls__actions">
+                <button class="kt-btn" type="button" id="restart" title="Start this quest over with the same character">↺ Restart</button>
+                <button class="kt-btn" type="button" id="change-class" title="Pick another character (the quest starts over)">Change character</button>
+            </div>
+            <!-- quests without a sheet: character and inventory as counters -->
+            <div class="kt-card tbf-left">
+                <div class="kt-card__header">
+                    <div class="kt-card__title" id="char-title">Character</div>
+                    <span class="kt-badge kt-badge--soft-danger kt-ml-auto" id="weak-badge" hidden title="No torch: only 1 Speed and 1 Strength this round">Weak round</span>
+                </div>
+                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-2)">
+                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="stats"></div>
+                    <label class="kt-check tbf-manual"><input type="checkbox" id="weak"> Weak round (1 Speed, 1 Strength)</label>
+                </div>
+            </div>
+            <div class="kt-card tbf-left">
+                <div class="kt-card__header"><div class="kt-card__title">Inventory</div></div>
+                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-2)">
+                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="items"></div>
+                </div>
+            </div>
+            <div class="kt-card tbf-scorecard">
+                <div class="kt-card__header">
+                    <div class="kt-card__title">Score</div>
+                    <span class="kt-badge kt-badge--pill kt-ml-auto tbf-manual" id="score-total">0</span>
+                </div>
+                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-2)">
+                    <div class="kt-stack" style="--kt-gap: var(--kt-space-1)" id="journal"></div>
+                    <label class="kt-check tbf-manual"><input type="checkbox" id="exit"> Reached the exit (+10)</label>
+                    <div class="tbf-counter tbf-auto-only"><span class="tbf-counter__label">🚪 Exit reached</span><span class="tbf-counter__value" id="exit-status"></span><span class="tbf-counter__suffix kt-text-muted kt-num" id="exit-pts"></span></div>
+                    <div class="tbf-counter tbf-auto-only"><span class="tbf-counter__label">🎒 Items left</span><span class="tbf-counter__value kt-num" id="items-status"></span><span class="tbf-counter__suffix kt-text-muted kt-num" id="items-pts"></span></div>
+                    <div class="tbf-counter tbf-auto-only tbf-total"><span class="tbf-counter__label">Total</span><span class="tbf-counter__suffix kt-num" id="total-pts"></span></div>
+                    <div class="tbf-counter tbf-manual">
+                        <span class="tbf-counter__label">Quest rule bonus / penalty</span>
+                        <input class="kt-input kt-input--sm tbf-num-input" type="number" value="0" id="bonus">
+                    </div>
+                    <div class="kt-text-muted kt-fs-sm tbf-manual" id="score-breakdown"></div>
+                </div>
+            </div>
+            <div class="kt-cluster tbf-manual" style="--kt-gap: var(--kt-space-1)">
+                <div class="kt-segmented" role="group" id="tools">
+                    <button type="button" data-tool="path" title="Tap a tile to walk there (1)">✎ Path</button>
+                    <button type="button" data-tool="cross" title="Tap a tile to cross it out (2)">✕ Cross</button>
+                    <button type="button" data-tool="pen" title="Free drawing (3)">〰 Pen</button>
+                    <button type="button" data-tool="erase" title="Tap a drawing to remove it (4)">⌫ Erase</button>
+                </div>
+                <button class="kt-btn kt-btn--sm" type="button" id="pen-up" title="Next path tap starts a new line anywhere, e.g. after a teleport">Lift pen</button>
+            </div>
+            <nav class="kt-nav kt-m-0 tbf-rail-nav" aria-label="Pages">
+                <a class="kt-nav__link" href="index.html">Quests</a>
+                <a class="kt-nav__link" href="play.html?q=101" id="current-quest" aria-current="page">Current Quest</a>
+                <a class="kt-nav__link" href="history.html">History</a>
+                <a class="kt-nav__link" href="rules.html">Rules</a>
+            </nav>
+        </aside>
+
+        <!-- ============ Centre: the sheet ============ -->
+        <section class="tbf-board" id="board">
+            <div class="tbf-map-scroll" id="map-scroll">
+                <div class="tbf-map" id="map">
+                    <img id="map-img" alt="Quest sheet">
+                    <svg id="ink" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Right rail: the round, then the log ============ -->
+        <aside class="tbf-side tbf-rail tbf-rail--right">
+            <div class="kt-alert kt-alert--warning tbf-target" id="target-bar" hidden>
+                <span id="target-text"></span>
+                <button class="kt-btn kt-btn--sm kt-ml-auto" type="button" id="target-cancel">Cancel</button>
+            </div>
+            <!-- what happened / what this round costs, then the actions -->
+            <div class="kt-card tbf-actions-card">
+                <div class="kt-card__body kt-stack" style="--kt-gap: var(--kt-space-3)">
+                    <div class="kt-alert tbf-message" id="message" role="status" aria-live="polite"></div>
+                    <div class="kt-cluster" style="--kt-gap: var(--kt-space-2)" id="round-status">
+                        <span id="round-pay"></span>
+                        <span class="kt-badge kt-badge--soft-danger" id="round-weak" hidden title="No Torch: only 1 Speed and 1 Strength this round">Weak round</span>
+                    </div>
+                    <div class="tbf-turn">
+                        <div class="tbf-group">
+                            <div class="kt-fs-sm kt-fw-bold">Rest <span class="kt-text-muted">· skips the round</span></div>
+                            <div class="tbf-rests">
+                                <button class="kt-btn kt-btn--sm" type="button" id="rest" title="Skip this round: +2 Stamina"><span>Rest</span><span>+2 ⚡</span></button>
+                                <button class="kt-btn kt-btn--sm" type="button" id="rest-eat" title="Skip this round and eat: +2 Stamina, −1 Food, +1 Health"><span>Rest &amp; eat</span><span>+2 ⚡ +1 ❤️ −1 🍞</span></button>
+                                <button class="kt-btn kt-btn--sm" type="button" id="long-rest" title="Skip 2 rounds: +3 Stamina, +1 Health"><span>Rest 2 rounds</span><span>+3 ⚡ +1 ❤️</span></button>
+                            </div>
+                        </div>
+                        <div class="tbf-group">
+                            <div class="kt-fs-sm kt-fw-bold">Scroll <span class="kt-text-muted" id="scroll-count"></span></div>
+                            <div class="tbf-rests" id="scroll-options"></div>
+                        </div>
+                        <button class="kt-btn kt-btn--block tbf-manual" type="button" id="fight-open" title="Fight the monster you are on">⚔ Fight…</button>
+                    </div>
+                </div>
+            </div>
+            <!-- End round / Finish quest: on their own, under the actions -->
+            <div>
+                <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="end-round" title="End round (Space or Enter)">End round</button>
+                <button class="kt-btn kt-btn--primary kt-btn--lg kt-btn--block" type="button" id="finish" hidden>🏁 Finish quest</button>
+            </div>
+            <div class="kt-card tbf-log" hidden>
+                <div class="kt-card__header"><div class="kt-card__title">Log</div></div>
+                <div class="kt-card__body tbf-scroll"><div class="kt-stack kt-fs-sm" style="--kt-gap: var(--kt-space-1)" id="log"></div></div>
+            </div>
+        </aside>
+    </main>
+
+    <div class="kt-modal kt-modal--lg" id="class-modal" role="dialog" aria-modal="true" aria-labelledby="class-title">
+        <div class="kt-modal__dialog">
+            <div class="kt-modal__header">
+                <h2 class="kt-modal__title" id="class-title">Choose your character</h2>
+                <button class="kt-btn kt-btn--ghost kt-btn--icon kt-modal__close" type="button" aria-label="Close" id="class-close" hidden>✕</button>
+            </div>
+            <div class="kt-modal__body kt-stack" style="--kt-gap: var(--kt-space-3)">
+                <p class="kt-m-0 kt-text-secondary">Your class sets your starting stats and items for this quest.</p>
+                <div class="tbf-classes" id="class-choices"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="kt-modal kt-modal--sm" id="torch-modal" role="dialog" aria-modal="true" aria-labelledby="torch-title">
+        <div class="kt-modal__dialog">
+            <div class="kt-modal__header">
+                <h2 class="kt-modal__title" id="torch-title">🔥 You start in shadow</h2>
+            </div>
+            <div class="kt-modal__body kt-stack" style="--kt-gap: var(--kt-space-2)">
+                <p class="kt-m-0" id="torch-why"></p>
+                <p class="kt-m-0 kt-text-secondary" id="torch-help"></p>
+            </div>
+            <div class="kt-modal__footer">
+                <button class="kt-btn" type="button" id="torch-weak">Play weak</button>
+                <button class="kt-btn kt-btn--primary" type="button" id="torch-use">Use 1 Torch</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="kt-modal kt-modal--sm" id="fight-modal" role="dialog" aria-modal="true" aria-labelledby="fight-title">
+        <div class="kt-modal__dialog">
+            <div class="kt-modal__header">
+                <h2 class="kt-modal__title" id="fight-title">⚔ Fight</h2>
+                <button class="kt-btn kt-btn--ghost kt-btn--icon kt-modal__close" type="button" aria-label="Close" data-close>✕</button>
+            </div>
+            <div class="kt-modal__body kt-stack" style="--kt-gap: var(--kt-space-3)">
+                <div class="tbf-fight-head">
+                    <div class="kt-stack" style="--kt-gap: 2px">
+                        <div class="kt-fw-bold" id="fight-name">Monster</div>
+                        <div class="kt-text-secondary kt-fs-sm" id="fight-sub"></div>
+                    </div>
+                </div>
+                <div class="tbf-fight-vs">
+                    <div class="kt-stat kt-stat--inset">
+                        <div class="kt-stat__label">Your attack</div>
+                        <div class="kt-stat__value kt-num" id="fight-attack"></div>
+                        <div class="kt-stat__sub" id="fight-attack-sub"></div>
+                    </div>
+                    <div class="kt-stat kt-stat--inset">
+                        <div class="kt-stat__label">Monster HP</div>
+                        <div class="kt-stat__value kt-num" id="fight-hp"></div>
+                        <div class="kt-stat__sub tbf-manual">
+                            <button class="kt-btn kt-btn--sm kt-btn--icon" type="button" id="fight-hp-minus" aria-label="Less HP">−</button>
+                            <button class="kt-btn kt-btn--sm kt-btn--icon" type="button" id="fight-hp-plus" aria-label="More HP">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="tbf-counter">
+                    <span class="tbf-counter__label">⚡ Add Stamina <span class="kt-text-muted kt-fs-sm" id="fight-st-have"></span></span>
+                    <button class="kt-btn kt-btn--sm kt-btn--icon" type="button" id="fight-st-minus" aria-label="Less Stamina">−</button>
+                    <span class="tbf-counter__value kt-num" id="fight-stamina"></span>
+                    <button class="kt-btn kt-btn--sm kt-btn--icon" type="button" id="fight-st-plus" aria-label="More Stamina">+</button>
+                </div>
+                <div class="kt-alert" id="fight-result"></div>
+            </div>
+            <div class="kt-modal__footer">
+                <button class="kt-btn" type="button" id="fight-scroll">📜 Use a scroll first…</button>
+                <button class="kt-btn kt-btn--primary" type="button" id="fight-go">Fight</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- right-click on the map (on top of the page, so the map's edges cannot cut it off) -->
+    <div class="tbf-menu tbf-menu--page" id="ctx-menu" role="menu" hidden></div>
+
+    <script src="js/quests-data.js?v=e3c0a182"></script>
+    <script src="js/tiles-data.js?v=6ad10584"></script>
+    <script src="js/sheet-data.js?v=69ebf2e9"></script>
+    <script src="js/game.js?v=baa2ea02"></script>
+    <script src="js/engine.js?v=ff8b9a47"></script>
+    <script src="js/rules.js?v=4c7c865b"></script>
+    <script src="js/storage.js?v=0cac49b1"></script>
+    <script src="js/art.js?v=318f3636"></script>
+    <script>Store.boot(['js/play/core.js?v=9f502b85', 'js/play/panel.js?v=dc5a02a8', 'js/play/map.js?v=1aedf9f4']);</script>
+</body>
+</html>
